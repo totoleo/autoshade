@@ -43,8 +43,8 @@ use super::*;
 //   1. REPORT. Always, when it has an opinion.
 //   2. CAP the reported confidence. Only downward: a reading that cannot see
 //      must never raise a claim (see [`JOINT_CONFIDENCE_SLOPE`]).
-//   3. ONE additional bounded-drift veto, in the shape
-//      [`ZONE_GLOBAL_REGRESSION_TOL`] already has and fail-open like
+//   3. ONE additional bounded-drift veto, in the shape a local
+//      correction's frame guard has and fail-open like
 //      `fit::neutral_gate_misprediction` — but at the PIPELINE END only
 //      (final render vs the untouched base), never inside a stage. Tried
 //      inside the cast stage first and measured: the bucket that a change
@@ -82,8 +82,8 @@ pub(crate) const JOINT_LABELS: [&str; JOINT_BUCKETS] = [
 
 /// The chroma ramp's two ends — DEFINITIONS borrowed from the two chroma
 /// landmarks this codebase has already measured, not new thresholds: 0.03 is
-/// `fit`'s "a pale sky still testifies" level (`VETO_SUPPORT_CHROMA` /
-/// `ROT_HUE_MEASURABLE_CHROMA`) and 0.06 is the band-statistics gate
+/// `fit`'s "a pale sky still testifies" level (the retired hue gates' chroma
+/// floor, 2026-09) and 0.06 is the band-statistics gate
 /// (`fit::band_stats`) above which a pixel is treated as carrying hue. A RAMP
 /// rather than a step because a hard cut puts the whole near-grey population
 /// on a cliff that the fit's own saturation dial walks pixels across.
@@ -198,31 +198,23 @@ pub(crate) fn classify_joint_far(weighted: f32, evidence_refused: bool) -> Optio
 /// produced the incoherent report the tie exists to prevent — "treat this as
 /// a starting point, not a match" printed beside 0.70 confidence.
 pub(crate) const JOINT_CONFIDENCE_SLOPE: f32 = 7.5;
-/// Bounded-drift tolerance for the pipeline-end guard (role 3 above): how
-/// much WORSE the finished recipe's weighted reading may be than the
-/// untouched base's before the fit is declared to have done harm the
-/// look-error check could not see. Every fixture in the set IMPROVES this
-/// reading (0.180→0.045, 0.177→0.061, 0.243→0.093, 0.587→0.581, 0.059→0.004)
-/// except the identity pair, which regresses by 0.0009 of pure
-/// quantisation — so 0.05 is 56× the only observed non-improvement, and far
-/// under the smallest gap between fixtures. Deliberately loose: this guard
-/// exists to catch a disaster the scalar cannot see, not to referee taste.
-///
-/// UNCHANGED by the R24 real-pair round, and now measured rather than
-/// merely assumed: all six real pairs improve this reading by a wide margin
-/// (0.402→0.064, 0.332→0.064, 0.089→0.028, 0.082→0.060, 0.052→0.034,
-/// 0.050→0.014 — `pipeline::tests::r16_composed_fit_on_a_real_pair`), so
-/// no real pair has yet come within 0.05 of the guard from the wrong side.
+/// The monotonicity tolerance the fixture-set and real-pair tests hold the
+/// joint reading to (`fit::tests::joint_family_is_calibrated_on_the_fixture_set`,
+/// `pipeline::tests::r16_composed_fit_on_a_real_pair`): every pair's reading
+/// improves or holds within it. Until v1.18.0 it was the terminal
+/// do-no-harm's joint arm; the joint objective (RULING-1180-joint-r1) has one
+/// ruler, so the library no longer reads it.
+#[cfg(test)]
 pub(crate) const JOINT_DRIFT_TOL: f32 = 0.05;
 
 /// One bucket's mismatch: [`zone_err`]'s formula, read in the DISPLAY
 /// domain.
 ///
 /// `zone_err` compares linear-light channel means, and this module has
-/// already written down what that costs (see [`ZONE_MATCHED_EV`]: sRGB 0.12
-/// and 0.173 score the same 0.012 while sitting 0.9 EV apart). The sky/land
-/// zones answer that with an EV companion on a single absolute line, because
-/// there is one zone at one level. Here the buckets are DEFINED at different
+/// already written down what that costs (sRGB 0.12 and 0.173 score the
+/// same 0.012 while sitting 0.9 EV apart; the sky/land skip that answered it
+/// with an EV companion reads own-pixel J* since v1.18.0). Here the
+/// buckets are DEFINED at different
 /// brightness levels, so a linear-absolute error would hand "the worst
 /// bucket" to the highlights in every photograph ever taken, and dividing by
 /// the level instead (tried first, measured) hands it to the shadows just as
@@ -347,7 +339,7 @@ pub struct JointReading {
     /// count collapsing 7 → 4. A "worst bucket must not get worse" veto
     /// would therefore reject the one correct cast in the set and admit the
     /// wrecks. This is the failure this module already recorded from the
-    /// other side (see [`ZONE_ACCEPT_RATIO`]: "a correct blue→gold repaint
+    /// other side (see [`attach_one_zone`]: "a correct blue->gold repaint
     /// migrates band mass, which the worst-band hue term can only read as
     /// damage"), reproduced first-hand on the new reading.
     pub worst: f32,
@@ -373,7 +365,7 @@ pub struct JointReading {
 /// not by position, which is what makes this reading immune to the
 /// composition differences that defeat frame-global distribution matching
 /// (a generative target holding ~3× the sky area, measured — see
-/// [`ZONE_ACCEPT_RATIO`]).
+/// [`attach_one_zone`]).
 pub fn joint_reading(cand: &[[f32; 3]], tgt: &[[f32; 3]]) -> Option<JointReading> {
     let buckets = joint_buckets(cand, tgt);
     joint_reading_from_buckets(&buckets)
@@ -451,7 +443,7 @@ fn joint_reading_from_buckets(buckets: &[JointBucket]) -> Option<JointReading> {
 /// `fit::wb_default_strength_is_byte_identical_to_head` pins a confidence the
 /// cap produces, `fit::same_content_evidence_diagnosis_reports_cornwall_support_and_terminal_readings`
 /// reads the terminal arm, `fit::a_residual_the_mixer_cannot_reach_is_still_named`,
-/// `fit::solving_the_bands_takes_the_colour_shape_out_of_the_residual`,
+/// `fit::a_per_band_residual_stays_named_until_the_full_strength_fit_closes_it`,
 /// `fit::the_unsolvable_controls_are_named_for_this_pair` and
 /// `fit_zoned::unrepresented_note_is_derived_from_the_finished_zoned_render`
 /// assert the colour-shaped route of `unrepresented_note` that consumer 4

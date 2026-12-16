@@ -1872,25 +1872,11 @@ each plus the header stay under `advisor::REFERENCE_BUDGET_BYTES = 4,096`, which
 `library::tests` asserts on the widest block; file names never enter the paid
 prompt, only the rationale.
 
-`match` is inverse rendering rather than pixel copying: it aligns luminance
-CDFs, searches exposure, solves a regularized basis of engine controls, adds a
-residual monotone tone curve, closes saturation in a render/measure loop, and
-fits channel-cast curves (since v1.17.1 an admitted cast is refined on the
-finished frame in a closed loop, one secant step per knot while the look error
-improves by 1e-4, because the curves render before the mixer, the grade and
-saturation, and ships only if the same gates admit the refined curves), which
-ship only through four vetoes — the look-error
-ratio against the strength budget's bound, `cast_paints_foreign_hues` (a visible
-colour family more than 45 degrees from every target family over at least 5% of
-the frame), `cast_rotates_a_region` (75 degrees over 5%), and since v1.2.3
-`hue_fan_weighted` (one hue class sorted more than 15 degrees apart across
-luminance); a cast only the fan gate convicts is projected along
-`C(t) = x + min(1, 2t)(L − x) + max(0, 2t − 1)(C − L)` toward the shared shape
-`L` and beyond it toward no curves, the largest `t` whose rendered candidate
-clears 7.5 degrees, all four gates and a `FIT_QUANT` gain bar shipping; terminal do-no-harm can shrink saturation or reset to
-the caller's base recipe, and since 2026-10-21 the tone sliders and the residual
-curve are each held to do no harm at their own stage, and a white balance the
-target's cells refuse only on size ships at the largest share they vouch.
+The reverse fit in [the fit module](../src/fit.rs) estimates tone, white
+balance and colour controls, then evaluates them together against the
+target. The search charges for control complexity in units of the
+objective's rounding error. The final check renders the candidate at
+export scale when a source is available.
 
 Atmosphere mode is entered because structure diverges; its instruments are the
 budgets (EV ±1, WB gain [0.80, 1.25], saturation ±30, curve slope [0.5, 1.5])

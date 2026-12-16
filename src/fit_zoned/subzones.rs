@@ -238,22 +238,10 @@ fn residual_models(
 ) -> (f32, Vec<BandModel>) {
     let (w, h) = (width as usize, height as usize);
     if w == 0 || h == 0 || weights.len() != w * h { return (0.0, Vec::new()); }
-    let rows: Vec<ProfileRow> = (0..h).map(|y| {
-        let (mut mass, mut delta) = (0.0f64, [0.0f64; 3]);
-        for x in 0..w {
-            let i = y * w + x;
-            if weights[i] <= 0.0 { continue; }
-            let (b, t) = (lab(&current[i]), lab(&target[i]));
-            mass += weights[i] as f64;
-            for c in 0..3 { delta[c] += (t[c] - b[c]) as f64 * weights[i] as f64; }
-        }
-        if mass > 0.0 { for d in delta.iter_mut() { *d /= mass; } }
-        ProfileRow { y: (y as f32 + 0.5) / h as f32, mass, delta }
-    }).collect();
+    let rows = profile_rows(current, target, weights, w, h);
     let total = rows.iter().map(|r| r.mass).sum::<f64>();
     if total < MIN_MASK_PIXELS as f64 { return (0.0, Vec::new()); }
-    let mean: [f64; 3] = std::array::from_fn(|c| rows.iter().map(|r| r.delta[c] * r.mass).sum::<f64>() / total);
-    let variance: f64 = rows.iter().map(|r| (0..3).map(|c| (r.delta[c] - mean[c]).powi(2)).sum::<f64>() * r.mass).sum();
+    let variance = profile_variance(&rows);
     if variance / total < 1e-8 { return (0.0, Vec::new()); }
     let (top, bottom) = (quantile_y(&rows, 0.005), quantile_y(&rows, 0.995));
     let own_height = bottom - top;
@@ -268,15 +256,9 @@ fn residual_models(
     let mut consider = |breaks: Vec<f32>, widths: Vec<f32>| {
         let model = BandModel { r2: 0.0, breaks, widths, shape: None };
         if (1..model.breaks.len()).any(|i| model.ramp(i - 1).1 > model.ramp(i).0) { return; }
-        let (levels, residual) = fit_levels(&model, &rows);
-        let r2 = (1.0 - residual / variance).clamp(0.0, 1.0) as f32;
+        let (r2, earned) = read_model(&model, &rows, variance);
         best_r2 = best_r2.max(r2);
-        let difference = levels.windows(2).map(|m| {
-            (0..3).map(|c| (m[0][c] - m[1][c]).powi(2)).sum::<f64>().sqrt()
-        }).fold(f64::INFINITY, f64::min) as f32;
-        // Express the zone's 0.02 acceptance floor in Lab's 100-unit scale.
-        // R2 alone would reward arbitrarily small row noise.
-        if r2 <= SUBZONE_R2_MIN || difference <= ZONE_MATCHED_ERR * 100.0 { return; }
+        if !earned { return; }
         models.push(BandModel { r2, ..model });
     };
     for (i, &a) in centres.iter().enumerate() {
@@ -298,11 +280,9 @@ fn residual_models(
     // The zone's own profile as the ramp, beside the measured ramps and not
     // in their quota: it is the one shape no ramp law can stand in for.
     if let Some(shaped) = shaped_model(&rows, top, bottom) {
-        let (levels, residual) = fit_levels(&shaped, &rows);
-        let r2 = (1.0 - residual / variance).clamp(0.0, 1.0) as f32;
+        let (r2, earned) = read_model(&shaped, &rows, variance);
         best_r2 = best_r2.max(r2);
-        let difference = (0..3).map(|c| (levels[0][c] - levels[1][c]).powi(2)).sum::<f64>().sqrt() as f32;
-        if r2 > SUBZONE_R2_MIN && difference > ZONE_MATCHED_ERR * 100.0 {
+        if earned {
             kept.push(BandModel { r2, ..shaped });
         }
     }
@@ -319,6 +299,80 @@ fn residual_models(
     }
     kept.sort_by(|a, b| a.breaks.len().cmp(&b.breaks.len()).then(b.r2.total_cmp(&a.r2)));
     (best_r2, kept)
+}
+
+/// The zone's residual profile ([`ProfileRow`]) over a `w` x `h` frame.
+fn profile_rows(current: &[[f32; 3]], target: &[[f32; 3]], weights: &[f32], w: usize, h: usize) -> Vec<ProfileRow> {
+    (0..h).map(|y| {
+        let (mut mass, mut delta) = (0.0f64, [0.0f64; 3]);
+        for x in 0..w {
+            let i = y * w + x;
+            if weights[i] <= 0.0 { continue; }
+            let (b, t) = (lab(&current[i]), lab(&target[i]));
+            mass += weights[i] as f64;
+            for c in 0..3 { delta[c] += (t[c] - b[c]) as f64 * weights[i] as f64; }
+        }
+        if mass > 0.0 { for d in delta.iter_mut() { *d /= mass; } }
+        ProfileRow { y: (y as f32 + 0.5) / h as f32, mass, delta }
+    }).collect()
+}
+
+/// The mass-weighted variance of the profile's residual about its mean: the
+/// denominator of every band model's R2.
+fn profile_variance(rows: &[ProfileRow]) -> f64 {
+    let total = rows.iter().map(|r| r.mass).sum::<f64>();
+    if total <= 0.0 { return 0.0; }
+    let mean: [f64; 3] = std::array::from_fn(|c| rows.iter().map(|r| r.delta[c] * r.mass).sum::<f64>() / total);
+    rows.iter().map(|r| (0..3).map(|c| (r.delta[c] - mean[c]).powi(2)).sum::<f64>() * r.mass).sum()
+}
+
+/// A model's reading on the zone's profile: its R2, and whether that EARNS a
+/// trial — a majority of the residual variance ([`SUBZONE_R2_MIN`]) with
+/// adjacent bands apart by more than the zone's matched line
+/// ([`ZONE_MATCHED_ERR`]) in Lab's 100-unit scale, because R2 alone would
+/// reward arbitrarily small row noise.
+fn read_model(model: &BandModel, rows: &[ProfileRow], variance: f64) -> (f32, bool) {
+    let (levels, residual) = fit_levels(model, rows);
+    let r2 = if variance > 0.0 { (1.0 - residual / variance).clamp(0.0, 1.0) as f32 } else { 0.0 };
+    let difference = levels.windows(2).map(|m| {
+        (0..3).map(|c| (m[0][c] - m[1][c]).powi(2)).sum::<f64>().sqrt()
+    }).fold(f64::INFINITY, f64::min) as f32;
+    (r2, r2 > SUBZONE_R2_MIN && difference > ZONE_MATCHED_ERR * 100.0)
+}
+
+/// A band under the zone floor is not a zone: it is re-cut into its
+/// neighbour (RULING-1180-int-r5 (a)). The floor (`MIN_ZONE_SHARE`, every
+/// zone) is a zone law; a model's breaks are the content's. A break that
+/// leaves a band under the floor is one the zone laws cannot use, so the band
+/// belongs to its neighbour: the partition is the same model with that break
+/// removed — the band merged into the neighbour whose merged model leaves the
+/// lower residual on the zone's own profile ([`fit_levels`]), the only one
+/// when the band is at an end. The merged partition is read by the band
+/// model's own law ([`read_model`]): a merge the model would not have earned
+/// is not a partition, and the trial stays refused as before. `None` then,
+/// and when the model has one break: merging its two bands is the single
+/// zone, the control arm itself. Measured on the
+/// night pair's land (RULING-1180-int-r4): the partition holding the distant
+/// strip (breaks 0.811 / 0.862) was refused whole because its top band, the
+/// butte bodies above the first break, covered 1.4 % of the source frame.
+fn recut_under_floor(model: &BandModel, band: usize, rows: &[ProfileRow]) -> Option<BandModel> {
+    if model.breaks.len() < 2 { return None; }
+    let without = |i: usize| -> BandModel {
+        let mut merged = model.clone();
+        merged.breaks.remove(i);
+        merged.widths.remove(i);
+        // A shaped falloff belongs to the first ramp only.
+        if i == 0 { merged.shape = None; }
+        merged
+    };
+    // Band `band` lies between break `band - 1` (above) and break `band` (below).
+    let candidates: Vec<BandModel> = [band.checked_sub(1), (band < model.breaks.len()).then_some(band)]
+        .into_iter().flatten().map(without).collect();
+    let (merged, _) = candidates.into_iter()
+        .map(|m| { let residual = fit_levels(&m, rows).1; (m, residual) })
+        .min_by(|a, b| a.1.total_cmp(&b.1))?;
+    let (r2, earned) = read_model(&merged, rows, profile_variance(rows));
+    earned.then_some(BandModel { r2, ..merged })
 }
 
 fn band_components(model: &BandModel, band: usize) -> Vec<MaskComponent> {
@@ -473,7 +527,7 @@ fn band_attachment(
         attachment.inverted = false;
     }
     attachment.components = band_components(model, band);
-    attachment.name = format!("{} · band {}/{}", parent.label, band + 1, model.breaks.len() + 1);
+    attachment.name = format!("{}{BAND_LABEL_INFIX}{}/{}", parent.label, band + 1, model.breaks.len() + 1);
     attachment.label = attachment.name.clone();
     (attachment, lift)
 }
@@ -674,23 +728,34 @@ fn parent_band_anchor(band: &LocalAdjustment, parent: &LocalAdjustment) -> Local
 fn shrink_to_parent(
     masks: &mut [LocalAdjustment], originals: &[LocalAdjustment], parent: &LocalAdjustment, k: f32,
 ) {
+    shrink_to_parent_axes(masks, originals, parent, (k, k));
+}
+
+/// [`shrink_to_parent`] with one scalar per AXIS (2026-11-10, the boundary
+/// gate's release): the six tone dials at `k.0`; the colour dials
+/// (saturation, hue, temperature, tint, the toning amount, the gains) at
+/// `k.1`; the dials that are neither at the smaller of the two.
+fn shrink_to_parent_axes(
+    masks: &mut [LocalAdjustment], originals: &[LocalAdjustment], parent: &LocalAdjustment, k: (f32, f32),
+) {
+    let (tone, colour) = k;
     for (dst, original) in masks.iter_mut().zip(originals) {
         let anchor = parent_band_anchor(original, parent);
-        if k == 0.0 { *dst = anchor; continue; }
+        if tone == 0.0 && colour == 0.0 { *dst = anchor; continue; }
         *dst = original.clone();
-        if k == 1.0 { continue; }
+        if tone == 1.0 && colour == 1.0 { continue; }
         macro_rules! blend {
-            ($($field:ident),+ $(,)?) => { $(dst.$field = anchor.$field + k * (original.$field - anchor.$field);)+ };
+            ($k:expr; $($field:ident),+ $(,)?) => { $(dst.$field = anchor.$field + $k * (original.$field - anchor.$field);)+ };
         }
-        blend!(exposure_ev, contrast, highlights, shadows, whites, blacks, saturation,
-            clarity, dehaze, texture, sharpness, hue, temperature, tint, noise_reduction, amount,
-            toning_amount);
+        blend!(tone; exposure_ev, contrast, highlights, shadows, whites, blacks);
+        blend!(colour; saturation, hue, temperature, tint, toning_amount);
+        blend!(tone.min(colour); clarity, dehaze, texture, sharpness, noise_reduction, amount);
         // A tint's hue is a direction, not a level: it is the band's own
         // wherever the band carries a tint, and the parent's where only it does.
         dst.toning_hue = if original.toning_amount > 0.0 { original.toning_hue } else { anchor.toning_hue };
         let a = anchor.color_gains.unwrap_or([1.0; 3]);
         let b = original.color_gains.unwrap_or([1.0; 3]);
-        dst.color_gains = Some(std::array::from_fn(|c| a[c] + k * (b[c] - a[c])));
+        dst.color_gains = Some(std::array::from_fn(|c| a[c] + colour * (b[c] - a[c])));
     }
 }
 
@@ -701,9 +766,6 @@ pub(super) fn replace_zone(
     image: &DynamicImage, target: &[[f32; 3]], report: &mut FitReport,
     parent: &ZoneAttachment, divergence: Option<fit::Divergence>,
 ) {
-    let parent_index = report.recipe.masks.iter().position(|m|
-        m.role == parent.role && m.components.is_empty()
-    );
     // The parent's statistics are read over the pixels the target can pair;
     // its rim stays the raw mask, whose crossings the seam rulers skip where
     // the target is absent.
@@ -717,6 +779,20 @@ pub(super) fn replace_zone(
     let parent = &paired;
     let single_px = fit::pixels_of(&render::develop_preview(image, &report.recipe));
     let (r2, models) = residual_models(&single_px, target, &parent.source_weights, image.width(), image.height());
+    replace_zone_with(image, target, report, parent, divergence, (rim, presence), (single_px, r2, models));
+}
+
+/// [`replace_zone`] past the residual models: every earned partition tried
+/// against the same gates, the best one shipped.
+fn replace_zone_with(
+    image: &DynamicImage, target: &[[f32; 3]], report: &mut FitReport,
+    parent: &ZoneAttachment, divergence: Option<fit::Divergence>,
+    (rim, presence): (Vec<f32>, Option<Vec<f32>>),
+    (single_px, r2, models): (Vec<[f32; 3]>, f32, Vec<BandModel>),
+) {
+    let parent_index = report.recipe.masks.iter().position(|m|
+        m.role == parent.role && m.components.is_empty()
+    );
     if models.is_empty() {
         crate::rationale::push_note(&mut report.recipe.rationale, &mut report.notes,
             crate::rationale::Note::new(crate::rationale::keys::ZONE_SUBZONES_NOT_EARNED,
@@ -733,6 +809,8 @@ pub(super) fn replace_zone(
     // Every earned partition is tried, ramps as measured, against all the
     // same gates. The smallest model wins ties; no reference-pair special case.
     let trial_count = models.len();
+    let rows = profile_rows(&single_px, target, &parent.source_weights, image.width() as usize, image.height() as usize);
+    let mut tried: Vec<(Vec<f32>, Vec<f32>)> = models.iter().map(|m| (m.breaks.clone(), m.widths.clone())).collect();
     // The control arm without its parent renders the same for every trial:
     // one render, not one per trial.
     let uncorrected = {
@@ -741,21 +819,15 @@ pub(super) fn replace_zone(
         fit::pixels_of(&render::develop_preview(image, &without_parent))
     };
     let uncorrected_error = fit::look_err_with_evidence(&uncorrected, target, &report.evidence);
-    // A REPLACEMENT is judged on the finished end state (v1.17.1). Where the
-    // single zone shipped (`parent_index`), the bands do not attach to a
-    // frame the zone never touched — they compete with a correction of the
-    // SAME region, on the same finished frame, so the frame-wide reading is a
-    // fair referee and the bands may not leave it worse than the single zone
-    // did by more than the finished-frame arbitration's own margin (1e-4,
-    // the 4a' mixer-vs-absence step). The zone stage's attachment tolerance
-    // (`frame_regression_tol`) exists because a frame-wide reading cannot
-    // judge a zone against NO zone when the two frames hold it in different
-    // shares; it stays for the bands-only exit, where there is no single zone
-    // to compare with. Measured on the zoned fixture under the closed curve:
-    // the bands took the land zone's deltaE 9.57 -> 6.40 and the finished
-    // frame 0.03535 -> 0.03606, inside the old tolerance (0.02) and worse
-    // than the single inverted zone they replaced.
-    let frame_allowance = if parent_index.is_some() { 1e-4 } else { parent.frame_regression_tol };
+    // A REPLACEMENT is judged on the finished end state (v1.17.1): the
+    // bands compete with a correction of the SAME region on the same
+    // finished frame, so the frame-wide reading is a fair referee, and since
+    // R1 (v1.18.0) the bands ship only on a gain of FIT_QUANT over the saved
+    // state (`fit::ships`) — the zone stage's admission and this end state
+    // read one law. Measured on the zoned fixture under the closed curve
+    // (v1.17.1, the display objective): the bands took the land zone's deltaE
+    // 9.57 -> 6.40 and the finished frame 0.03535 -> 0.03606, inside the old
+    // tolerance (0.02) and worse than the single inverted zone they replaced.
     let neutral = LocalAdjustment::default();
     for model in models {
         report.recipe = saved_recipe.clone();
@@ -763,8 +835,28 @@ pub(super) fn replace_zone(
         if let Some(index) = parent_index { report.recipe.masks.remove(index); }
         let mut frame_error = uncorrected_error;
         let first_band = report.recipe.masks.len();
-        let attachments: Vec<_> = (0..=model.breaks.len())
-            .map(|band| band_attachment(parent, &model, band, image, &report.recipe)).collect();
+        let mut model = model;
+        let mut recut = false;
+        let attachments: Vec<_> = loop {
+            let attachments: Vec<_> = (0..=model.breaks.len())
+                .map(|band| band_attachment(parent, &model, band, image, &report.recipe)).collect();
+            // The smallest band under the floor is re-cut first; the merged
+            // partition is read again, until every band clears it.
+            let under = attachments.iter().enumerate()
+                .map(|(band, (a, _))| { let (s, t) = super::one_zone::zone_shares(report, a); (band, s.min(t), a.min_share) })
+                .filter(|(_, share, floor)| share < floor)
+                .min_by(|a, b| a.1.total_cmp(&b.1));
+            match under.and_then(|(band, _, _)| recut_under_floor(&model, band, &rows)) {
+                Some(merged) => { model = merged; recut = true; }
+                None => break attachments,
+            }
+        };
+        // A re-cut that lands on a partition the model set already holds, or
+        // one an earlier re-cut already tried, is that partition's own trial.
+        if recut {
+            if tried.iter().any(|(b, w)| *b == model.breaks && *w == model.widths) { continue; }
+            tried.push((model.breaks.clone(), model.widths.clone()));
+        }
         // The one boundary a trial is judged at: the zone's own contour. A
         // band's ramp is not a boundary — it is the correction's designed
         // gradient between two fits of the same region, as wide as the target's
@@ -793,28 +885,93 @@ pub(super) fn replace_zone(
         }
         let mut pixels = fit::pixels_of(&render::develop_preview(image, &report.recipe));
         let mut boundary_passed = solved;
+        // R19 at the band's own granularity (RULING-1180-joint-r2, addendum
+        // 2026-11-10). A band that REPLACES part of a zone competes with the
+        // zone's own correction on the band's pixels: that correction is the
+        // band's absence, not "no correction" (which is what `attach_one_zone`
+        // admitted it against). A band that does not bring its own pixels
+        // closer by FIT_QUANT than the zone's correction leaves them keeps
+        // the zone's controls there — the geometry stays, the difference
+        // goes — and the set ships on the bands that do earn. Until then the
+        // set was read as one on the parent's whole population: on the night
+        // pair the sky's upper band (0.72 of the frame) solved a colour of
+        // its own that read 0.061 on its pixels against the zone's 0.058,
+        // the foot band (0.08) gained 0.009 on its own, and the whole-sky
+        // distribution reading — which cannot say where in the sky a tone
+        // belongs — refused all seven trials (legs/T2).
+        let mut earns = vec![true; attachments.len()];
         if solved {
             let shares: Vec<f32> = attachments
                 .iter()
                 .map(|(a, _)| a.source_weights.iter().sum::<f32>() / a.source_weights.len().max(1) as f32)
                 .collect();
             let boundaries: Vec<&[f32]> = rims.iter().map(Vec::as_slice).collect();
-            let verdict = if let Some(index) = parent_index {
+            if let Some(index) = parent_index {
                 let control = &saved_recipe.masks[index];
-                let originals = report.recipe.masks[first_band..].to_vec();
-                shrink_to_parent(&mut report.recipe.masks[first_band..], &originals, control, 0.0);
-                let anchor_px = fit::pixels_of(&render::develop_preview(image, &report.recipe));
-                report.recipe.masks[first_band..].clone_from_slice(&originals);
-                enforce_boundary_gates_with_shrink(Some(target), image, report, &boundaries, &shares, first_band,
-                    (&anchor_px, pixels), |masks, originals, _, k| shrink_to_parent(masks, originals, control, k))
+                let anchor_px = {
+                    let originals = report.recipe.masks[first_band..].to_vec();
+                    shrink_to_parent(&mut report.recipe.masks[first_band..], &originals, control, 0.0);
+                    let anchored = fit::pixels_of(&render::develop_preview(image, &report.recipe));
+                    report.recipe.masks[first_band..].clone_from_slice(&originals);
+                    anchored
+                };
+                let trial_notes = saved_notes.len();
+                // Each band is read as solved, the earning set is gated, and
+                // each band is read again as the gate left it; a band that
+                // stops earning under the gate's shrink goes back to the
+                // zone's controls and the rest are gated once more.
+                let mut gate_due = true;
+                loop {
+                    let mut reverted = false;
+                    for (i, (a, _)) in attachments.iter().enumerate() {
+                        if !earns[i] { continue; }
+                        let with = super::accept::own_reading(report, &pixels, target, &a.source_weights, &a.target_weights);
+                        let without = super::accept::own_reading(report, &single_px, target, &a.source_weights, &a.target_weights);
+                        if fit::ships(with, without) { continue; }
+                        let anchored = parent_band_anchor(&report.recipe.masks[first_band + i], control);
+                        report.recipe.masks[first_band + i] = anchored;
+                        earns[i] = false;
+                        reverted = true;
+                        // The band's own account goes with its controls.
+                        take_back_notes(report, |at, note| {
+                            at >= trial_notes && note.args.iter().any(|(k, v)| *k == "label" && *v == a.label)
+                        });
+                        crate::rationale::push_note(&mut report.recipe.rationale, &mut report.notes,
+                            crate::rationale::Note::new(crate::rationale::keys::ZONE_BAND_KEEPS_PARENT, vec![
+                                ("label", a.label.clone()), ("with", format!("{with:.5}")),
+                                ("without", format!("{without:.5}")), ("quant", format!("{:.4}", fit::FIT_QUANT)),
+                            ]));
+                    }
+                    if reverted {
+                        pixels = fit::pixels_of(&render::develop_preview(image, &report.recipe));
+                        gate_due = true;
+                    }
+                    if !gate_due || !earns.iter().any(|e| *e) { break; }
+                    // A second gating replaces the first one's sentences.
+                    take_back_notes(report, |at, note| {
+                        at >= trial_notes
+                            && (note.key == crate::rationale::keys::ZONE_BOUNDARY_PASSED
+                                || note.key == crate::rationale::keys::ZONE_BOUNDARY_AXES)
+                    });
+                    match enforce_boundary_gates_with_shrink(Some(target), image, report, &boundaries, &shares, first_band,
+                        (&anchor_px, pixels.clone()), |masks, originals, _, k| shrink_to_parent_axes(masks, originals, control, k), None)
+                    {
+                        BoundaryGateResult::Kept { pixels: kept, .. } => pixels = kept,
+                        BoundaryGateResult::Dropped => {
+                            boundary_passed = false;
+                            pixels = uncorrected.clone();
+                            break;
+                        }
+                    }
+                    gate_due = false;
+                }
             } else {
-                enforce_boundary_gates(Some(target), image, report, &boundaries, &shares, first_band, &uncorrected, pixels)
-            };
-            match verdict {
-                BoundaryGateResult::Kept { pixels: kept, .. } => pixels = kept,
-                BoundaryGateResult::Dropped => {
-                    boundary_passed = false;
-                    pixels = uncorrected.clone();
+                match enforce_boundary_gates(Some(target), image, report, &boundaries, &shares, first_band, &uncorrected, pixels) {
+                    BoundaryGateResult::Kept { pixels: kept, .. } => pixels = kept,
+                    BoundaryGateResult::Dropped => {
+                        boundary_passed = false;
+                        pixels = uncorrected.clone();
+                    }
                 }
             }
         }
@@ -836,16 +993,67 @@ pub(super) fn replace_zone(
                 (worst_regression(&step_before, &step_after), mean_regression(&step_before, &step_after)),
             ),
         );
-        let zone_before = zone_err(&zone_moments(&single_px, &parent.source_weights), &zone_moments(target, &parent.target_weights));
-        let zone_after = zone_err(&zone_moments(&pixels, &parent.source_weights), &zone_moments(target, &parent.target_weights));
+        // R19: the band set's own population is the parent zone's; its J* on
+        // those pixels with the single zone (before) and with the bands (after).
+        let own_before = super::accept::own_reading(report, &single_px, target, &parent.source_weights, &parent.target_weights);
+        let own_after = super::accept::own_reading(report, &pixels, target, &parent.source_weights, &parent.target_weights);
+        // A LOCAL correction's do-no-harm reads the one objective as the frame
+        // does (2026-11-07: hue and structure are gates, not terms); its seams
+        // stay with the boundary / ramp rulers and its structural gate is the
+        // existing D threshold only.
         let frame_after = fit::look_err_with_evidence(&pixels, target, &report.evidence);
+        let replacing = parent_index.is_some();
         let reason = if !solved { values::BAND_ESTIMATOR }
             else if !boundary_passed { values::BOUNDARY_BUDGET }
-            else if after >= before - ZONE_GLOBAL_REGRESSION_TOL { values::DELTA_E_MARGIN }
-            else if zone_after > zone_before + ZONE_GLOBAL_REGRESSION_TOL { values::ZONE_DO_NO_HARM }
-            else if frame_after > saved_error + frame_allowance { values::FRAME_DO_NO_HARM }
+            else if after >= before - ZONE_DELTA_E_MARGIN { values::DELTA_E_MARGIN }
+            // A REPLACEMENT ships on its bands' own pixels (`earns`, above):
+            // at least one band earned FIT_QUANT over the zone's correction
+            // there; the zone's whole population and the frame are guards
+            // only — neither may rise by more than FIT_QUANT.
+            else if replacing && (!earns.iter().any(|e| *e) || own_after - own_before > fit::FIT_QUANT) {
+                values::ZONE_DO_NO_HARM
+            }
+            else if replacing && frame_after - saved_error > fit::FIT_QUANT { values::FRAME_DO_NO_HARM }
+            // ONE check (RULING-1180-int-r7 Q-int6-1): the band set ships on
+            // its own population, the frame a guard (`fit::ships_local`). A
+            // separate zone do-no-harm read the same own-pixel pair at
+            // FIT_QUANT of loss, which ships_local already refuses (it asks a
+            // FIT_QUANT gain), so no fixture could turn it red. The reason is
+            // read from ships_local's own numbers: "zone do-no-harm" where the
+            // zone's own pixels lost (own_after > own_before), "frame
+            // do-no-harm" where the bands gained too little on them or the
+            // frame guard refused.
+            else if !replacing && !fit::ships_local(own_after, own_before, frame_after, saved_error) {
+                if own_after > own_before { values::ZONE_DO_NO_HARM } else { values::FRAME_DO_NO_HARM }
+            }
             else if !no_seam_regression { values::BOUNDARY_REGRESSION }
             else if !ramps_follow { values::RAMP_STEEPER } else { "accepted" };
+        if crate::config::live_env_os("AUTOSHADE_FIT_TRACE").is_some() {
+            let (w, h) = (image.width() as usize, image.height() as usize);
+            eprintln!(
+                "band trial {} k{} breaks {:?} widths {:?}: {reason}; earns {earns:?}; own {own_before:.5} -> {own_after:.5}; frame {saved_error:.5} -> {frame_after:.5}; deltaE {before:.4} -> {after:.4}",
+                parent.label, model.breaks.len() + 1, model.breaks, model.widths
+            );
+            for (i, (a, lift)) in attachments.iter().enumerate() {
+                let single = super::accept::own_reading(report, &single_px, target, &a.source_weights, &a.target_weights);
+                let banded = super::accept::own_reading(report, &pixels, target, &a.source_weights, &a.target_weights);
+                let share = a.source_weights.iter().sum::<f32>() / a.source_weights.len().max(1) as f32;
+                let m = report.recipe.masks.get(first_band + i).map(|m| {
+                    (m.exposure_ev, m.contrast, m.highlights, m.shadows, m.whites, m.blacks, m.saturation, m.color_gains)
+                });
+                eprintln!("  band {} share {share:.4} lift {lift:.2}: own single {single:.5} banded {banded:.5}; mask {m:?}", i + 1);
+            }
+            let banded_rows = profile_rows(&pixels, target, &parent.source_weights, w, h);
+            for (s, b) in rows.iter().zip(&banded_rows).filter(|(s, _)| s.mass >= w as f64 / 8.0) {
+                eprintln!(
+                    "  row {:.4} mass {:.0}: single [{:+.2} {:+.2} {:+.2}] banded [{:+.2} {:+.2} {:+.2}]",
+                    s.y, s.mass, s.delta[0], s.delta[1], s.delta[2], b.delta[0], b.delta[1], b.delta[2]
+                );
+            }
+            for n in report.notes.iter().skip(saved_notes.len()) {
+                eprintln!("  note {}: {:?}", n.key, n.args);
+            }
+        }
         let complete = solved && boundary_passed;
         let args = vec![
             ("label", parent.label.clone()), ("k", (model.breaks.len() + 1).to_string()),
@@ -861,7 +1069,7 @@ pub(super) fn replace_zone(
             ("step_after", if complete { scores_text(&step_after) } else { values::UNMEASURED.to_string() }),
             ("regression", if complete { regression } else { values::UNMEASURED.to_string() }),
         ];
-        if reason == "accepted" && best.as_ref().is_none_or(|(_, _, _, error): &(_, _, _, f32)| after < *error - ZONE_GLOBAL_REGRESSION_TOL) {
+        if reason == "accepted" && best.as_ref().is_none_or(|(_, _, _, error): &(_, _, _, f32)| after < *error - ZONE_DELTA_E_MARGIN) {
             report.err_after = frame_after;
             best = Some((report.recipe.clone(), report.notes.clone(), args.clone(), after));
         }
@@ -894,6 +1102,11 @@ pub(super) fn replace_zone(
     }
 }
 
+/// What joins a zone's label to its band's ordinal in the band's own label
+/// ("sky · band 1/3", `band_attachment`). `drop_replaced_zone_notes` reads a
+/// band's zone back from it.
+const BAND_LABEL_INFIX: &str = " · band ";
+
 /// The bands REPLACE the single zone, so they replace its account too: every
 /// note the single zone wrote under its own label before the bands were
 /// tried (its divergence reading, its robust down-weighting, its quality
@@ -905,11 +1118,37 @@ pub(super) fn replace_zone(
 /// four masks). Only notes written before `replaced` (the notes as they stood
 /// when the bands were tried) and labelled exactly `label` go; the bands'
 /// own notes carry their band labels, and every other zone keeps its own.
+///
+/// The account follows the CONTROLS, not the geometry (J156, 2026-11-14). A
+/// band that does not earn over the zone's correction keeps that correction
+/// on its own pixels (`ZONE_BAND_KEEPS_PARENT`), so the recipe still carries
+/// it there, and what the zone said of it — how its tone and its colour were
+/// decided, what its cells refused, its quality verdict — is that band's
+/// account: the band's own sentences went with the controls it lost. The
+/// zone's notes therefore stay whenever a band of the accepted set keeps the
+/// zone's correction. Until then they were dropped all the same, and such a
+/// band shipped the zone's controls with no sentence saying how they were
+/// decided: on the calibration pair the whole sky's colour was refused by
+/// its cells, the refusal left the rationale with the zone's account, and
+/// the band that kept the zone's correction shipped it without colour and
+/// without a word on why (gates/skyzone-alone.out of that day carries no
+/// colour sentence under any sky label).
 fn drop_replaced_zone_notes(report: &mut FitReport, label: &str, replaced: usize) {
+    let band_of_it = format!("{label}{BAND_LABEL_INFIX}");
+    let still_carried = report.notes.iter().skip(replaced).any(|note| {
+        note.key == crate::rationale::keys::ZONE_BAND_KEEPS_PARENT
+            && note.args.iter().any(|(k, v)| *k == "label" && v.starts_with(&band_of_it))
+    });
+    if still_carried { return; }
+    take_back_notes(report, |i, note| i < replaced && note.args.iter().any(|(k, v)| *k == "label" && v == label));
+}
+
+/// The notes `goes` names (by position and note) taken back: out of the
+/// report's notes and out of the persisted rationale.
+fn take_back_notes(report: &mut FitReport, mut goes: impl FnMut(usize, &crate::rationale::Note) -> bool) {
     let mut kept = Vec::with_capacity(report.notes.len());
     for (i, note) in std::mem::take(&mut report.notes).into_iter().enumerate() {
-        let parents = i < replaced && note.args.iter().any(|(k, v)| *k == "label" && v == label);
-        if parents {
+        if goes(i, &note) {
             let text = crate::rationale::render_one(&note);
             if let Some(at) = report.recipe.rationale.find(&text) {
                 report.recipe.rationale.replace_range(at..at + text.len(), "");
@@ -949,7 +1188,6 @@ mod tests {
             components: Vec::new(), source_weights: weights.clone(), target_weights: weights,
             coverage: None, range: None, role: MaskRole::ZoneSky, inverted: false,
             name: String::new(), label: "sky".into(), min_share: MIN_ZONE_SHARE,
-            frame_regression_tol: ZONE_GLOBAL_REGRESSION_TOL,
         };
         let model = BandModel { r2: 1.0, breaks: vec![0.3125], widths: vec![0.625 * SUBZONE_OVERLAP], shape: None };
         let masks = if split {
@@ -1381,7 +1619,7 @@ mod tests {
             std::fs::write(&owned, b"").unwrap();
             let raster = crate::store::OwnedRaster::scratch(owned.clone());
             assert!(super::super::attach::finish_with_bands_only(
-                &source, &target, &mut report, (&parent, &land), (None, None), &raster,
+                &source, &target, &mut report, (&parent, &land), (None, None), &raster, true,
             ));
             let bands = report.recipe.masks.iter()
                 .filter(|m| m.role == MaskRole::ZoneSky && !m.components.is_empty()).count();
@@ -1412,7 +1650,81 @@ mod tests {
         assert!((2..=3).contains(&report.recipe.masks.len()));
         assert!(report.recipe.masks.iter().all(|m| m.role == MaskRole::ZoneSky && !m.components.is_empty()));
         let after = fit::pixels_of(&render::develop_preview(&source, &report.recipe));
-        assert!(delta_e(&after, &target, &parent.source_weights) < delta_e(&before, &target, &parent.source_weights) - ZONE_GLOBAL_REGRESSION_TOL);
+        assert!(delta_e(&after, &target, &parent.source_weights) < delta_e(&before, &target, &parent.source_weights) - fit::FIT_QUANT);
+    }
+
+    /// A band under the zone floor is not a zone: it is re-cut into its
+    /// neighbour (RULING-1180-int-r5 (a)). The fixture's sky is two bands,
+    /// warm above its break at 0.3125 and cool below; the partition offered
+    /// splits a top band of about 2 % of the frame off the warm one, under
+    /// MIN_ZONE_SHARE. That band has one neighbour, so the merged partition
+    /// is the fixture's own two bands, and it ships. Between two neighbours
+    /// the band goes to the one whose merged model leaves the lower residual.
+    /// MUTATION: no re-cut -> the top band is refused at the share gate and
+    /// the whole partition with it (ZONE_SUBZONES_REGRESSED, band estimator).
+    #[test]
+    fn a_band_under_the_floor_is_recut_into_its_neighbour_and_the_merged_partition_ships() {
+        let (source, target, parent, mut report) = fixture(true);
+        let target = fit::pixels_of(&target);
+        let single_px = fit::pixels_of(&render::develop_preview(&source, &report.recipe));
+        let three = BandModel {
+            r2: 0.9, breaks: vec![0.02, 0.3125], widths: vec![0.375 * SUBZONE_OVERLAP, 0.625 * SUBZONE_OVERLAP], shape: None,
+        };
+        let (top, _) = band_attachment(&parent, &three, 0, &source, &report.recipe);
+        let (s, t) = super::super::one_zone::zone_shares(&report, &top);
+        assert!(s.min(t) > 0.0 && s.min(t) < MIN_ZONE_SHARE, "premise: the top band is under the floor: {s} / {t}");
+        // Between two neighbours: a sliver between the fixture's break and
+        // one just below it merges into the side that keeps the real break.
+        let rows = profile_rows(&single_px, &target, &parent.source_weights, 384, 256);
+        let sliver = BandModel {
+            r2: 0.9, breaks: vec![0.3125, 0.34], widths: vec![0.625 * SUBZONE_OVERLAP, 0.25 * SUBZONE_OVERLAP], shape: None,
+        };
+        let merged = recut_under_floor(&sliver, 1, &rows).expect("a three-band model re-cuts");
+        assert_eq!(merged.breaks, vec![0.3125], "the sliver joins the neighbour whose merge leaves the lower residual");
+        assert!(recut_under_floor(&BandModel { breaks: vec![0.3125], widths: vec![0.03], ..sliver }, 0, &rows).is_none(),
+            "a two-band model merged is the single zone, the control arm");
+        let flat = profile_rows(&single_px, &single_px, &parent.source_weights, 384, 256);
+        assert!(recut_under_floor(&three, 0, &flat).is_none(), "a merge the band model would not earn is no partition");
+        let presence = report.evidence.presence.clone();
+        replace_zone_with(&source, &target, &mut report, &parent, None,
+            (parent.source_weights.clone(), presence), (single_px, 0.9, vec![three]));
+        let attached = report.notes.iter().find(|n| n.key == crate::rationale::keys::ZONE_SUBZONES_ATTACHED)
+            .unwrap_or_else(|| panic!("the merged partition ships: {}", report.recipe.rationale));
+        assert!(attached.args.iter().any(|(k, v)| *k == "breaks" && v == "0.31250"), "{:?}", attached.args);
+        assert_eq!(report.recipe.masks.iter().filter(|m| m.role == MaskRole::ZoneSky && !m.components.is_empty()).count(), 2);
+    }
+
+    /// A seam is charged to the side that is off (RULING-1180-int-r5 (c)). A
+    /// land zone (the inside, the mover) beside a sky shipped 38 codes under
+    /// its target: the land's correction lands exactly on its own target,
+    /// and the render's step across the contour moves AWAY from the target's
+    /// by the land's approach — the gap is the sky's shortfall. That land is
+    /// not refused for the sky's debt; one that overshoots its target by ten
+    /// codes is, for its overshoot; and beside a correct sky a land that
+    /// leaves its target is charged as before. MUTATION: the attribution
+    /// dropped (`cell_gaps` for the hard family) -> the correct land is
+    /// refused at the contour, as it was on the night pair.
+    #[test]
+    fn a_correct_land_beside_an_under_corrected_sky_is_not_refused_for_the_skys_debt() {
+        let (w, h) = (192usize, 96usize);
+        let land = |i: usize| i / w >= h / 2;
+        let frame = |sky: f32, ground: f32| -> Vec<[f32; 3]> {
+            (0..w * h).map(|i| if land(i) { [ground; 3] } else { [sky; 3] }).collect()
+        };
+        let rims = vec![(0..w * h).map(|i| if land(i) { 1.0f32 } else { 0.0 }).collect::<Vec<f32>>()];
+        let size = (w as u32, h as u32);
+        let target = frame(0.60, 0.30);
+        let verdict = |before: &[[f32; 3]], after: &[[f32; 3]]| {
+            let (b, a) = (target_steps(&target, before, &rims, size, None), target_steps(&target, after, &rims, size, None));
+            (boundary_does_not_regress(&b, &a), mean_regression(&b, &a))
+        };
+        let (dark_sky_before, dark_sky_landed) = (frame(0.45, 0.20), frame(0.45, 0.30));
+        let (passes, worse) = verdict(&dark_sky_before, &dark_sky_landed);
+        assert!(passes, "a land that lands on its target is not charged the sky's shortfall: {worse:?}");
+        let (passes, worse) = verdict(&dark_sky_before, &frame(0.45, 0.34));
+        assert!(!passes, "a land ten codes past its target is charged its overshoot: {worse:?}");
+        let (passes, worse) = verdict(&frame(0.60, 0.30), &frame(0.60, 0.34));
+        assert!(!passes && (worse[0] - 0.04).abs() < 1e-3, "beside a correct sky the mover carries the whole gap: {worse:?}");
     }
 
     /// The single zone the bands replace takes its own account with it: its
@@ -1446,5 +1758,49 @@ mod tests {
         assert!(report.recipe.rationale.contains("Local quality gate passed for land:"));
         assert_eq!(crate::rationale::render_en(&report.notes), report.recipe.rationale,
             "the notes and the persisted string still say the same thing");
+    }
+
+    /// The account follows the controls: when a band of the accepted set
+    /// keeps the zone's correction (`ZONE_BAND_KEEPS_PARENT`), the zone's own
+    /// notes stay — in the notes AND in the persisted rationale — because the
+    /// recipe still carries that correction on the band and the band's own
+    /// sentences went with the controls it lost. Another zone's band keeping
+    /// ITS zone's correction holds nothing of this zone's, and with no such
+    /// band the account goes as before. MUTATION: remove the `still_carried`
+    /// return and the sky's colour refusal leaves beside the band that ships
+    /// the colourless correction it explains.
+    #[test]
+    fn a_band_that_keeps_the_zones_correction_keeps_the_zones_account() {
+        let refusal = |label: &str| crate::rationale::Note::new(crate::rationale::keys::ZONE_EVIDENCE_WITHHELD_COLOUR,
+            vec![("label", label.to_string()), ("hue_bands", "Aqua".to_string())]);
+        let keeps = |label: &str| crate::rationale::Note::new(crate::rationale::keys::ZONE_BAND_KEEPS_PARENT, vec![
+            ("label", label.to_string()), ("with", "0.09897".to_string()), ("without", "0.08788".to_string()),
+            ("quant", format!("{:.4}", fit::FIT_QUANT)),
+        ]);
+        // The colour refusals each zone still states once the sky's bands are
+        // accepted with `band_notes` as the winning trial's own account.
+        let refusals_left = |band_notes: Vec<crate::rationale::Note>| -> (usize, usize) {
+            let (_, _, _, mut report) = fixture(false);
+            for note in [refusal("sky"), refusal("land")] {
+                crate::rationale::push_note(&mut report.recipe.rationale, &mut report.notes, note);
+            }
+            let replaced = report.notes.len();
+            for note in band_notes {
+                crate::rationale::push_note(&mut report.recipe.rationale, &mut report.notes, note);
+            }
+            drop_replaced_zone_notes(&mut report, "sky", replaced);
+            assert_eq!(crate::rationale::render_en(&report.notes), report.recipe.rationale,
+                "the notes and the persisted rationale agree once the account is settled");
+            let stated = |label: &str| report.notes.iter().filter(|n| n.key == crate::rationale::keys::ZONE_EVIDENCE_WITHHELD_COLOUR
+                && n.args.iter().any(|(k, v)| *k == "label" && v == label)).count();
+            assert_eq!(report.recipe.rationale.contains("Zoned sky colour controls withheld"), stated("sky") == 1,
+                "the persisted rationale and the notes disagree about the sky's refusal: {}", report.recipe.rationale);
+            (stated("sky"), stated("land"))
+        };
+        assert_eq!(refusals_left(vec![keeps(&format!("sky{BAND_LABEL_INFIX}1/2"))]), (1, 1),
+            "a sky band keeps the sky's correction, so the sky's account stays");
+        assert_eq!(refusals_left(vec![keeps(&format!("land{BAND_LABEL_INFIX}1/2"))]), (0, 1),
+            "a land band keeping the LAND's correction holds nothing of the sky's account");
+        assert_eq!(refusals_left(Vec::new()), (0, 1), "every band earned: the replaced zone's account goes");
     }
 }

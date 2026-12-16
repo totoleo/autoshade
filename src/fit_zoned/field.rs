@@ -3,6 +3,7 @@
 use image::DynamicImage;
 
 use crate::fit::{self, FitReport};
+use crate::fit_cells::CellMove;
 use crate::fit_field::{smooth_3tap_luma, FieldSolveOpts, LocalField};
 use crate::render;
 use super::range::{RANGE_MAX_BANDS, RANGE_MIN_EVIDENCE_SHARE};
@@ -15,7 +16,11 @@ pub(super) const BAND_DISPERSION_MAX: f32 = 15.0 / 255.0;
 pub(super) const TILE_SHAPE_MIN: f32 = 0.5;
 const LINEAR_SHAPE_MIN: f32 = 0.6;
 const BAND_MERGE_STEP: f32 = 2.0 / 255.0;
-pub(super) const LOCAL_STOP_MARGIN: f32 = 0.002;
+/// A local layer (the colour field, or the tile producer's headroom) is
+/// worth shipping only where it buys more than the objective can tell from
+/// its own rounding: [`fit::FIT_QUANT`] (v1.18.0; a bare 0.002, a hair over
+/// the 0.0018 FIT_QUANT of the display objective, before).
+pub(super) const LOCAL_STOP_MARGIN: f32 = fit::FIT_QUANT;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum FieldShape { BandShaped, TileShaped, FreeForm, Linear, None }
 impl FieldShape {
@@ -295,11 +300,26 @@ pub(super) fn realized_share(global: f32, ceiling: f32, err_after: f32) -> Optio
     (possible > 1e-6).then_some((global - err_after) / possible)
 }
 
-/// Only a ceiling that actually beat the producer-free frame can end the fit: a
-/// field that saturated or regularised its way ABOVE `global` measured nothing
-/// about what is left to win, so it never vetoes the tile producer.
-pub(super) fn stop_verdict(field: &LocalField, err_after: f32) -> bool {
-    field.ceiling < field.global && err_after - field.ceiling <= LOCAL_STOP_MARGIN
+/// R3 (v1.18.0): the stop rule compares two readings of ONE ruler on ONE
+/// state. `field` must be solved on the state it judges ([`reread_field`]):
+/// its `global` IS that state's frame on the report's ruler and its `ceiling`
+/// the best the field could reach from it, so the comparison is the
+/// stage-vs-absence law itself — the field-derived producers stop when the
+/// ceiling cannot gain FIT_QUANT ([`fit::ships`]). A field that saturated or
+/// regularised its way ABOVE `global` measured nothing about what is left to
+/// win, so it never stops anything. Before R3 the ceiling was read before the
+/// zones and compared to the frame after them, two states on one line.
+pub(super) fn stop_verdict(field: &LocalField) -> bool {
+    field.ceiling < field.global && !fit::ships(field.ceiling, field.global)
+}
+
+/// The local field re-solved on the report's CURRENT render, on the report's
+/// own ruler (`report.evidence`): the one state [`stop_verdict`] and the
+/// field-derived producers read (R3, v1.18.0).
+pub(super) fn reread_field(src: &DynamicImage, target: &DynamicImage, report: &FitReport) -> Option<LocalField> {
+    let (s_img, t_img) = fit::analysis_pair(src, target);
+    let current = fit::pixels_of(&render::develop_preview(&s_img, &report.recipe));
+    LocalField::solve(&current, &fit::pixels_of(&t_img), s_img.width(), s_img.height(), &report.evidence)
 }
 
 pub(super) fn push_realized(report: &mut FitReport, field: &LocalField, producer: &str) {
@@ -346,6 +366,10 @@ pub(super) fn push_realized(report: &mut FitReport, field: &LocalField, producer
 /// a smooth spatial field exists to carry, was still blue/green 1.50 against
 /// the target's 2.20.
 ///
+/// J141 (v1.18.0): every solve here — pass A, the pinned re-solve and pass B
+/// — weighs pixels by [`field_testimony`], not by the report's evidence as it
+/// stands: a field answers per place, so it is solved from pairs only.
+///
 /// Finally, do-no-harm: the attached field is kept only if the frame it
 /// renders is closer to the target than the frame without it. A field that
 /// regresses the frame is dropped and said so.
@@ -354,7 +378,7 @@ pub(super) fn attach_colour_field(
     target: &DynamicImage,
     report: &mut FitReport,
     strength: crate::recipe::GradeStrength,
-    layout: &[f32],
+    layout: &PairedLayout,
 ) {
     if strength.get() < crate::recipe::GradeStrength::DEFAULT {
         return;
@@ -363,7 +387,29 @@ pub(super) fn attach_colour_field(
     let current = fit::pixels_of(&render::develop_preview(&s_img, &report.recipe));
     let target_pixels = fit::pixels_of(&t_img);
     let (w, h) = (s_img.width(), s_img.height());
-    let Some(pass_a) = LocalField::solve(&current, &target_pixels, w, h, &report.evidence)
+    // v1.18.0, "a zone's correction is read on its own pixels": the field that
+    // ships reads each pixel on the vertices its own zone owns, the zone being
+    // the attached sky zone's geometry in the frame and at the size the
+    // develop of this preview reads its masks in. Every solve below — pass A,
+    // the pinned re-solve and pass B — is solved for that read, so the field
+    // carried is the field the read was solved for. No zone mask, no
+    // partition: the plain read, as before.
+    let sky = render::preview_field_sky_coverage(&s_img, &report.recipe);
+    let sky = sky.as_deref();
+    // …and each pixel on the vertices the develop of this preview reads it on
+    // (J133): a stored grid spans the original frame, so on a lens-corrected
+    // plate the field is solved at the original-frame point each pixel shows,
+    // the place every develop of the recipe will read it.
+    let frame = render::FieldFrame::of_preview(&s_img, &report.recipe);
+    let solve_on = |target: &[[f32; 3]], evidence: &fit::EvidenceModel| {
+        LocalField::solve_framed(
+            &current, target, w, h, evidence, crate::fit_field::TIKHONOV, crate::fit_field::SMOOTH,
+            crate::fit_field::ITERATIONS, FieldSolveOpts { refine: true, ..FieldSolveOpts::default() }, sky,
+            &frame,
+        )
+    };
+    let (testimony, layout) = field_testimony(&report.evidence, layout);
+    let Some(pass_a) = solve_on(&target_pixels, &testimony)
     else {
         note(report, crate::rationale::keys::FIELD_UNSOLVED, vec![("stage", "attach".into())]);
         return;
@@ -394,7 +440,7 @@ pub(super) fn attach_colour_field(
     // (label, the zone before the field, the zone under the first solve)
     let mut pinned: Vec<(String, f32, f32)> = Vec::new();
     let mut first = Some(pass_a);
-    let (solved, admitted, read, paired, field, err_with, after) = loop {
+    let (solved, admitted, read, paired, by_axis, field, err_with, after) = loop {
         let solve_target: Vec<[f32; 3]> = (0..n)
             .map(|i| std::array::from_fn(|c| target_pixels[i][c] + pin[i] * (current[i][c] - target_pixels[i][c])))
             .collect();
@@ -402,21 +448,23 @@ pub(super) fn attach_colour_field(
         // support-free pass B `admit_cells` hands most cells to. A pin that
         // reached pass A only left every admitted cell solved on the zone's
         // old, low weight, and the re-solve barely moved the zone.
-        let mut evidence = report.evidence.clone();
+        // …over the testimony (J141): a pinned zone is its own render, a pair
+        // with itself, so the pin raises a weight the testimony took away.
+        let mut evidence = testimony.clone();
         for (weight, p) in evidence.source_weights.iter_mut().zip(&pin) {
             *weight = weight.max(*p);
         }
         let pass = if let Some(pass) = first.take() {
             pass
         } else {
-            let Some(pass) = LocalField::solve(&current, &solve_target, w, h, &evidence) else {
+            let Some(pass) = solve_on(&solve_target, &evidence) else {
                 note(report, crate::rationale::keys::FIELD_UNSOLVED, vec![("stage", "attach".into())]);
                 return;
             };
             pass
         };
-        let (solved, admitted, read, paired) =
-            admit_cells(&current, &solve_target, w, h, &evidence, pass, budget.field_gain, layout);
+        let (solved, admitted, read, paired, by_axis) =
+            admit_cells(&current, &solve_target, w, h, &evidence, pass, budget.field_gain, &layout, sky);
         // Rendered from the field the recipe will CARRY — rounded the way
         // `ColourField::round` stores it — so the do-no-harm verdicts and
         // `FIELD_ATTACHED`'s numbers describe the render a reopen produces.
@@ -424,11 +472,17 @@ pub(super) fn attach_colour_field(
         field.round();
         let after = {
             let mut out = current.clone();
-            render::apply_colour_field(&mut out, w as usize, h as usize, Some(&field));
+            render::apply_colour_field(&mut out, w as usize, h as usize, Some(&field), &frame, sky);
             out
         };
         let err_with = fit::look_err_with_evidence(&after, &target_pixels, &report.evidence);
-        if err_with >= report.err_after {
+        // A LOCAL correction's do-no-harm reads the one objective as the frame
+        // does (2026-11-07: hue and structure are gates, not terms); its seams
+        // stay with the boundary / ramp rulers. Its structural gate is not
+        // here but in what it was solved from ([`field_testimony`], J141): the
+        // objective reads unpaired pixels as a distribution, and a field that
+        // drew the target's layout would match any distribution.
+        if !fit::ships(err_with, report.err_after) {
             note(report, crate::rationale::keys::FIELD_REGRESSED, vec![
                 ("before", format!("{:.6}", report.err_after)),
                 ("after", format!("{:.6}", err_with)),
@@ -438,16 +492,15 @@ pub(super) fn attach_colour_field(
         // …and the do-no-harm the FRAME ruler cannot do. A field that pays for
         // the sky out of the land wins on the frame and loses the picture, and
         // with pass B's wider gains that trade is newly affordable. Every
-        // attached zone is re-measured on its own membership, against the same
-        // tolerance a zone is allowed to cost the frame.
+        // attached zone is re-measured on its own membership, and a loss past
+        // the objective's own rounding there refuses ([`zone_regressed`]).
         match zone_regressed(&s_img, report, &after, &target_pixels) {
-            None => break (solved, admitted, read, paired, field, err_with, after),
+            None => break (solved, admitted, read, paired, by_axis, field, err_with, after),
             Some((label, was, now, weights)) => {
                 if pinned.iter().any(|(l, _, _)| *l == label) || pinned.len() >= report.recipe.masks.len() {
                     note(report, crate::rationale::keys::FIELD_ZONE_REGRESSED, vec![
                         ("label", label), ("before", format!("{was:.6}")),
                         ("after", format!("{now:.6}")),
-                        ("tol", format!("{:.4}", super::ZONE_GLOBAL_REGRESSION_TOL)),
                     ]);
                     return;
                 }
@@ -458,7 +511,8 @@ pub(super) fn attach_colour_field(
             }
         }
     };
-    if report.err_after - err_with <= LOCAL_STOP_MARGIN {
+    // R1: `ships` — the field earns FIT_QUANT over its absence or is withheld.
+    if !fit::ships(err_with, report.err_after) {
         note(report, crate::rationale::keys::FIELD_WITHHELD, vec![
             ("with", format!("{err_with:.6}")),
             ("err_after", format!("{:.6}", report.err_after)),
@@ -471,7 +525,6 @@ pub(super) fn attach_colour_field(
         note(report, crate::rationale::keys::FIELD_ZONE_PINNED, vec![
             ("label", label.clone()), ("before", format!("{was:.6}")),
             ("first", format!("{first:.6}")), ("after", format!("{shipped:.6}")),
-            ("tol", format!("{:.4}", super::ZONE_GLOBAL_REGRESSION_TOL)),
         ]);
     }
     note(report, crate::rationale::keys::FIELD_CELLS_ADMITTED, vec![
@@ -481,6 +534,12 @@ pub(super) fn attach_colour_field(
     if paired.read > 0 {
         note(report, crate::rationale::keys::FIELD_LAYOUT_ADMITTED, vec![
             ("read", paired.read.to_string()), ("admitted", paired.admitted.to_string()),
+        ]);
+    }
+    if by_axis.cells() > 0 {
+        note(report, crate::rationale::keys::FIELD_AXIS_ADMITTED, vec![
+            ("whole", by_axis.whole.to_string()), ("colour", by_axis.colour.to_string()),
+            ("tone", by_axis.tone.to_string()),
         ]);
     }
     let realized = realized_share(solved.global, solved.ceiling, err_with)
@@ -530,7 +589,8 @@ pub(super) fn attach_colour_field(
 /// the same place on both sides is the same scene in the same place
 /// whatever its texture did, which is all a cell statistic needs
 /// (`fit_cells`'s own doctrine, applied to the one stage that is spatial).
-/// The cells the fine reading could not read AT ALL are then read on the
+/// The cells the fine reading could not read AT ALL — and, since J148
+/// (below), those it weighs only a minority of — are then read on the
 /// pairing (`PairedCells::with_layout`, the same target means) and take
 /// pass B's vertices on the same verdict a fine-read cell takes them on —
 /// converged and aligned against the target's own cell mean — and on no
@@ -546,17 +606,72 @@ pub(super) fn attach_colour_field(
 /// inside a pairing is the statistic the zone stage already ships at
 /// region scale, clouds and all, under the same convergence reading, and
 /// the field's two do-no-harm checks judge the result as they judge every
-/// field. Cells the fine reading reads keep their own admission, on the
-/// pass B that now carries the pairing's weight; no pairing, no change —
-/// the field is R34's byte for byte.
+/// field. Cells the fine reading speaks for keep their own admission, on
+/// the pass B that now carries the pairing's weight; with no pairing the
+/// field is R34's, except that a cell the fine reading weighs only a
+/// minority of is unread since J148 and keeps pass A.
+///
+/// J147 (v1.18.0). A READ cell that refuses the whole of pass B is asked
+/// again along the axes the field moves. The field changes brightness and
+/// colour together, and the whole-move direction test (`fit_cells`'
+/// `MoveAxis::Full`) holds the two to one proportion: a move that is toward
+/// the target in brightness and toward it in colour, but mixes them
+/// otherwise than the ask does, reads as sideways. Refused, the cell kept
+/// pass A — in re-synthesised content, nothing — inside a block its
+/// neighbours corrected, and showed as a patch of the uncorrected render.
+/// Round V11, the reference pair at strength 0.65, sky cell column 6 row 2:
+/// mean 119.8/105.3/92.0 (8-bit codes) before, 123.3/98.4/91.9 under pass B,
+/// target 111.8/92.0/88.8 — closer (13.3 -> 11.5), darker as asked (cosine
+/// 1.00 on the tone axis), less green as asked (0.87 on the colour axis),
+/// and refused at 0.36 on the whole move; the cell kept a green cast its
+/// neighbours lost. Two cells of the top row refused a pass B that removed
+/// the same cast and darkened too far (117.6/113.5/104.3 -> 110.9/97.6/97.0
+/// against 122.7/105.7/102.7). v1.17.1 and round V9 solved a brighter global
+/// recipe on this pair and left no such patch. So a refused cell takes what
+/// its own means vouch ([`cell_take`]): the whole of pass B when it landed
+/// closer and points toward the target along tone and along colour, each
+/// read on its own axis; failing that, pass B's colour over pass A's tone or
+/// its tone over pass A's colour ([`compose_axes`]) — whichever lands
+/// closer — when that part alone, rendered, lands closer and points toward
+/// the target on its axis. It is the zones' rule, a control vouched along
+/// the axis it moves (2026-10-21), at the one stage still asked all or
+/// nothing. Every candidate is a part of the pixel-solved pass B, rendered
+/// and put to the same cell means, so the cells still only lift a veto and
+/// name no value; a cell no candidate takes closer keeps pass A, as before,
+/// and the two do-no-harm checks judge the merged field as they judge every
+/// field.
+///
+/// J148 (v1.18.0). WHICH reading speaks for a cell. A cell's verdict moves
+/// every vertex the cell owns, and the fine reading spoke wherever it
+/// weighed any pixel of the cell. In a re-synthesised sky it weighs
+/// scattered blocks, so a sliver answered for the cell around it. The
+/// reference pair at 0.65, round V12 (the admission's planes dumped by a
+/// probe build): the top-right sky cell was read on 17.2 % of its pixels,
+/// which saw pass B move away (11.2 -> 15.2 codes from the target mean)
+/// where the whole cell reads 23.2 -> 3.9; the top-left one on 3.9 %
+/// (7.8 -> 11.8 against 25.5 -> 3.7); and the cell J147's record above was
+/// measured on, on 12.5 % — that sliver's target mean (111.8/92.0/88.7)
+/// asks darker where the cell's (129.4/102.4/93.9) asks brighter. So J147
+/// answered a reading of an eighth of that cell: given pass B's colour
+/// alone, the top-right cell showed as a lighter block. A reading now
+/// speaks for a cell only where it weighs at least
+/// `fit_cells::CELL_MAJORITY` of the cell's present pixels
+/// ([`speaking_reading`]): the fine one first, the pairing's where the fine
+/// one cannot read the cell or weighs a minority of it, none otherwise —
+/// the cell is unread and keeps pass A. It is the line `fit::validity`
+/// holds a cell's paired ask to. Round V13 on the same pair: fourteen cells
+/// change reader, the three sky cells take pass B whole on the pairing, the
+/// lighter block is gone, and the nine cells that still refuse are land
+/// cells whose means sit within two codes of their targets. J147's ladder
+/// stays for those: a cell that refuses on a majority reading.
 #[allow(clippy::too_many_arguments)]
 fn admit_cells(
     current: &[[f32; 3]], target: &[[f32; 3]], width: u32, height: u32,
-    evidence: &fit::EvidenceModel, pass_a: LocalField, gain: f32, layout: &[f32],
-) -> (LocalField, usize, usize, LayoutAdmission) {
+    evidence: &fit::EvidenceModel, pass_a: LocalField, gain: f32, layout: &[f32], sky: Option<&[f32]>,
+) -> (LocalField, usize, usize, LayoutAdmission, AxisAdmission) {
     let Some(cells) = crate::fit_cells::PairedCells::build(target, width, height, evidence)
     else {
-        return (pass_a, 0, 0, LayoutAdmission::default());
+        return (pass_a, 0, 0, LayoutAdmission::default(), AxisAdmission::default());
     };
     let paired = (layout.len() == current.len() && layout.iter().any(|m| *m > 0.0)).then(|| {
         let blind = evidence.structure_blind(target);
@@ -570,59 +685,229 @@ fn admit_cells(
         }
         (model, blind)
     });
-    let Some(pass_b) = LocalField::solve_with(
+    // Pass B is solved for the same zone-owned read as pass A (`sky`), in the
+    // same frame and on the same `current`, so the two count the same vertex
+    // owners and the merged field carries pass A's.
+    let Some(pass_b) = LocalField::solve_framed(
         current, target, width, height,
         paired.as_ref().map_or(evidence, |(model, _)| model),
         crate::fit_field::TIKHONOV, crate::fit_field::SMOOTH, crate::fit_field::ITERATIONS,
-        FieldSolveOpts { gain, local_support: false },
+        FieldSolveOpts { gain, local_support: false, refine: true }, sky, &pass_a.frame,
     ) else {
-        return (pass_a, 0, 0, LayoutAdmission::default());
+        return (pass_a, 0, 0, LayoutAdmission::default(), AxisAdmission::default());
     };
     let rendered = pass_b.render(current);
-    let verdicts = cells.verdicts(current, &rendered, None);
-    let paired_verdicts = paired
-        .as_ref()
-        .and_then(|(_, blind)| cells.with_layout(blind, layout))
-        .map(|paired_cells| paired_cells.verdicts(current, &rendered, None));
-    let mut merged = pass_a;
-    let (mut admitted, mut read) = (0usize, 0usize);
-    let mut paired_read = LayoutAdmission::default();
-    // A cell owns its column's vertices on the vertex rows that refine it, all
-    // luma bins — which is why `fit_cells` takes its geometry from this grid
-    // rather than choosing one.
-    for (cell, verdict) in verdicts.iter().enumerate() {
-        let admit = match verdict {
-            Some(vouched) => {
-                read += 1;
-                if *vouched {
-                    admitted += 1;
-                }
-                *vouched
+    let trace = crate::config::live_env_os("AUTOSHADE_FIT_TRACE").is_some();
+    // WHICH reading speaks for a cell (J148): one that weighs the majority of
+    // the cell's present pixels (`fit_cells::CELL_MAJORITY`) — the fine
+    // reading first; the pairing's where the fine one cannot read the cell or
+    // weighs only a minority of it; neither where neither does, an unread
+    // cell, which keeps pass A as an unread cell always has. A cell's verdict
+    // moves every vertex the cell owns, and until J148 the fine reading spoke
+    // wherever it weighed any pixel at all: 17.2 % of a sky cell refused a
+    // pass B that takes the whole cell from 23.2 codes off its target to 3.9.
+    // One reading of one render per cell (the flag says which).
+    let paired_cells = paired.as_ref().and_then(|(_, blind)| cells.with_layout(blind, layout));
+    let fine_share = cells.cell_shares();
+    let paired_share = paired_cells.as_ref().map(|p| p.cell_shares());
+    let pairing_share = |cell: usize| paired_share.as_ref().map_or(0.0, |share| share[cell]);
+    let read_cells = |after: &[[f32; 3]]| -> Vec<Option<(CellMove, bool)>> {
+        let fine = cells.moves(current, after, None);
+        let coarse = paired_cells.as_ref().map(|p| p.moves(current, after, None));
+        (0..fine.len())
+            .map(|cell| {
+                let on_pairing = coarse.as_ref().and_then(|c| c[cell]);
+                speaking_reading(fine[cell], fine_share[cell], on_pairing, pairing_share(cell))
+            })
+            .collect()
+    };
+    if trace {
+        let spoke = read_cells(&rendered);
+        let speaker = |cell: usize| spoke[cell].map(|(_, fine)| fine);
+        for (cell, line) in cells.refused_trace(current, &rendered) {
+            if speaker(cell) == Some(true) {
+                eprintln!("field admission refused {line}");
             }
-            None => {
-                // The fine reading could not read this cell at all: inside
-                // the pairing it is read on the pairing, and takes pass B on
-                // the same verdict a fine-read cell takes it on.
-                let Some(Some(vouched)) = paired_verdicts.as_ref().map(|v| v[cell]) else {
-                    continue;
-                };
-                paired_read.read += 1;
-                if vouched {
-                    paired_read.admitted += 1;
-                }
-                vouched
-            }
-        };
-        if !admit {
-            continue;
         }
-        for span in crate::fit_field::cell_vertex_spans(cell) {
-            if merged.grid.len() >= span.end && pass_b.grid.len() >= span.end {
-                merged.grid[span.clone()].clone_from_slice(&pass_b.grid[span]);
+        for (cell, line) in paired_cells.iter().flat_map(|p| p.refused_trace(current, &rendered)) {
+            if speaker(cell) == Some(false) {
+                eprintln!("field admission refused on the pairing {line}");
+            }
+        }
+        for (cell, share) in fine_share.iter().enumerate() {
+            if *share > 0.0 && speaker(cell) != Some(true) {
+                eprintln!(
+                    "field admission cell c{} r{}: the fine reading weighs {share:.3} of the cell, the pairing {:.3}",
+                    cell % crate::fit_cells::CELLS_X,
+                    cell / crate::fit_cells::CELLS_X,
+                    pairing_share(cell),
+                );
             }
         }
     }
-    (merged, admitted, read, paired_read)
+    let whole = read_cells(&rendered);
+    // J147: the one-axis candidates — pass B's tone over pass A's colour, and
+    // its colour over pass A's tone — rendered only when a read cell refused
+    // the whole move, and read by the same cells.
+    let one_axis = whole.iter().flatten().any(|(reading, _)| !reading.vouched()).then(|| {
+        let part = |tone_of_b: bool| {
+            let mut field = pass_b.clone();
+            for (b, a) in field.grid.iter_mut().zip(&pass_a.grid) {
+                *b = if tone_of_b { compose_axes(b, a, gain) } else { compose_axes(a, b, gain) };
+            }
+            field
+        };
+        let (tone, colour) = (part(true), part(false));
+        let (tone_read, colour_read) = (read_cells(&tone.render(current)), read_cells(&colour.render(current)));
+        (tone, colour, tone_read, colour_read)
+    });
+    let mut merged = pass_a;
+    let (mut admitted, mut read) = (0usize, 0usize);
+    let mut paired_read = LayoutAdmission::default();
+    let mut by_axis = AxisAdmission::default();
+    // A cell owns its column's vertices on the vertex rows that refine it, all
+    // luma bins — which is why `fit_cells` takes its geometry from this grid
+    // rather than choosing one.
+    for (cell, reading) in whole.iter().enumerate() {
+        let Some((whole_move, fine)) = *reading else {
+            continue;
+        };
+        if fine {
+            read += 1;
+        } else {
+            paired_read.read += 1;
+        }
+        let part_of = |parts: &[Option<(CellMove, bool)>]| parts[cell].map(|(reading, _)| reading);
+        let take = cell_take(
+            whole_move,
+            one_axis.as_ref().and_then(|(_, _, tone_read, _)| part_of(tone_read)),
+            one_axis.as_ref().and_then(|(_, _, _, colour_read)| part_of(colour_read)),
+        );
+        if trace && take != CellTake::Whole {
+            eprintln!(
+                "field admission cell c{} r{} takes {take:?}",
+                cell % crate::fit_cells::CELLS_X,
+                cell / crate::fit_cells::CELLS_X
+            );
+        }
+        let source = match (take, one_axis.as_ref()) {
+            (CellTake::Whole, _) => {
+                if fine {
+                    admitted += 1;
+                } else {
+                    paired_read.admitted += 1;
+                }
+                &pass_b
+            }
+            (CellTake::WholeByAxis, _) => {
+                by_axis.whole += 1;
+                &pass_b
+            }
+            (CellTake::Colour, Some((_, colour, ..))) => {
+                by_axis.colour += 1;
+                colour
+            }
+            (CellTake::Tone, Some((tone, ..))) => {
+                by_axis.tone += 1;
+                tone
+            }
+            _ => continue,
+        };
+        for span in crate::fit_field::cell_vertex_spans(cell) {
+            if merged.grid.len() >= span.end && source.grid.len() >= span.end {
+                merged.grid[span.clone()].clone_from_slice(&source.grid[span]);
+            }
+        }
+    }
+    (merged, admitted, read, paired_read, by_axis)
+}
+
+/// J148. WHICH reading speaks for one cell: the fine reading where it weighs
+/// the majority of the cell's present pixels (`fit_cells::CELL_MAJORITY`),
+/// else the pairing's where the pairing does, else none — the cell is not
+/// read. `true` beside a fine reading. A reading that could not read the
+/// cell (`None`) does not speak, whatever it weighs.
+fn speaking_reading(
+    fine: Option<CellMove>, fine_share: f32, pairing: Option<CellMove>, pairing_share: f32,
+) -> Option<(CellMove, bool)> {
+    let speaks = |share: f32| share >= crate::fit_cells::CELL_MAJORITY;
+    fine.filter(|_| speaks(fine_share))
+        .map(|reading| (reading, true))
+        .or_else(|| pairing.filter(|_| speaks(pairing_share)).map(|reading| (reading, false)))
+}
+
+/// J147. What a READ cell takes of the support-free solve ([`cell_take`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CellTake {
+    /// Pass B's vertices, on the whole move's own verdict (R34).
+    Whole,
+    /// Pass B's vertices: the whole move landed closer and points toward the
+    /// target along its tone and along its colour, each read on its own axis.
+    WholeByAxis,
+    /// Pass B's colour over pass A's tone.
+    Colour,
+    /// Pass B's tone over pass A's colour.
+    Tone,
+    /// Pass A's vertices, unchanged.
+    Nothing,
+}
+
+/// J147. The admission ladder of one read cell. `whole` is the cell's reading
+/// of pass B's render; `tone` and `colour` its readings of the one-axis
+/// candidates' renders (`None` when none was rendered). The whole move on
+/// its own verdict first, as since R34; then the whole move vouched along
+/// each axis; then one part alone, vouched on its own axis — the one that
+/// lands closer when both are. Every rung needs the cell's mean to land
+/// strictly closer to its target, so a cell nothing takes closer takes
+/// nothing.
+fn cell_take(whole: CellMove, tone: Option<CellMove>, colour: Option<CellMove>) -> CellTake {
+    if whole.vouched() {
+        return CellTake::Whole;
+    }
+    if whole.vouched_by_axis() {
+        return CellTake::WholeByAxis;
+    }
+    let tone = tone.filter(|part| part.converged && part.toward_tone);
+    let colour = colour.filter(|part| part.converged && part.toward_colour);
+    match (tone, colour) {
+        (Some(tone), Some(colour)) if tone.landed < colour.landed => CellTake::Tone,
+        (_, Some(_)) => CellTake::Colour,
+        (Some(_), None) => CellTake::Tone,
+        (None, None) => CellTake::Nothing,
+    }
+}
+
+/// J147. One vertex carrying the TONE of `tone` and the COLOUR of `colour`.
+/// A vertex is `[ev, gain_r, gain_g, gain_b, slope]` and a pixel's change is
+/// `ln2·c·ev + c·gain_c + (c − guide)·slope` (`fit_field`): EV and the slope
+/// change brightness, and so does the level the three gains share — their
+/// Rec.601 mean, the weight `fit_field` reads a gain's brightness with —
+/// while what each gain holds beyond that level changes colour. The tone is
+/// `ev`, `slope` and the gains' level; the colour is the gains' offsets from
+/// their own level; `compose_axes(v, v, _)` is `v`. The composed gains stay
+/// inside the per-channel bound the solve was held to.
+fn compose_axes(tone: &[f32; 5], colour: &[f32; 5], gain: f32) -> [f32; 5] {
+    let level = |v: &[f32; 5]| fit::luma601(&[v[1], v[2], v[3]]);
+    let lift = level(tone) - level(colour);
+    let channel = |c: usize| (colour[c] + lift).clamp(-gain, gain);
+    [tone[0], channel(1), channel(2), channel(3), tone[4]]
+}
+
+/// J147. The read cells that refused the whole of pass B and took it by
+/// axis: `whole` on the direction read along tone and colour apart, `colour`
+/// and `tone` one part alone. All zero on a field no cell refused, and the
+/// disclosure is then not printed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) struct AxisAdmission {
+    pub(super) whole: usize,
+    pub(super) colour: usize,
+    pub(super) tone: usize,
+}
+
+impl AxisAdmission {
+    pub(super) fn cells(self) -> usize {
+        self.whole + self.colour + self.tone
+    }
 }
 
 /// R42. What the layout reading did: the cells the fine reading could not
@@ -635,10 +920,119 @@ pub(super) struct LayoutAdmission {
     pub(super) admitted: usize,
 }
 
+/// R42's reading and J141's of the two frames' own partitions, per analysis
+/// pixel (`fit_zoned::paired_layout`). Both planes are empty when the fit has
+/// no segmentation (the range fallback): no class pairs anything there, and
+/// no pair is known to be split.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(super) struct PairedLayout {
+    /// R42: the pixel's membership in a region the segmenter found in BOTH
+    /// frames at this place.
+    pub(super) paired: Vec<f32>,
+    /// J141: how far the two partitions disagree about the pixel — 0 where
+    /// both frames hold the same region here, 1 where the source shows one
+    /// region and the target another.
+    pub(super) split: Vec<f32>,
+}
+
+/// J141 (v1.18.0). WHO TESTIFIES for the colour field: the evidence model its
+/// solves weigh pixels by and R42's layout plane, both read as PAIRS.
+///
+/// The field is the one control that answers per pixel and per place — 3840
+/// vertices, each solved from the residual of the pixels that splat on it —
+/// so a pixel may drive it only where index `i` of the source and index `i`
+/// of the target are the same scene point. The report's evidence weights do
+/// not say that. They say which RANGES the two frames both populate, which
+/// is what a distribution control is solved from, and on a structure-blind
+/// model (an Atmosphere report's) every pixel of a populated range weighs
+/// about 1 whatever the two frames show there; the cells' admission cannot
+/// refuse either, because a blind model's spatial trust is 1 in every cell
+/// (`fit_cells::PairedCells::build`), so the "tested, not trusted" pass B is
+/// trusted everywhere. Until 2026-11-07 the frame objective stood behind all
+/// of it with a structure term; since then it reads unpaired pixels as a
+/// distribution (hue and structure are gates, not terms), a field that draws
+/// the target's layout onto the source matches any distribution, and this
+/// stage had no gate of its own. Two readings say where index `i` is NOT a
+/// pair, and the testimony takes both:
+///
+/// * NOTHING PAIRS. A frame none of whose cells reads under the zone line
+///   ([`fit::EvidenceModel::pairs_a_population`]) is two photographs. Solved
+///   anyway, such a pair (D 1.195) weighed 0.95 of its frame and the field
+///   drew the target's buildings, fence and sky onto the source: whole-frame
+///   deltaE 32.75 -> 11.43, the objective better at every step. Its
+///   testimony is empty, the solver finds nothing to fit, and no field is
+///   attached (`FIELD_UNSOLVED`) — what a per-place control has to say about
+///   two frames that share no place. A frame that pairs somewhere is one
+///   scene, and what the structural reading cannot pair inside it is
+///   re-synthesis at the same place: R34's tested pass and R42's layout read
+///   it as they did.
+/// * THE PARTITIONS DISAGREE ([`PairedLayout::split`]). Beside a contour the
+///   target redrew a few pixels off, source sky sits against target rock and
+///   source rock against target sky. Those pixels testified at full weight
+///   (2.2% of the reference pair's solve weight), the sky-owned vertices
+///   beside each butte were pulled toward rock, and the render carried a
+///   dark smudge there: the sky strip beside the left butte read 13.4 L*
+///   under the open sky, against 4.9 on v1.17.1 and 1.9 with the field off.
+///   Their weight is scaled by the membership the partitions agree on, in
+///   the model and in the layout plane alike.
+///
+/// …and one reading says where index `i` IS a pair that the report's weights
+/// leave out (J150):
+///
+/// * A SMALL VALUE RANGE. The report's weights give a luma range nothing
+///   unless both frames hold 1.5 % of the frame in it — the line under which
+///   a share is not a population, which is what a control that answers per
+///   range is estimated from. The field is not estimated per range, and a
+///   pair is a measurement whatever the size of its range: the testimony
+///   takes each such pixel at its pair weight
+///   ([`fit::EvidenceModel::per_place_source_weights`], where the sunset
+///   street's brightest sky bands are measured). The layout plane is not
+///   lifted with it: a layout member is not a pair, and what speaks for it
+///   is its class's population.
+///
+/// The do-no-harm readings keep the report's own ruler: what the field may be
+/// SOLVED from is this function's question, what the frame is JUDGED by is
+/// not. The analysis solve at the head of the sequencer
+/// ([`solve_local_field`]) is not changed either: it attaches nothing, and
+/// every producer it proposes for is a bounded mask control with an
+/// acceptance of its own.
+fn field_testimony(evidence: &fit::EvidenceModel, layout: &PairedLayout) -> (fit::EvidenceModel, Vec<f32>) {
+    let mut model = evidence.clone();
+    let n = model.source_weights.len();
+    if !evidence.pairs_a_population() {
+        model.source_weights.fill(0.0);
+        return (model, Vec::new());
+    }
+    model.source_weights = evidence.per_place_source_weights();
+    if layout.split.len() != n {
+        return (model, layout.paired.clone());
+    }
+    let together = |i: usize| 1.0 - layout.split[i].clamp(0.0, 1.0);
+    for (i, weight) in model.source_weights.iter_mut().enumerate() {
+        *weight *= together(i);
+    }
+    let paired = if layout.paired.len() == n {
+        (0..n).map(|i| layout.paired[i] * together(i)).collect()
+    } else {
+        Vec::new()
+    };
+    (model, paired)
+}
+
 
 /// The per-ZONE half of the field's do-no-harm: the first attached mask whose
-/// own look distance the field made worse by more than a zone is ever allowed
-/// to cost the frame, or `None` if it hurt none of them. EVERY mask the fit
+/// own look distance the field raised by more than [`fit::FIT_QUANT`], or
+/// `None` if it cost none of them that much. It is a GUARD, and it reads the
+/// one margin every guard of the fit reads (R19: a local correction "may not
+/// raise the frame's reading by more than FIT_QUANT"): a rise the objective
+/// cannot tell from its own rounding is no rise. From R1 until 2026-11-12
+/// (J146) any rise at all refused — the bare margin FIT_QUANT replaced
+/// everywhere else. Round V10, the reference pair at strength 0.65: the
+/// field was solved, a free mask of 0.086 of the frame read 0.009720 ->
+/// 0.010004 under the pinned re-solve, 0.15 of FIT_QUANT, and the whole
+/// field was given back for it — whole-frame deltaE 10.28 against v1.17.1's
+/// 4.70, while the same pair at 0.85 and at 1.0 attached theirs
+/// (gates/j146). EVERY mask the fit
 /// carries is judged — the two zone roles, and the Custom-role region masks
 /// of the multi-region route; until 2026-09-24 the role filter left the
 /// check inert on that route.
@@ -658,7 +1052,13 @@ fn zone_regressed(
             fit::look_err_with_evidence(px, target, &report.evidence.scoped(target, &weights, &weights))
         };
         let (was, now) = (err(&current), err(after));
-        (now > was + super::ZONE_GLOBAL_REGRESSION_TOL).then_some((label, was, now, weights))
+        // A LOCAL correction's do-no-harm reads the one objective as the frame
+        // does (2026-11-07: hue and structure are gates, not terms); its seams
+        // stay with the boundary / ramp rulers and its structural gate is the
+        // existing D threshold only.
+        // A guard reads FIT_QUANT (R19, J146): the field may not cost an
+        // attached zone more than the objective's own rounding.
+        (now - was > fit::FIT_QUANT).then_some((label, was, now, weights))
     })
 }
 
@@ -688,9 +1088,12 @@ fn zone_reading(
     })
 }
 
-pub(super) fn push_stop(report: &mut FitReport, producer: &str, skipped: &str) {
+pub(super) fn push_stop(report: &mut FitReport, producer: &str, skipped: &str, field: &LocalField) {
+    let err_after = report.err_after;
     note(report, crate::rationale::keys::LOCAL_STOP, vec![
         ("producer", producer.into()), ("skipped", skipped.into()),
+        ("global", format!("{:.6}", field.global)), ("ceiling", format!("{:.6}", field.ceiling)),
+        ("err_after", format!("{err_after:.6}")),
         ("margin", format!("{LOCAL_STOP_MARGIN:.3}")),
     ]);
 }

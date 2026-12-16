@@ -481,6 +481,17 @@ enum Command {
         /// (confidence capped) rather than withheld.
         #[arg(long, value_parser = unit_interval)]
         strength: Option<f32>,
+        /// One of the desktop app's five reverse-fit strength steps, as a
+        /// shorthand for --strength / --zoned / --regions / --ai-judge /
+        /// --deep (and refused together with any of them): 1 or light =
+        /// whole-frame fit at 0.65; 2 or standard = 0.65 with local areas
+        /// (the app's default); 3 or strong = 0.85 with local areas; 4 or
+        /// full = 1.0 with local areas and up to four semantic regions; 5 or
+        /// reviewed = full plus the paid AI review with one retry (up to two
+        /// vision calls; needs a configured reviewer).
+        #[arg(long, value_name = "1-5|light|standard|strong|full|reviewed",
+              conflicts_with_all = ["strength", "zoned", "regions", "ai_judge", "deep"])]
+        level: Option<fit::FitLevel>,
         /// Named recipe JSON artifact for `apply` (default:
         /// ./out/<stem>.matched.json). The canonical recipe.json in this
         /// photo's develop store — what the GUI and web restore — is ALWAYS
@@ -736,10 +747,9 @@ fn main() -> Result<()> {
             generative::reimagine(&cfg, &raw, &prompt, &fidelity, &q, fidelity_retry, &out)
                 .map(|_report| ())
         }
-        Command::Match { raw, target, render, zoned, regions, style_prompt, ai_judge, deep, strength, out, negative } => {
-            // --deep IS the review, iterated: asking for the loop without the
-            // reviewer is not a configuration, it is a typo.
-            match_cmd(&raw, &target, render, zoned, regions, style_prompt, ai_judge || deep, deep, strength, out, negative)
+        Command::Match { raw, target, render, zoned, regions, style_prompt, ai_judge, deep, strength, level, out, negative } => {
+            let k = match_knobs(level, zoned, regions, ai_judge, deep, strength);
+            match_cmd(&raw, &target, render, k.zoned, k.regions, style_prompt, k.ai_judge, k.deep, k.strength, out, negative)
         }
         Command::Correspond { source, target, out } => correspond_cmd(&source, &target, out),
         Command::Retouch { raw, mask, prompt, quality, full_res, out } => {
@@ -2164,10 +2174,41 @@ fn match_source(raw: &Path, negative: Option<&Path>) -> Result<(render::Plate, E
         println!("  (a master of {}: its calibration composes into the solve)", neg.display());
         let base = pipeline::calibration_recipe(pipeline::fit_calibration(neg));
         let pixels = render::source_pixels(raw, Some(pipeline::FIT_SOURCE_EDGE))?;
-        return Ok((pipeline::fit_source_baked(raw, pixels)?, base));
+        return Ok((pipeline::fit_source_baked(raw, pixels, &base)?, base));
     }
     let base = pipeline::calibration_recipe(pipeline::fit_calibration(raw));
-    Ok((pipeline::fit_source_baked(raw, decode::preview_only(raw)?)?, base))
+    Ok((pipeline::fit_source_baked(raw, decode::preview_only(raw)?, &base)?, base))
+}
+
+/// The five values `match` fits with: a `--level` step's row of
+/// [`fit::FitLevel::settings`], else the individual flags (clap refuses the
+/// two together).
+#[derive(Debug, PartialEq)]
+struct MatchKnobs {
+    zoned: bool,
+    regions: usize,
+    ai_judge: bool,
+    deep: bool,
+    strength: Option<f32>,
+}
+
+fn match_knobs(
+    level: Option<fit::FitLevel>,
+    zoned: bool,
+    regions: usize,
+    ai_judge: bool,
+    deep: bool,
+    strength: Option<f32>,
+) -> MatchKnobs {
+    match level {
+        Some(l) => {
+            let s = l.settings();
+            MatchKnobs { zoned: s.zoned, regions: s.regions, ai_judge: s.ai_judge, deep: s.deep, strength: Some(s.strength) }
+        }
+        // --deep IS the review, iterated: asking for the loop without the
+        // reviewer is not a configuration, it is a typo.
+        None => MatchKnobs { zoned, regions, ai_judge: ai_judge || deep, deep, strength },
+    }
 }
 
 /// Reverse-fit: solve for the EditRecipe that maps `raw`'s look onto `target`'s
@@ -2253,45 +2294,22 @@ fn match_cmd(
     let fit_options = fit::FitOptions { strength: autoshade::recipe::GradeStrength::from_optional(strength), provider: Some(&corr) };
     println!("  reverse-fit strength: {:.0}%", fit_options.strength.get() * 100.0);
     let run_fit = |seg_on: bool| -> Result<fit::FitReport> {
-        Ok(if seg_on {
-        // Sky mask lands at the GUI's convention (the photo's develop dir,
-        // a FRESH claimed `mask-zone-sky*.png` per run — see
-        // store::claim_raster: rewriting one fixed name in place left the
-        // still-live saved recipe pointing at replaced bytes whenever the
-        // canonical write below failed); the GUI shows that raster because
-        // the canonical recipe written below REFERENCES this path (masks are
-        // attached by reference, never found by filename), so the two must
-        // be written together.
-        let cfg = Config::load();
-        let seg = autoshade::segment::SegmentOpts::from_config(&cfg, "sky");
-        // No pre-fit snapshot anymore: claimed unique rasters mean the fit
-        // touches nothing the saved develop references, and gating MINUTES
-        // before the write left a race window — a save landing during the
-        // segmentation was then overwritten unversioned. The canonical write
-        // below gates for the zoned path too, immediately before writing.
-        // Drawn in the source's frame, and marked so (`render::fit_raster_frame`).
-        let mask = autoshade::store::OwnedRaster::claim(raw, "mask-zone-sky")?
-            .with_frame(render::fit_raster_frame(&src, &fit_base));
-        pipeline::guard_readonly(mask.path(), raw)?;
-        println!(
-            "  zoned: global -> semantic regions or native luminance ranges -> spatial tiles"
-        );
-        autoshade::fit_zoned::fit_recipe_zoned_with_regions(
-            &src,
-            fit_tgt,
-            &seg,
-            &mask,
-            &fit_base,
-            fit_options,
-            regions.min(autoshade::fit_zoned::semantic::MAX_SEMANTIC_REGIONS),
-        )
-        } else {
-            fit::fit_recipe_from_with(&src, fit_tgt, &fit_base, fit_options)
+        let seg = autoshade::segment::SegmentOpts::from_config(&Config::load(), "sky");
+        if seg_on {
+            println!(
+                "  zoned: global -> semantic regions or native luminance ranges -> spatial tiles"
+            );
+        }
+        pipeline::run_fit(&pipeline::FitRun {
+            plate: &src,
+            target: &fitted_target,
+            base: &fit_base,
+            options: fit_options,
+            zoned: seg_on.then_some(pipeline::ZonedRun { photo: raw, seg: &seg, regions }),
+            reread: Some(raw),
+            sink: autoshade::diag::stderr(),
         })
-        .map(|mut r| {
-            pipeline::note_target_geometry(&mut r, fitted_target.geometry);
-            r
-        })
+        .map(|(r, _claimed)| r)
     };
     let mut rep = run_fit(zoned)?;
     // The solver and the pairing scale, said out loud before any number is
@@ -2368,10 +2386,13 @@ fn match_cmd(
                         // GUI's deep block (R23 review MED-3): a cloned note
                         // set describes the settings the recipe had BEFORE the
                         // step, and this one is persisted into recipe.json.
-                        (r.saturation != rep.recipe.saturation)
-                            .then(|| {
-                                fit::rescore_report(&src, fit_tgt, &r, &fit_base, rep.err_before, &rep.notes)
-                            })
+                        (r.saturation != rep.recipe.saturation).then(|| {
+                            let mut cand = fit::rescore_report(&src, fit_tgt, &r, &fit_base, rep.err_before, &rep.notes);
+                            // The candidate takes the same terminal reading
+                            // the plain solve took (review D D-4).
+                            pipeline::reread_at_full_size(&mut cand, Some(raw), &src, fit_tgt, &fit_base, autoshade::diag::stderr());
+                            cand
+                        })
                     }
                     autoshade::advisor::FitAction::None => None,
                 };
@@ -3605,6 +3626,53 @@ mod tests {
         assert_eq!(budget.sat, 60.0);
         assert_eq!(budget.vetoes, autoshade::fit::VetoPolicy::Disclose);
     }
+    #[test]
+    fn match_level_parses_resolves_to_the_table_and_conflicts_with_its_flags() {
+        let parse = |extra: &[&str]| {
+            let mut args = vec!["autoshade", "match", "source.png", "target.png"];
+            args.extend_from_slice(extra);
+            Cli::try_parse_from(args)
+        };
+        let knobs = |extra: &[&str]| match parse(extra).expect("parses").command {
+            Command::Match { zoned, regions, ai_judge, deep, strength, level, .. } => {
+                (level, match_knobs(level, zoned, regions, ai_judge, deep, strength))
+            }
+            _ => panic!("match parser returned another command"),
+        };
+        for l in fit::FitLevel::ALL {
+            let s = l.settings();
+            let want = MatchKnobs { zoned: s.zoned, regions: s.regions, ai_judge: s.ai_judge, deep: s.deep, strength: Some(s.strength) };
+            for spelled in [l.step().to_string(), l.word().to_string()] {
+                let (level, k) = knobs(&["--level", &spelled]);
+                assert_eq!(level, Some(l), "--level {spelled}");
+                assert_eq!(k, want, "--level {spelled}");
+            }
+        }
+        assert!(parse(&["--level", "6"]).is_err() && parse(&["--level", "max"]).is_err());
+        for flag in [&["--strength", "0.9"][..], &["--zoned"], &["--regions", "4"], &["--ai-judge"], &["--deep"]] {
+            let mut args = vec!["--level", "standard"];
+            args.extend_from_slice(flag);
+            let err = parse(&args).err().unwrap_or_else(|| panic!("--level with {flag:?} must be refused"));
+            assert_eq!(err.kind(), clap::error::ErrorKind::ArgumentConflict, "{flag:?}");
+        }
+        // Without --level: the flags, unchanged (and --deep brings its review).
+        let (level, k) = knobs(&["--zoned", "--regions", "4", "--deep", "--strength", "0.7"]);
+        assert_eq!(level, None);
+        assert_eq!(k, MatchKnobs { zoned: true, regions: 4, ai_judge: true, deep: true, strength: Some(0.7) });
+        let (_, k) = knobs(&[]);
+        assert_eq!(
+            k,
+            MatchKnobs {
+                zoned: false,
+                regions: autoshade::fit_zoned::semantic::DEFAULT_SEMANTIC_REGIONS,
+                ai_judge: false,
+                deep: false,
+                strength: None,
+            },
+            "a bare match is the historical global fit"
+        );
+    }
+
     /// L09#1 ordering: with a nonexistent RAW, a bad `-o` must fail on the
     /// OUTPUT (pre-pay preflight), never on decode or a paid call.
     #[test]

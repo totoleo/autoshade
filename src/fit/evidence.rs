@@ -48,10 +48,37 @@ pub struct EvidenceModel {
     pub width: u32,
     pub height: u32,
     pub spatial_supported: Vec<bool>,
+    /// Does pixel `i` PAIR — is index `i` on one side the same scene point as
+    /// index `i` on the other? The population the objective's `E_paired`
+    /// reads (`look_err_with_evidence`): the present, spatially supported
+    /// pixels of a model built on an aligned pair. ONE reading for every
+    /// ruler (2026-11-07): the structure-blind re-aggregation keeps it
+    /// ([`Self::structure_blind`]) and the zoned entry re-pairs nothing by
+    /// mode, so an Atmosphere frame or zone scores the pixels the structural
+    /// reading pairs per pixel, like every other reading of the frame.
+    pub paired: Vec<bool>,
     pub source_weights: Vec<f32>,
     pub target_weights: Vec<f32>,
     pub source_hue_weights: Vec<f32>,
     pub target_hue_weights: Vec<f32>,
+    /// PRESENCE weights (v1.18.0, R11; DEF-5): each aligned pixel's
+    /// membership in this model's population — 1 for a present frame pixel,
+    /// the coverage for a scoped view, 0 for an absent one. Presence is
+    /// membership: spatial support is an estimation and pairing input (it
+    /// decides who pairs, R2b, and the cells' trust), never a judge weight —
+    /// read as one, a structurally replaced region weighed ~0 and a
+    /// correction of its pixels could not earn. The objective
+    /// JUDGES every present pixel at its presence weight; the estimation
+    /// weights above (`source_weights` … `target_hue_weights`, which also
+    /// carry each range's evidence verdict) only DRIVE: they decide which
+    /// ranges may move a control's estimate (the cells, the band estimator,
+    /// `P_CLIP`, `EVIDENCE_MIN_SHARE`), never which pixels a ship decision
+    /// sees. A range withheld from estimation is still part of the photo:
+    /// judging at the estimation weights made a 4-5.7 dE/px gain on bright
+    /// cloud edges invisible (their L* 50-90 ranges weigh 0.000-0.21 as
+    /// evidence) and gave the tie to absence (rel1180 msg6, R9).
+    pub source_presence_weights: Vec<f32>,
+    pub target_presence_weights: Vec<f32>,
     pub luma: Vec<EvidenceRange>,
     pub hue: Vec<EvidenceRange>,
     /// Population chromaticity facts used to recognize a coherent global cast.
@@ -86,6 +113,98 @@ impl EvidenceModel {
     /// Does pixel `i` have no target counterpart?
     pub fn is_absent(&self, i: usize) -> bool {
         self.presence.as_ref().is_some_and(|p| p.get(i).copied().unwrap_or(0.0) <= 0.0)
+    }
+
+    /// The share of this model's present mass that PAIRS ([`Self::paired`]) —
+    /// the mass the objective's `p` starts from (`look::TargetLook`), before
+    /// the pairing's reliability.
+    pub fn paired_share(&self) -> f32 {
+        let (mut mass, mut paired) = (0.0f64, 0.0f64);
+        for (i, weight) in self.source_presence_weights.iter().enumerate() {
+            let weight = weight.max(0.0) as f64;
+            mass += weight;
+            if self.paired.get(i).copied().unwrap_or(false) {
+                paired += weight;
+            }
+        }
+        if mass > 0.0 { (paired / mass) as f32 } else { 0.0 }
+    }
+
+    /// Do the two frames show ONE scene — does any part of the frame pair?
+    /// The paired share must be a population (`EVIDENCE_MIN_SHARE`, the line
+    /// under which a share is not one). A frame none of whose cells reads
+    /// under the zone line is two photographs: nothing in it says that index
+    /// `i` of one side and index `i` of the other are the same scene point,
+    /// and a control that answers per PLACE has nothing to read
+    /// (`fit_zoned::field::field_testimony`). The controls that answer for a
+    /// population are not asked this question — two photographs still have
+    /// distributions, which is what Atmosphere mode fits.
+    pub(crate) fn pairs_a_population(&self) -> bool {
+        self.paired_share() >= EVIDENCE_MIN_SHARE
+    }
+
+    /// The source weights of a control that answers per PLACE — the colour
+    /// field (`fit_zoned::field::field_testimony`): [`Self::source_weights`]
+    /// with the population line lifted (v1.18.0, J150).
+    ///
+    /// A value range earns its weight on two grounds ([`evidence_range`]):
+    /// both frames POPULATE it (`EVIDENCE_MIN_SHARE` of the population on
+    /// each side), and its structure survives. The first is a fact about a
+    /// distribution. A control that answers for a value range is estimated
+    /// from that range's population, and under 1.5 % a share is not one. A
+    /// control that answers per place is not estimated per range: it is
+    /// solved vertex by vertex from the pairs that reach each vertex, under a
+    /// floor and a regulariser of its own (`fit_field`), and whether index
+    /// `i` is a pair does not depend on how many other pixels of the frame
+    /// share its luma. Read through the population line, a small population
+    /// had no witness. Round V14, the sunset street (p40, 0.85), on the
+    /// frame the field is solved on: six of the base frame's seventeen luma
+    /// ranges, the five brightest among them, hold 5.0 % of it
+    /// between them and none reaches the line, so the two brightest luma
+    /// bands of the clouds over the horizon weighed 0.000 in
+    /// the field's solve — their pair weight is 0.92 and 0.91 — and the
+    /// one control that answers per place left them where the global
+    /// controls had put them, pink-white against a yellow-orange target:
+    /// 37.25 / 45.49 dE76 before the field, 34.39 / 43.98 under it,
+    /// 13.19 / 20.16 when the same solve is given those pixels' pair weights
+    /// (the diagnostic build's planes and the NumPy model of the solve, which
+    /// reads those two bands of the build's own render to 0.01 of the build;
+    /// rel1180 fieldproto, 2026-11-13). What is left there is the white-clip
+    /// rule's (`fit_field::testifies`), J150's second half.
+    /// The frame's mean hid it — 2.81 with those bands as they
+    /// shipped — and the frame's controls cannot carry it: the blue-curve
+    /// cap v1.17.1 fitted there costs every other highlight of the frame,
+    /// and the joint objective sets it back to zero.
+    ///
+    /// So a pixel of a range that is unpopulated, and only unpopulated — the
+    /// structural half of the verdict is asked as the range's own verdict
+    /// asks it ([`range_survival`]) — weighs what it would in a populated
+    /// range: its membership, its structural pairing weight, and the range's
+    /// two-sided share over its supported source share. Every other pixel
+    /// keeps its source weight bit for bit, and the controls that answer per
+    /// range keep reading [`Self::source_weights`]. A LAYOUT member is not a
+    /// pair (`fit_zoned::field::admit_cells`): what speaks for it is its
+    /// class's population, and that weight keeps the line.
+    pub(crate) fn per_place_source_weights(&self) -> Vec<f32> {
+        let mut weights = self.source_weights.clone();
+        for (i, weight) in weights.iter_mut().enumerate() {
+            let (Some(pixel), Some(&member), Some(&spatial)) =
+                (self.source_pixels.get(i), self.source_membership.get(i), self.spatial_weights.get(i))
+            else {
+                continue;
+            };
+            let Some(range) = self.luma.get(evidence_luma_bin(luma601(pixel))) else { continue };
+            if (range.source_populated && range.target_populated) || range.source_evidence_share <= 0.0 {
+                continue;
+            }
+            let survival = range_survival(
+                range.source_evidence_share, range.source_share, range.target_evidence_share, range.target_share,
+            );
+            if member > 0.0 && (self.globally_same_content || survival >= EVIDENCE_RANGE_SURVIVAL_MIN) {
+                *weight = member * spatial * range.two_sided_share / range.source_evidence_share;
+            }
+        }
+        weights
     }
 
     /// `weights` with every absent pixel's weight taken to zero — THE
@@ -127,10 +246,13 @@ impl EvidenceModel {
             width: self.width,
             height: self.height,
             spatial_supported: self.spatial_supported.clone(),
+            paired: self.paired.clone(),
             source_weights: ranges.source_weights,
             target_weights: ranges.target_weights,
             source_hue_weights: ranges.source_hue_weights,
             target_hue_weights: ranges.target_hue_weights,
+            source_presence_weights: ranges.source_presence_weights,
+            target_presence_weights: ranges.target_presence_weights,
             luma: ranges.luma,
             hue: ranges.hue,
             source_chroma_vector: self.source_chroma_vector,
@@ -154,10 +276,17 @@ impl EvidenceModel {
     ///
     /// On a model that is already blind — every spatial weight 1.0, every
     /// pixel supported, `globally_same_content` true, as an identical pair
-    /// produces — this is byte-equal to `scoped(tp, ones, ones)`, and the unit
-    /// test pins that. Anywhere else the two differ by design: `scoped` reads
+    /// produces — this is byte-equal to `scoped(tp, ones, ones)`, and the
+    /// unit test pins that. Anywhere else the two differ by design: `scoped` reads
     /// the model's own structural weights and support, and replacing those is
-    /// this function's whole job.
+    /// this function's whole job. The pairing ([`Self::paired`]) is kept:
+    /// blindness is the estimation weights and support, not the score. Until
+    /// 2026-11-07 a blind model emptied it, so every Atmosphere reading — the
+    /// joint descent, the zones' acceptance, the rescore — scored the frame
+    /// as two distributions while the terminal re-read and the floor read it
+    /// per pixel; on p41 the zoned sky correction the per-pixel ruler wanted
+    /// (horizon fifth 9.5 against 4.5 dE76/px) read as harm on the
+    /// distribution and was dropped.
     pub fn structure_blind(&self, tp: &[[f32; 3]]) -> EvidenceModel {
         let n = self.source_pixels.len().min(tp.len());
         let ones = vec![1.0; n];
@@ -249,6 +378,17 @@ pub fn evidence_hue_band(p: &[f32; 3]) -> Option<usize> {
     Some(if w1 < 0.5 { b0 } else { b1 })
 }
 
+/// A range's structural survival: the share of its population the spatial
+/// evidence still supports, on the weaker of the two sides. One statement
+/// for the range's own verdict ([`evidence_range`]) and for the per-place
+/// weights, which ask the structural half of that verdict alone
+/// ([`EvidenceModel::per_place_source_weights`]).
+fn range_survival(
+    source_evidence_share: f32, source_share: f32, target_evidence_share: f32, target_share: f32,
+) -> f32 {
+    (source_evidence_share / source_share.max(1e-6)).min(target_evidence_share / target_share.max(1e-6))
+}
+
 fn evidence_range(
     label: String,
     source_members: &[f32],
@@ -294,8 +434,8 @@ fn evidence_range(
             (sum + m * w * d, weight + m * w)
         });
     let divergence = if div_weight > 0.0 { div_sum / div_weight } else { f32::INFINITY };
-    let structural_survival = (source_evidence_share / source_share.max(1e-6))
-        .min(target_evidence_share / target_share.max(1e-6));
+    let structural_survival =
+        range_survival(source_evidence_share, source_share, target_evidence_share, target_share);
     let weight = if source_populated
         && target_populated
         && (globally_same_content || structural_survival >= EVIDENCE_RANGE_SURVIVAL_MIN)
@@ -335,6 +475,10 @@ pub(super) struct RangeAggregate {
     target_weights: Vec<f32>,
     source_hue_weights: Vec<f32>,
     target_hue_weights: Vec<f32>,
+    /// Membership, the weights the objective judges at (DEF-5: presence is
+    /// membership; spatial support never weighs a judged pixel).
+    source_presence_weights: Vec<f32>,
+    target_presence_weights: Vec<f32>,
     pub(super) luma: Vec<EvidenceRange>,
     hue: Vec<EvidenceRange>,
     identifiability: f32,
@@ -463,12 +607,18 @@ pub(super) fn aggregate_ranges(
     let luma_mass = luma.iter().map(|r| r.weight).sum::<f32>().min(1.0);
     let hue_mass = hue.iter().map(|r| r.weight).sum::<f32>().min(1.0);
     let identifiability = (0.75 * luma_mass + 0.25 * hue_mass).clamp(0.0, 1.0);
+    // DEF-5: presence is membership. `source_zone` / `target_zone` already
+    // carry the target's presence (absent pixels are members of nothing,
+    // `present_weights`), so nothing else enters a judged weight.
+    let presence_of = |zone: &[f32]| -> Vec<f32> { (0..n).map(|i| member(zone, i)).collect() };
     RangeAggregate {
         source_membership,
         source_weights: luma_source_weights,
         target_weights: luma_target_weights,
         source_hue_weights,
         target_hue_weights,
+        source_presence_weights: presence_of(source_zone),
+        target_presence_weights: presence_of(target_zone),
         luma,
         hue,
         identifiability,
@@ -634,11 +784,14 @@ pub fn evidence_model_paired(
         source_membership: ranges.source_membership,
         width: w,
         height: h,
+        paired: spatial_supported.clone(),
         spatial_supported,
         source_weights: ranges.source_weights,
         target_weights: ranges.target_weights,
         source_hue_weights: ranges.source_hue_weights,
         target_hue_weights: ranges.target_hue_weights,
+        source_presence_weights: ranges.source_presence_weights,
+        target_presence_weights: ranges.target_presence_weights,
         luma: ranges.luma,
         hue: ranges.hue,
         source_chroma_vector,
@@ -814,47 +967,71 @@ pub(super) fn weighted_median(samples: &mut [(f32, f32)]) -> f32 {
     samples[samples.len() - 1].0
 }
 
-/// The population AND the pairing the Atmosphere white balance is solved on.
-/// ONE authority chooses both, and that is the point: a readable
-/// shared-content population EXISTS only because a correspondence field was
-/// readable, and the field that is trusted to say WHICH pixels are shared is
-/// the same field that says WHICH target pixel each source pixel corresponds
-/// to. Taking the population without the pairing is how a RECOMPOSED pair —
-/// the same content, moved in frame, which is squarely inside Atmosphere's
-/// remit — gets read as a colour cast: same-index pairing against the raw
-/// target array is a random association once content has moved.
+/// The population AND the pairing an Atmosphere solve is read on. ONE
+/// authority chooses both, and that is the point: a readable shared-content
+/// population EXISTS only because a correspondence field was readable, and
+/// the field that is trusted to say WHICH pixels are shared is the same
+/// field that says WHICH target pixel each source pixel corresponds to.
+/// Taking the population without the pairing is how a RECOMPOSED pair — the
+/// same content, moved in frame, which is squarely inside Atmosphere's remit
+/// — gets read as a colour cast: same-index pairing against the raw target
+/// array is a random association once content has moved.
 ///
 /// With no readable field the two sides are index-paired exactly as they
-/// always were, and the per-pixel weight is `min(source, target)`. That is
-/// not an invention: it is this module's own two-sidedness rule, the
-/// `source_evidence_share.min(target_evidence_share)` that [`EvidenceModel`]
-/// already applies to every range.
+/// always were: `tp` itself, and no model — the caller keeps the frame's.
 ///
-/// With a readable field `p.source` ALONE is the coherent weight, and mixing
-/// in `p.target` would not be. `shared_content_population` sets `source[i]`
-/// exactly where `conf[i] >= CONFIDENT_MATCH`, i.e. exactly where `pair_tp[i]`
-/// IS that source pixel's counterpart; the target weights are RANK-paired
-/// (built by sorting `luma601(&tp[..])`), so `target_weights[i]` is a
-/// statement about `tp[i]`'s own luma rank, not about a pairing with `sp[i]`.
-pub(super) fn atmosphere_wb_pairing<'a>(
+/// With a readable field the pairing is the field's remap (`c.tp`, the
+/// target in the SOURCE frame) and the evidence model is BUILT ON THAT PAIR
+/// by the frame model's own construction: the structural instrument read on
+/// `(sp, c.tp)`, made structure-blind, scoped to the field's confident
+/// matches ([`SharedPopulation::members`], a membership). Every statement
+/// the model makes — its pairing flags, its range weights, its presence —
+/// is then a statement about `c.tp[i]` against `sp[i]`, which the frame
+/// model's are not once content has moved (its target weights are
+/// rank-paired on `tp`'s own luma).
+///
+/// THE CONSERVATION LAW (R30 R2): a restriction that changed dials when it
+/// dropped nothing would be changing the estimator, not its population.
+/// Under an identity field `c.tp` is `tp`, every pixel is a member, and this
+/// model is the frame's blind model field for field (`structure_blind` ends
+/// on the same `scoped(tp, ones, ones)`), so every reading below is the
+/// unrestricted one. Until 2026-11-10 three things broke that and
+/// `a_field_that_drops_nothing_moves_nothing` read a saturation of 27.6
+/// against 29.9: the model was scoped by the restricted ESTIMATION weights
+/// (`scoped` multiplies its own in, so every pixel was weighed twice and its
+/// presence became a weight); the white balance's pair weight was the
+/// source's alone where the frame's is `min(source, target)`; and the law's
+/// cells took membership for pairing where J* read the structural flags.
+pub(super) fn shared_content_pairing<'a>(
+    sp: &[[f32; 3]],
     tp: &'a [[f32; 3]],
-    evidence: &'a EvidenceModel,
+    structural: &EvidenceModel,
     correspondence: Option<&'a PairCorrespondence>,
-    readable: Option<&'a SharedPopulation>,
-) -> (&'a [[f32; 3]], Cow<'a, [f32]>) {
-    match readable {
-        Some(p) => (
-            correspondence.map_or(tp, |c| c.tp.as_slice()),
-            Cow::Borrowed(p.source.as_slice()),
-        ),
-        None => {
-            let n = evidence.source_weights.len().min(evidence.target_weights.len());
-            let paired = (0..n)
-                .map(|i| evidence.source_weights[i].min(evidence.target_weights[i]))
-                .collect::<Vec<_>>();
-            (tp, Cow::Owned(paired))
+    readable: Option<&SharedPopulation>,
+) -> (&'a [[f32; 3]], Option<EvidenceModel>) {
+    match (readable, correspondence) {
+        (Some(p), Some(c)) => {
+            let pair_tp = c.tp.as_slice();
+            let judged =
+                evidence_model_paired(sp, pair_tp, structural.presence.as_deref(), structural.width, structural.height)
+                    .structure_blind(pair_tp)
+                    .scoped(pair_tp, &p.members, &p.members);
+            (pair_tp, Some(judged))
         }
+        _ => (tp, None),
     }
+}
+
+/// The per-pixel weight of the Atmosphere white balance's one population of
+/// colour changes: `min(source, target)` of the model the solve is judged on
+/// — this module's own two-sidedness rule, the
+/// `source_evidence_share.min(target_evidence_share)` that [`EvidenceModel`]
+/// already applies to every range. On a shared-content model
+/// ([`shared_content_pairing`]) both weights speak of the remapped pair and
+/// are zero outside the shared population, so one rule serves both paths.
+pub(super) fn atmosphere_wb_pairing(evidence: &EvidenceModel) -> Vec<f32> {
+    let n = evidence.source_weights.len().min(evidence.target_weights.len());
+    (0..n).map(|i| evidence.source_weights[i].min(evidence.target_weights[i])).collect()
 }
 
 /// The Atmosphere global white balance: a weighted median of the PER-PIXEL
@@ -972,9 +1149,38 @@ pub(super) const WB_CHROMA_FLOOR: f32 = 0.04;
 /// blue (Kelvin) and green against the red/blue mean (tint) — each paired
 /// with the range's mass. Pixels under [`WB_CHROMA_FLOOR`] on either side do
 /// not testify.
+#[derive(Default)]
 pub(super) struct WbAxes {
     pub(super) kelvin: Vec<(f32, f32)>,
     pub(super) tint: Vec<(f32, f32)>,
+    /// Per testifying entry, the standard error of its `[kelvin, tint]`
+    /// ask ([`median_se`]); filled by [`wb_axes_by_region`], empty from
+    /// [`wb_axes_by_range`] (whose consensus reads no abstention).
+    pub(super) se: Vec<[f32; 2]>,
+    /// Per entry, the tonal region it reads (0 shadows, 1 midtones, 2
+    /// highlights) and one output code's log step at its level
+    /// ([`code_step_variance`]'s `q`); filled by [`wb_axes_by_region`].
+    pub(super) region: Vec<usize>,
+    pub(super) code: Vec<f32>,
+}
+
+/// `1 / Φ⁻¹(3/4)`: the median absolute deviation of a normal sample times
+/// this is its standard deviation.
+const MAD_TO_SIGMA: f64 = 1.482_602_2;
+
+/// The standard error of a weighted sample's median `ask`: the median's
+/// asymptotic spread `√(π/2) · σ / √n` (its efficiency against the mean
+/// under a normal), with σ read robustly as [`MAD_TO_SIGMA`] times the
+/// weighted median absolute deviation about `ask`, and `n` the sample's
+/// effective size `(Σw)² / Σw²`. Zero for an empty sample.
+pub(super) fn median_se(samples: &[(f32, f32)], ask: f32) -> f32 {
+    let (sw, sw2) = samples.iter().fold((0.0f64, 0.0f64), |(a, b), &(_, w)| (a + w as f64, b + (w as f64).powi(2)));
+    if sw <= 0.0 || sw2 <= 0.0 {
+        return 0.0;
+    }
+    let mut dev: Vec<(f32, f32)> = samples.iter().map(|&(v, w)| ((v - ask).abs(), w)).collect();
+    let mad = weighted_median(&mut dev) as f64;
+    ((std::f64::consts::PI / 2.0).sqrt() * MAD_TO_SIGMA * mad / (sw * sw / sw2).sqrt()) as f32
 }
 
 pub(super) fn wb_axes_by_range(sp: &[[f32; 3]], pair_tp: &[[f32; 3]], pair_w: &[f32]) -> WbAxes {
@@ -1004,7 +1210,7 @@ pub(super) fn wb_axes_by_range(sp: &[[f32; 3]], pair_tp: &[[f32; 3]], pair_w: &[
         mass[bin] += w as f64;
     }
     let total: f64 = mass.iter().sum();
-    let mut axes = WbAxes { kelvin: Vec::new(), tint: Vec::new() };
+    let mut axes = WbAxes::default();
     for bin in 0..EVIDENCE_LUMA_BINS {
         if total <= 0.0 || mass[bin] / total < EVIDENCE_MIN_SHARE as f64 {
             continue;
@@ -1049,13 +1255,18 @@ pub(super) fn wb_consensus(axis: &[(f32, f32)]) -> (f32, f32) {
 /// region holding under [`EVIDENCE_MIN_SHARE`] of the testifying mass does
 /// not testify. The regions are the partition the colour-grade stage
 /// (`grade::fit_grade_stage`) can carry a remainder on, so the white
-/// balance is read on the same one.
+/// balance is read on the same one. Each region's ask carries its own
+/// standard error on each axis ([`median_se`] of the per-pixel axis value,
+/// `ln r − ln b` for Kelvin and `(ln r + ln b)/2 − ln g` for tint, about
+/// the region's ask).
 pub(super) fn wb_axes_by_region(sp: &[[f32; 3]], pair_tp: &[[f32; 3]], pair_w: &[f32]) -> WbAxes {
     let n = sp.len().min(pair_tp.len());
     let split = crate::recipe::ColorGrade::default();
     let mut red: [Vec<(f32, f32)>; 3] = Default::default();
     let mut blue: [Vec<(f32, f32)>; 3] = Default::default();
+    let mut along: [[Vec<(f32, f32)>; 2]; 3] = Default::default();
     let mut mass = [0.0f64; 3];
+    let mut level = [0.0f64; 3];
     for i in 0..n {
         let w = pair_w.get(i).copied().unwrap_or(0.0).max(0.0);
         if w <= 0.0 {
@@ -1076,21 +1287,118 @@ pub(super) fn wb_axes_by_region(sp: &[[f32; 3]], pair_tp: &[[f32; 3]], pair_w: &
             if m > 0.0 {
                 red[r].push((d[0] - d[1], m));
                 blue[r].push((d[2] - d[1], m));
+                along[r][0].push((d[0] - d[2], m));
+                along[r][1].push((0.5 * (d[0] + d[2]) - d[1], m));
                 mass[r] += m as f64;
+                level[r] += (m * luma601(&sp[i])) as f64;
             }
         }
     }
     let total: f64 = mass.iter().sum();
-    let mut axes = WbAxes { kelvin: Vec::new(), tint: Vec::new() };
+    let mut axes = WbAxes::default();
     for r in 0..3 {
         if total <= 0.0 || mass[r] / total < EVIDENCE_MIN_SHARE as f64 {
             continue;
         }
         let (u, v) = (weighted_median(&mut red[r]), weighted_median(&mut blue[r]));
-        axes.kelvin.push((u - v, mass[r] as f32));
-        axes.tint.push((0.5 * (u + v), mass[r] as f32));
+        let (k, t) = (u - v, 0.5 * (u + v));
+        axes.kelvin.push((k, mass[r] as f32));
+        axes.tint.push((t, mass[r] as f32));
+        let level = (level[r] / mass[r]) as f32;
+        axes.se.push([region_se(median_se(&along[r][0], k), level), region_se(median_se(&along[r][1], t), level)]);
+        axes.region.push(r);
+        axes.code.push((12.0 * code_step_variance(level)).sqrt());
     }
     axes
+}
+
+/// The resolution of one region's reading: `q² / 12`, the variance of a
+/// uniform quantisation of one output code, with `q` that code's step in the
+/// axes' own unit — the log step `ln lin(v + 1/255) − ln lin(v)` of one 8-bit
+/// display code at the region's mean display level `v` (its pixels' luma,
+/// mass-weighted). Both axes are differences of such log steps per channel,
+/// so the Kelvin axis (`ln r − ln b`) and the tint axis read the same `q`.
+/// Added to the median's own variance ([`median_se`]): a region whose
+/// residual is under one code reads a median of exactly 0.0 with a tiny
+/// spread, and without the floor that 0.0 would read as a confident "stay"
+/// (rel1180 RULING-1180-sc-r2).
+pub(super) fn code_step_variance(level: f32) -> f32 {
+    let v = level.clamp(0.0, 1.0 - 1.0 / 255.0);
+    let lin = |x: f32| render::srgb_to_linear(x).max(1e-5);
+    let q = (lin(v + 1.0 / 255.0) / lin(v)).ln();
+    q * q / 12.0
+}
+
+/// One region's error on an axis: its median's own ([`median_se`]) and one
+/// output code's quantisation at its mean display level
+/// ([`code_step_variance`]), in quadrature.
+pub(super) fn region_se(median_se: f32, level: f32) -> f32 {
+    (median_se * median_se + code_step_variance(level)).sqrt()
+}
+
+
+/// The part of one axis's demand every tonal region SHARES (`axis` 0 is
+/// Kelvin, 1 tint), each region read with its own error (`se`, the median's
+/// plus one output code's quantisation, [`code_step_variance`]):
+/// * a region whose interval `ask ± se` excludes zero RESOLVES a move: the
+///   common ask is the smallest of the resolving asks when they share a
+///   sign ([`wb_common`]), nothing when they split;
+/// * a region whose interval contains zero cannot propose a move but BOUNDS
+///   it: the common ask is clipped into that interval, toward zero — a move
+///   the region's own reading rules out is not shared with it;
+/// * a region ABSTAINS only with no information (no mass, an undefined
+///   error).
+///
+/// The white balance takes only what every band shares (2026-11-01; rel1180
+/// RULING-1180-sc-r2): measured at 8250 K on a real pair, the highlights'
+/// −0.00086 ± 0.00088 is a measured "stay" and bounds the shadows' +0.954,
+/// where reading it as silence walked the frame to the 40000 K bound; on the
+/// self-consistency gate's 4400 K render the shadows' quantised 0.0 reads an
+/// interval of at least one code and leaves the highlights' −0.0109 whole.
+pub(super) fn wb_common_shared(axes: &WbAxes, axis: usize) -> f32 {
+    wb_move_shared(axes, axis, &[])
+}
+
+/// [`wb_common_shared`] read where the CONTROL acts (rel1180
+/// RULING-1180-sc-r3): `response[i]` is entry `i`'s own measured response on
+/// the axis — its reading's fall per unit of log gain over the chase's last
+/// step (the secant's device), `None` where none was measured (the first
+/// step, a step that did not move the axis, a reading that did not fall).
+/// A resolving region proposes its ask divided by its own response (its ask
+/// itself without one); the common move is the smallest proposal when they
+/// share a sign. A bounding region with a response bounds in the control's
+/// unit — its interval divided by its response — and has no opinion on a
+/// move smaller than one output code of its own reading carried the same
+/// way (a region on the tone curve's shoulder cannot see 50 K); without a
+/// response it bounds in the ask's unit. Measured on the self-consistency
+/// gate's 4300 K render: read in the ask's unit, the highlights' quantised
+/// 0.0 at 4350 K (± 0.0029) clipped the midtones' −0.0147 to a 28 K step
+/// that earned nothing, and the chase stalled 50 K short.
+pub(super) fn wb_move_shared(axes: &WbAxes, axis: usize, response: &[Option<f32>]) -> f32 {
+    let values = if axis == 0 { &axes.kelvin } else { &axes.tint };
+    let read: Vec<(f32, f32, f32, f32, Option<f32>)> = values
+        .iter()
+        .enumerate()
+        .filter_map(|(i, &(v, m))| {
+            let se = axes.se.get(i)?[axis];
+            let code = axes.code.get(i).copied().unwrap_or(0.0);
+            (m > 0.0 && se.is_finite()).then(|| (v, m, se, code, response.get(i).copied().flatten()))
+        })
+        .collect();
+    let resolving: Vec<(f32, f32)> = read
+        .iter()
+        .filter(|&&(v, _, se, _, _)| v.abs() > se)
+        .map(|&(v, m, _, _, r)| (r.map_or(v, |r| v / r), m))
+        .collect();
+    let mut common = wb_common(&resolving);
+    for &(v, _, se, code, r) in read.iter().filter(|&&(v, _, se, _, _)| v.abs() <= se) {
+        common = match r {
+            Some(r) if code / r >= common.abs() => common,
+            Some(r) => common.clamp((v - se) / r, (v + se) / r),
+            None => common.clamp(v - se, v + se),
+        };
+    }
+    common
 }
 
 /// The part of one axis's demand EVERY testifying tonal region asks: the
@@ -1134,7 +1442,83 @@ pub(super) fn paired_wb_from_populations(
     law: render::WbLaw,
 ) -> (f32, f32, [f32; 3]) {
     let axes = wb_axes_by_region(sp, pair_tp, pair_w);
-    wb_demand(wb_common(&axes.kelvin), wb_common(&axes.tint), law)
+    wb_demand(wb_common_shared(&axes, 0), wb_common_shared(&axes, 1), law)
+}
+
+/// One tonal region's `[kelvin, tint]` asks, by region index.
+type RegionAsk = (usize, [f32; 2]);
+
+/// [`paired_wb_from_populations`] read CLOSED-LOOP through the engine: the
+/// demand is re-read on the render at the white balance it asked for, and
+/// what is still asked in common is composed onto it in the law's own log
+/// gains, until nothing is shared (no region resolves a move, the resolving
+/// regions split in sign, or a bounding region clips it to zero —
+/// [`wb_common_shared`]), the re-read lands where it
+/// stands (the solve's 50 K / 0.1 quantisation), or the step does not earn
+/// [`FIT_QUANT`] of `objective` over the white balance it would replace
+/// ([`ships`]). One reading is open-loop on the DISPLAY pixels, where the
+/// tone curve compresses a white balance's log-ratio change most at the
+/// ends of the range, and [`wb_common`] keeps the smallest region's: the
+/// read under-asks by construction. So from the second step on, each
+/// region's ask is read in the control's unit through its OWN response —
+/// the fall of its reading per unit of log gain over the chase's last step,
+/// a secant through the real engine as the saturation chase and the grade's
+/// strength are refined — and the regions' asks and bounds are combined
+/// there ([`wb_move_shared`]); a region with no measured response is read in
+/// the ask's unit. Measured on the self-consistency gate's 4300 K render (as
+/// shot 5400 K): one reading asked 4800 K and the re-reads stopped at 4400 K;
+/// with the common ask divided by its secant the chase reached 4350 K, where
+/// the highlights' quantised 0.0 read in the ask's unit clipped the
+/// midtones' −0.0147 to a 28 K step that earned nothing (rel1180 msg-sc
+/// rounds 2-3).
+/// `render_at` renders the stage's recipe at a white balance; `first` is
+/// the open-loop reading.
+pub(super) fn paired_wb_closed_loop(
+    first: (f32, f32),
+    pair_tp: &[[f32; 3]],
+    pair_w: &[f32],
+    law: render::WbLaw,
+    render_at: impl Fn((f32, f32)) -> Vec<[f32; 3]>,
+    objective: impl Fn(&[[f32; 3]]) -> f32,
+) -> (f32, f32) {
+    let mut at = first;
+    let mut px = render_at(at);
+    // The last step, in the two axes' log gains, and each region's asks it
+    // was read on: (moved, [(region, [kelvin, tint])]).
+    let mut last: Option<([f32; 2], Vec<RegionAsk>)> = None;
+    let axes_of = |g: [f32; 3]| [g[0] - g[2], 0.5 * (g[0] + g[2]) - g[1]];
+    loop {
+        let axes = wb_axes_by_region(&px, pair_tp, pair_w);
+        // Each region's own response per axis over the last step.
+        let response = |axis: usize| -> Vec<Option<f32>> {
+            (0..axes.region.len())
+                .map(|i| {
+                    let (moved, asked) = last.as_ref()?;
+                    let &(_, before) = asked.iter().find(|(r, _)| *r == axes.region[i])?;
+                    let now = if axis == 0 { axes.kelvin[i].0 } else { axes.tint[i].0 };
+                    let r = (before[axis] - now) / moved[axis];
+                    (moved[axis] != 0.0 && r > 0.0).then_some(r)
+                })
+                .collect()
+        };
+        let (a, m) = (wb_move_shared(&axes, 0, &response(0)), wb_move_shared(&axes, 1, &response(1)));
+        if a == 0.0 && m == 0.0 {
+            return at;
+        }
+        let from = law.log_gains(at);
+        let next = law.invert([from[0] + m + 0.5 * a, from[1], from[2] + m - 0.5 * a], WB_SEARCH_K);
+        if next == at {
+            return at;
+        }
+        let next_px = render_at(next);
+        if !ships(objective(&next_px), objective(&px)) {
+            return at;
+        }
+        let (g0, g1) = (axes_of(from), axes_of(law.log_gains(next)));
+        let asked = (0..axes.region.len()).map(|i| (axes.region[i], [axes.kelvin[i].0, axes.tint[i].0])).collect();
+        last = Some(([g1[0] - g0[0], g1[1] - g0[1]], asked));
+        (at, px) = (next, next_px);
+    }
 }
 
 /// One axis pair's demand onto the render's own law: the Kelvin axis `a`
@@ -1153,17 +1537,6 @@ fn wb_demand(a: f32, m: f32, law: render::WbLaw) -> (f32, f32, [f32; 3]) {
     let wanted = want_log.map(|v| (v - common).exp());
     let (k, tint) = law.invert(want_log, WB_SEARCH_K);
     (k, tint, wanted)
-}
-
-pub(super) fn weighted_mean(px: &[[f32; 3]], weights: &[f32], ch: usize) -> Option<f32> {
-    let mut sum = 0.0f32;
-    let mut total = 0.0f32;
-    for (i, p) in px.iter().enumerate() {
-        let w = weights.get(i).copied().unwrap_or(0.0).max(0.0);
-        sum += p[ch] * w;
-        total += w;
-    }
-    (total > 1e-8).then_some(sum / total)
 }
 
 pub(super) fn weighted_mean_chroma(px: &[[f32; 3]], weights: &[f32]) -> Option<f32> {

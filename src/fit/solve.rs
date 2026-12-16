@@ -166,6 +166,7 @@ pub(crate) fn fit_recipe_from_promoted_with_disclosure_opts(
             recipe,
             err_before: report_err_before,
             err_after: report_err_before,
+            confidence_cap: 1.0,
             notes,
             mode,
             divergence,
@@ -286,7 +287,15 @@ pub(crate) fn fit_recipe_from_promoted_with_disclosure_opts(
         return report;
     }
 
-    if err_before <= 0.001 {
+    // Already matched: the base reads within the objective's own rounding of
+    // the target, so there is nothing a rounded recipe could correct
+    // (FIT_QUANT, v1.18.0; a bare 0.001 with no record before) — on the
+    // frame AND on every population a priced control answers for
+    // (`priced_populations_matched`, 2026-11-10: a band that reaches 4 % of
+    // the frame reads its whole ask divided by 25 on the frame, and a +20
+    // band hue the fit itself had rendered returned here at 0.0008,
+    // gates/j125).
+    if err_before <= FIT_QUANT && priced_populations_matched(&sp, &tp, &evidence, base) {
         return compose_report(
             base.clone(),
             Measured {
@@ -310,25 +319,20 @@ pub(crate) fn fit_recipe_from_promoted_with_disclosure_opts(
                 defer_disclosure,
             },
             SolveFacts {
-            budget: Some(FitBudget::for_strength(options.strength)), strength: Some(options.strength.get()), veto_luma: None, veto_hue: None, wb_clamped: None,
-                wb_search_bound: None, wb_rotation_coverage: None, wb_rotation_disclosure: None, cast_admitted_by_strength: None, cast_admitted: None,
-                cast_projected: None,
-                wb_cells: None,
-                wb_foreign_hue_withheld: false,
-                wb_rotation_withheld: false,
+                budget: Some(FitBudget::for_strength(options.strength)),
+                strength: Some(options.strength.get()),
+                veto_cells: None,
+                wb_clamped: None,
+                wb_search_bound: None,
+                scaled: Vec::new(),
                 sat_pegged: None,
-                cast: CastOutcome::default(),
                 evidence_refused: false,
-                sat_fitted: None,
                 regressed: None,
-                tone_harm: None,
-                curve_harm: None,
+                unearned: None,
                 detail: (0.0, 0.0),
                 detail_withheld: false,
                 robust: None,
                 paired: false,
-                vouched_bands: None,
-                cast_cells: None,
                 hsl: HslStageFacts::default(),
                 grade_held: None,
                 atmosphere_reference: AtmosphereReference::WholeFrame,
@@ -363,133 +367,716 @@ pub(crate) fn fit_recipe_from_promoted_with_disclosure_opts(
                 structural_evidence: None,
                 defer_disclosure,
             },
-            SolveFacts { budget: Some(FitBudget::for_strength(options.strength)), strength: Some(options.strength.get()), veto_luma: None, veto_hue: None, wb_clamped: None, wb_search_bound: None, wb_rotation_coverage: None, wb_rotation_disclosure: None, cast_admitted_by_strength: None, cast_admitted: None, cast_projected: None, wb_cells: None, wb_foreign_hue_withheld: false, wb_rotation_withheld: false, sat_pegged: None, cast: CastOutcome::default(), evidence_refused: false, sat_fitted: None, regressed: None, tone_harm: None, curve_harm: None, detail: (0.0, 0.0), detail_withheld: true, robust: None, paired: false, vouched_bands: None, cast_cells: None, hsl: HslStageFacts::default(), grade_held: None, atmosphere_reference: AtmosphereReference::WholeFrame },
+            SolveFacts {
+                budget: Some(FitBudget::for_strength(options.strength)),
+                strength: Some(options.strength.get()),
+                veto_cells: None,
+                wb_clamped: None,
+                wb_search_bound: None,
+                scaled: Vec::new(),
+                sat_pegged: None,
+                evidence_refused: false,
+                regressed: None,
+                unearned: None,
+                detail: (0.0, 0.0),
+                detail_withheld: true,
+                robust: None,
+                paired: false,
+                hsl: HslStageFacts::default(),
+                grade_held: None,
+                atmosphere_reference: AtmosphereReference::WholeFrame,
+            },
         );
     }
 
-    let mut recipe = base.clone();
-    let budget = FitBudget::for_strength(options.strength);
-    // Full mode historically allowed +/-60 saturation. Scale that existing
-    // Full budget by the shared Atmosphere saturation axis so the shipped
-    // default remains unchanged while Strength 0 tightens and Strength 1
-    // permits the full freedom axis.
-    let full_sat_limit = 60.0 * budget.sat / ATMOSPHERE_SAT_LIMIT;
-    // Full residual curves historically projected to [0, 2]. Scale only the
-    // existing upper slope bound from the shared budget; at the shipped
-    // default this evaluates exactly to the pre-F1 cap.
-    let full_slope = (0.0, RESIDUAL_SLOPE_CAP * budget.slope.1 / ATMOSPHERE_CURVE_SLOPE_MAX);
-    // Aggregate look-error admission is its own budget dimension: a cast-curve
-    // error ratio is not a white-balance channel-gain ratio.
-    let full_cast_accept_ratio = budget.cast_ratio;
-
-    // --- 1) tone: exposure scan × linear solve on the engine's knot basis ----
-    // The MARGINAL arm's evidence comes from NEAR-NEUTRAL pixels: saturated
-    // pixels clip channels at the gamut ceiling under chroma scaling, so
-    // their luma lands short of the tone map and would bias a quantile map
-    // (measured: one polluted knot skews contrast by tens of points) — and
-    // `tone_cdf_pair_weighted` drops that gate itself where the two sides'
-    // neutral classes are not one population. The PAIRED arm below reads
-    // EVERY paired pixel (2026-10-21): it has each pixel's own counterpart
-    // and a robust fit to reject the inconsistent ones, so the gate was not
-    // identifying anything there — it was choosing a population. On the
-    // seaside street the near-neutral eighth of the frame is its shadow
-    // walls, which the target crushes (0.06–0.28 → 0.024), while the
-    // chromatic seven eighths at the same brightness go 0.06 → 0.058 and
-    // 0.25 → 0.156; the gated map solved contrast 100 and the lower-left
-    // shadows went black. The frame's map is the frame's.
-    let (s_cdf, t_cdf) = tone_cdf_pair_weighted(&sp, &tp, &evidence);
-    let robust_tone = paired_robust_tone(
+    // The solve proper (RULING-1180-joint-r1): a read-only context built once
+    // off the pair; the stages INITIALISE (their estimates only), and the
+    // joint objective decides what ships (`stage_joint`).
+    let ctx = SolveCtx::new(&s_img, &sp, &tp, &evidence, &cells, base, &options, pairing);
+    let started = std::time::Instant::now();
+    let state = alone_check(&ctx, run_from(&ctx, Stage::Tone, SolveState::at(base)));
+    let SolveState { wb_facts, sat_pegged, grade_held, detail, detail_supported, finished, .. } = state;
+    let finished = finished.expect("run_from runs the joint stage");
+    let (budget, paired) = (ctx.budget, ctx.paired);
+    let robust_facts = ctx.robust_facts.clone();
+    let Finished { mut recipe, hsl_facts, unearned, end_px, err_after, f, scaled, spent } = finished;
+    // Processing time is a reading, never a gate (user rule 2026-11-05):
+    // printed with the render count when the trace is asked for.
+    if crate::config::live_env_os("AUTOSHADE_FIT_TRACE").is_some() {
+        eprintln!(
+            "fit: joint solve {spent}, {:.1} s, J* {err_before:.5} -> {err_after:.5}, F {f:.5}",
+            started.elapsed().as_secs_f32()
+        );
+    }
+    // The white-balance facts describe a white balance only while the
+    // shipped recipe carries one; the elimination may have dropped it.
+    let wb_admitted = (recipe.temperature_k, recipe.tint) != (base.temperature_k, base.tint);
+    // TERMINAL do-no-harm, the same law (joint-r1 (5)): the base is a
+    // candidate with no degrees of freedom, F = err_before, and ships when the
+    // solve is no better on F. The detail controls are outside J* and F, so a
+    // recipe that is only detail and its quantised companions is read on the
+    // detail ruler instead (`detail_regression_is_bounded`).
+    let mut fit_regressed = f >= err_before;
+    // The REGRESSED sentence is for a render that ended FARTHER than the
+    // base by the objective's own resolution (`ships`: FIT_QUANT, the rule
+    // every gain is read by); a base that ships because no control earned
+    // its quantum — the render no closer, or farther by less than the ruler
+    // resolves — is the UNEARNED sentence's case.
+    let solve_regressed = crate::fit::ships(err_before, err_after);
+    if fit_regressed
+        && detail_supported
+        && only_detail_and_quantized_companions(&recipe, base)
+        && detail_regression_is_bounded(&sp, &end_px, &tp, &evidence, detail, err_before, err_after)
+    {
+        fit_regressed = false;
+    }
+    let joint_base = crate::fit_zoned::joint_reading_with_evidence(
         &sp,
         &tp,
-        &|i: usize| {
-            evidence
-                .source_weights
-                .get(i)
-                .copied()
-                .unwrap_or(0.0)
-                .min(evidence.target_weights.get(i).copied().unwrap_or(0.0))
-        },
-        false,
+        &evidence.source_weights,
+        &evidence.target_weights,
     );
-    // The paired path is gated by the ROBUST FIT'S OWN diagnostics: enough
-    // populated bins to shape a map, and a majority-consistent pairing. The
-    // old hue-credibility veto guarded the pre-robust median pairing from
-    // re-hued populations; on a same-frame pair a systematic hue difference
-    // (another converter's colour science, a WB drift) is an EDIT for the
-    // colour stages to recover, not evidence the pairing is invalid — and
-    // vetoing the paired path for it sent the p36 calibration pair into the
-    // marginal arm, whose neutral-class asymmetry then pegged the solve. A
-    // locally re-hued sub-population is handled where it belongs: its RGB
-    // transport residual rejects it pixel-by-pixel, and a majority takeover
-    // fails the rejected-share gate here.
-    let correspondence = paired_correspondence(robust_tone.as_ref(), pairing);
-    let paired = correspondence.len() >= 6;
-    let robust_facts = paired
-        .then_some(robust_tone.as_ref())
-        .flatten()
-        .map(|r| (r.rejected_share, r.rejected_ranges.clone()));
-    // Composed weights for the COLOUR statistics: evidence ("measurable at
-    // all") × robust ("consistent with one global develop"), in that order —
-    // the evidence weight is a prior independent of the model being fitted,
-    // so composing it first cannot launder a divergent pixel back in. Only
-    // composed when the paired path actually engaged: on a marginal-path pair
-    // the index pairing is unvalidated and its verdicts would be noise.
-    let (rw_source, rw_target): (Vec<f32>, Vec<f32>) = match robust_tone.as_ref() {
-        Some(r) if paired => (
-            evidence.source_weights.iter().zip(&r.weights).map(|(a, b)| a * b).collect(),
-            evidence.target_weights.iter().zip(&r.weights).map(|(a, b)| a * b).collect(),
-        ),
-        _ => (evidence.source_weights.clone(), evidence.target_weights.clone()),
+    let (after_px, joint_after) = if fit_regressed {
+        // Reset to the BASE, not to a bare default (R16): "do no harm" means
+        // degrading to the calibration look the canvas would show with no
+        // fit at all. By definition that render IS the err_before
+        // measurement, so no re-render is needed.
+        recipe = base.clone();
+        (sp.clone(), joint_base)
+    } else {
+        let joint_after = crate::fit_zoned::joint_reading_with_evidence(
+            &end_px,
+            &tp,
+            &evidence.source_weights,
+            &evidence.target_weights,
+        );
+        (end_px, joint_after)
     };
-    // Per-knot DATA support: a knot in a luma region with no measured
-    // testimony must not pull the spline — an unsupported knot chasing the
-    // map's extrapolation is exactly how the p36 pair pegged
-    // contrast/shadows/whites (the spline bends over the evidenced region on
-    // the way to the phantom knot). Support is a TESTIMONY-COUNT question,
-    // never a frame-share one: 1.4% of a frame is still hundreds of
-    // measured pixels (the share form of this gate silenced the roundtrip
-    // fixture's whole highlight region). Paired path: inside the span the
-    // robust map points actually cover; marginal path: at least
-    // [`SUPPORT_MIN_PIXELS`] source pixels in the knot's range. A
-    // populated-but-withheld range keeps its knot: its tone_map is pinned to
-    // identity and fitting that identity IS the refusal semantics.
-    let point_span = (correspondence.first().zip(correspondence.last()))
-        .map(|(first, last)| (first.0 - 1.0 / 32.0, last.0 + 1.0 / 32.0));
-    let n_pixels = sp.len().min(tp.len()) as f32;
-    let luma_supported = |user: f32| match point_span {
-        Some((lo, hi)) if paired => user >= lo && user <= hi,
-        _ => {
-            evidence.luma[evidence_luma_bin(user)].source_share * n_pixels
-                >= SUPPORT_MIN_PIXELS
+
+    // --- report ---------------------------------------------------------------
+    // The cells no evidence spoke for that the recipe moved (the law's blind
+    // cells, `fit::validity`) and the ranges a population asks whose
+    // contrast the tone's shape raised (J154): refused under Withhold,
+    // disclosed here under Disclose. Read before the report takes the recipe.
+    let veto_cells = (budget.vetoes == VetoPolicy::Disclose)
+        .then(|| super::validity::disclosed_cells(&ctx.validity, ctx.s_img, base, &recipe, &sp, &after_px))
+        .flatten();
+    compose_report(
+        recipe,
+        Measured {
+            err_before,
+            err_after: look_err_with_evidence(&after_px, &tp, &evidence),
+            joint_after,
+            after_px: &after_px,
+            tp: &tp,
+            same_frame,
+            mode,
+            divergence,
+            divergence_coarse: readings.coarse,
+            pairing: readings.scale(),
+            evidence: &evidence,
+            structural_evidence: None,
+            defer_disclosure,
+        },
+        SolveFacts {
+            budget: Some(budget),
+            strength: Some(options.strength.get()),
+            veto_cells,
+            // The same budget disclosures Atmosphere makes, because it is the
+            // same stage: a Full-mode WB that was scaled into the gains budget
+            // or that landed on the Kelvin domain's edge says so in the same
+            // words. Quoted only where a WB actually shipped.
+            wb_clamped: wb_admitted.then_some(wb_facts.clamped).flatten(),
+            wb_search_bound: wb_admitted.then_some(wb_facts.search_bound).flatten(),
+            scaled,
+            sat_pegged: sat_pegged.then_some(FitMode::Full),
+            evidence_refused: evidence_has_one_sided(&evidence),
+            regressed: (fit_regressed && solve_regressed).then_some(false),
+            unearned: control_names(&unearned),
+            detail,
+            detail_withheld: !detail_supported,
+            robust: robust_facts,
+            paired,
+            hsl: hsl_facts,
+            grade_held: grade_held.filter(|_| !fit_regressed),
+            atmosphere_reference: AtmosphereReference::WholeFrame,
+        },
+    )
+}
+
+/// The solve's stages, in the order [`run_from`] runs them: the estimators,
+/// then the joint objective (RULING-1180-joint-r1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Stage {
+    /// 1: the six tone sliders.
+    Tone,
+    /// 2: the residual master curve.
+    MasterCurve,
+    /// 2b: the white balance.
+    WhiteBalance,
+    /// 3: global saturation.
+    Saturation,
+    /// 3b: the colour-grade wheels.
+    Grade,
+    /// The detail controls.
+    Detail,
+    /// 4a: the per-band mixer, as fitted.
+    Mixer,
+    /// 4: the cast curves, as fitted.
+    Cast,
+    /// The joint objective: repair, polish, eliminate.
+    Joint,
+}
+
+impl Stage {
+    const ALL: [Stage; 9] = [
+        Stage::Tone,
+        Stage::MasterCurve,
+        Stage::WhiteBalance,
+        Stage::Saturation,
+        Stage::Grade,
+        Stage::Detail,
+        Stage::Mixer,
+        Stage::Cast,
+        Stage::Joint,
+    ];
+
+    fn run(self, ctx: &SolveCtx<'_>, st: &mut SolveState) {
+        match self {
+            Stage::Tone => stage_tone(ctx, st),
+            Stage::MasterCurve => stage_master_curve(ctx, st),
+            Stage::WhiteBalance => stage_white_balance(ctx, st),
+            Stage::Saturation => stage_saturation(ctx, st),
+            Stage::Grade => stage_grade(ctx, st),
+            Stage::Detail => stage_detail(ctx, st),
+            Stage::Mixer => stage_mixer(ctx, st),
+            Stage::Cast => stage_cast(ctx, st),
+            Stage::Joint => stage_joint(ctx, st),
+        }
+    }
+}
+
+/// The base matched on every population a priced control answers for: each
+/// mixer band and each grade region with standing (a share of at least
+/// [`EVIDENCE_MIN_SHARE`]) reads within FIT_QUANT on ITS OWN pixels — the
+/// objective scoped to the population's membership, as a local correction is
+/// read ([`crate::fit::ships_local`]'s own-population form). The frame-wide
+/// reading alone cannot say this: it divides a band's ask by its share.
+fn priced_populations_matched(sp: &[[f32; 3]], tp: &[[f32; 3]], evidence: &EvidenceModel, base: &EditRecipe) -> bool {
+    let n = sp.len().max(1) as f64;
+    joint::Reach::populations(sp, &base.color_grade).iter().all(|members| {
+        let share = (members.iter().map(|w| *w as f64).sum::<f64>() / n) as f32;
+        share < EVIDENCE_MIN_SHARE
+            || look_err_with_evidence(sp, tp, &evidence.scoped(tp, members, members)) <= FIT_QUANT
+    })
+}
+
+/// The classes each proposed ALONE from the base, in the stages' own order
+/// (the detail controls ride every start: they are outside J* and F).
+const ALONE_STARTS: [(&str, &[Stage]); 6] = [
+    ("tone", &[Stage::Tone, Stage::MasterCurve, Stage::Detail]),
+    ("white balance", &[Stage::WhiteBalance, Stage::Detail]),
+    ("saturation", &[Stage::Saturation, Stage::Detail]),
+    ("grade", &[Stage::Grade, Stage::Detail]),
+    ("mixer", &[Stage::Detail, Stage::Mixer]),
+    ("cast", &[Stage::Detail, Stage::Cast]),
+];
+
+/// The alone check (RULING-1180-joint-r2, addendum 2026-11-10; RULING-1180-sc
+/// Q-SC-5 and Q-SC-6 at the class's granularity). The stages run in sequence
+/// and each one estimates on the frame the ones before it left, so a target
+/// that ONE class explains reaches the joint solve as a start every earlier
+/// stage has already spent on — the white balance the fit itself had
+/// rendered entered at 17 controls, and the solve kept the wheels and band
+/// dials that rationalised them and dropped the temperature (gates/j126; the
+/// cast curve, the grade wheel and the band toys read the same, gates/j125).
+/// The law (Q-SC-5): a control is judged against its absence with the stages
+/// after it re-fitted. Read from the other side it is cheap: each class is
+/// proposed ALONE from the base and repaired into G; a start that already
+/// reads a lower F, or a lower J*, than the whole solve finished on is a
+/// basin the sequence never visited, and the solve is run again from the
+/// best such start — every coordinate free, as in the first — and the lower
+/// F ships. No start beats the finished solve on a pair the sequence served
+/// (the starts cost their estimates and one repair each); class granularity,
+/// not control granularity, is what this reads.
+fn alone_check(ctx: &SolveCtx<'_>, mut main: SolveState) -> SolveState {
+    let (j_main, f_main) = {
+        let done = main.finished.as_ref().expect("run_from runs the joint stage");
+        (done.err_after, done.f)
+    };
+    let trace = crate::config::live_env_os("AUTOSHADE_G_TRACE").is_some();
+    let mut renders = 0u32;
+    let mut triggered: Option<(f32, &'static str, SolveState)> = None;
+    for (name, stages) in ALONE_STARTS {
+        let mut state = SolveState::at(ctx.base);
+        for stage in stages {
+            stage.run(ctx, &mut state);
+        }
+        if joint::dof_of(&state.recipe, ctx.base, ctx.law) == 0 {
+            continue;
+        }
+        let sub = joint::Joint::new(ctx);
+        let mut point = joint::Point::new(state.recipe.clone());
+        let e = sub.repair(&mut point);
+        renders += sub.renders.get();
+        if trace {
+            eprintln!(
+                "alone {name}: repaired J* {:.5} price {:.3} F {:.5} (the solve: J* {j_main:.5} F {f_main:.5})",
+                e.j,
+                e.price,
+                e.f()
+            );
+        }
+        if (e.f() < f_main || e.j < j_main) && triggered.as_ref().is_none_or(|(f, _, _)| e.f() < *f) {
+            triggered = Some((e.f(), name, state));
+        }
+    }
+    let read = |state: &mut SolveState, tail: String| {
+        if let Some(done) = state.finished.as_mut() {
+            done.spent = format!("{}; alone check {renders} renders{tail}", done.spent);
         }
     };
-    let knot_support: [f32; 8] =
-        std::array::from_fn(|i| if luma_supported(render::TONE_KNOTS_X[i]) { 1.0 } else { 0.0 });
-    let estimated_tone_map = |x: f32| {
+    let Some((_, name, mut alt)) = triggered else {
+        read(&mut main, String::new());
+        return main;
+    };
+    stage_joint(ctx, &mut alt);
+    let (f_alt, spent_alt) = {
+        let done = alt.finished.as_ref().expect("stage_joint finishes");
+        (done.f, done.spent.clone())
+    };
+    if trace {
+        eprintln!("alone {name}: solved F {f_alt:.5} against the sequence's {f_main:.5}");
+    }
+    if f_alt < f_main {
+        read(&mut alt, format!(", solved again from the {name} alone and shipped (the sequence: F {f_main:.5})"));
+        alt
+    } else {
+        read(&mut main, format!(", solved again from the {name} alone: F {f_alt:.5}, {spent_alt}"));
+        main
+    }
+}
+
+/// Run the solve from `from` on `state`: that stage and every one after it,
+/// in order. From [`Stage::Tone`] on [`SolveState::at`] the base, this is
+/// the whole global solve.
+fn run_from(ctx: &SolveCtx<'_>, from: Stage, mut state: SolveState) -> SolveState {
+    for stage in Stage::ALL.into_iter().filter(|s| *s >= from) {
+        stage.run(ctx, &mut state);
+    }
+    state
+}
+
+/// What the stages carry from one to the next: the recipe as they leave it
+/// and the facts each one wrote for the report.
+#[derive(Clone, Default)]
+struct SolveState {
+    /// The recipe through the stages run so far.
+    recipe: EditRecipe,
+    wb_facts: super::atmosphere::WbFacts,
+    sat_pegged: bool,
+    grade_held: Option<(f32, f32)>,
+    detail: (f32, f32),
+    detail_supported: bool,
+    hsl_facts: HslStageFacts,
+    /// The joint stage's result.
+    finished: Option<Finished>,
+}
+
+impl SolveState {
+    /// The state no stage has touched: the base recipe, no facts.
+    fn at(base: &EditRecipe) -> Self {
+        SolveState { recipe: base.clone(), ..SolveState::default() }
+    }
+}
+
+
+/// `base` with `recipe`'s exposure, five tone sliders and master curve: the
+/// frame the white-balance stage reads its demand on, and the tone's own
+/// work for G's reading of the tone class (`joint::class_frames`).
+pub(super) fn tone_part(base: &EditRecipe, recipe: &EditRecipe) -> EditRecipe {
+    let mut toned = base.clone();
+    toned.exposure_ev = recipe.exposure_ev;
+    toned.contrast = recipe.contrast;
+    toned.highlights = recipe.highlights;
+    toned.shadows = recipe.shadows;
+    toned.whites = recipe.whites;
+    toned.blacks = recipe.blacks;
+    toned.tone_curve = recipe.tone_curve.clone();
+    toned
+}
+
+/// `recipe` with the tone's SHAPE at the base's — the contrast, the four
+/// range sliders and the master curve — and its exposure kept: the frame
+/// the tone's contrast reading starts from (`validity::Cells::stretched`).
+/// What an exposure does to a range's display contrast is the level move's
+/// own consequence and sits in both of that reading's frames.
+pub(super) fn without_tone_shape(base: &EditRecipe, recipe: &EditRecipe) -> EditRecipe {
+    let mut exposed = recipe.clone();
+    exposed.contrast = base.contrast;
+    exposed.highlights = base.highlights;
+    exposed.shadows = base.shadows;
+    exposed.whites = base.whites;
+    exposed.blacks = base.blacks;
+    exposed.tone_curve = base.tone_curve.clone();
+    exposed
+}
+
+/// The solve's read-only context: the pair, its evidence and cells, the
+/// budget, and every value the stages derive from the pair alone, computed
+/// once at the base.
+pub(super) struct SolveCtx<'a> {
+    pub(super) s_img: &'a DynamicImage,
+    pub(super) sp: &'a [[f32; 3]],
+    pub(super) tp: &'a [[f32; 3]],
+    pub(super) evidence: &'a EvidenceModel,
+    pub(super) cells: &'a Option<crate::fit_cells::PairedCells>,
+    pub(super) base: &'a EditRecipe,
+    strength: crate::recipe::GradeStrength,
+    pub(super) budget: FitBudget,
+    pub(super) full_sat_limit: f32,
+    /// The exposure's bound in the descent: the recipe's own reach in Full
+    /// mode, the strength budget's EV axis in Atmosphere mode — the budget
+    /// is a constraint of G like the white-balance gains, not only the
+    /// seed's clamp (2026-11-07: p41 at 0.85 shipped +2.65 EV past the
+    /// budget's 1.86 because only the stage's seed was clamped).
+    pub(super) ev_limit: f32,
+    /// The cells of the control-validity law G reads every candidate on
+    /// (`Joint::refusal`, 2026-11-07), built once off the pair.
+    pub(super) validity: super::validity::Cells,
+    full_slope: (f32, f32),
+    s_cdf: Vec<f32>,
+    t_cdf: Vec<f32>,
+    robust_tone: Option<PairedRobustTone>,
+    correspondence: Vec<(f32, f32)>,
+    paired: bool,
+    robust_facts: Option<(f32, String)>,
+    rw_source: Vec<f32>,
+    rw_target: Vec<f32>,
+    point_span: Option<(f32, f32)>,
+    n_pixels: f32,
+    tone_deliverable: bool,
+    pub(super) law: render::WbLaw,
+    pub(super) wb_weights: Vec<f32>,
+    t_chroma: f32,
+    /// The share of the frame each priced control reaches, read once on the
+    /// base render ([`joint::Reach`]).
+    pub(super) reach: joint::Reach,
+}
+
+impl<'a> SolveCtx<'a> {
+    #[allow(clippy::too_many_arguments)]
+    fn new(
+        s_img: &'a DynamicImage,
+        sp: &'a [[f32; 3]],
+        tp: &'a [[f32; 3]],
+        evidence: &'a EvidenceModel,
+        cells: &'a Option<crate::fit_cells::PairedCells>,
+        base: &'a EditRecipe,
+        options: &'a FitOptions<'a>,
+        pairing: PairingScale,
+    ) -> Self {
+        let budget = FitBudget::for_strength(options.strength);
+        // Full mode historically allowed +/-60 saturation. Scale that existing
+        // Full budget by the shared Atmosphere saturation axis so the shipped
+        // default remains unchanged while Strength 0 tightens and Strength 1
+        // permits the full freedom axis.
+        let full_sat_limit = 60.0 * budget.sat / ATMOSPHERE_SAT_LIMIT;
+        // Full residual curves historically projected to [0, 2]. Scale only the
+        // existing upper slope bound from the shared budget; at the shipped
+        // default this evaluates exactly to the pre-F1 cap.
+        let full_slope = (0.0, RESIDUAL_SLOPE_CAP * budget.slope.1 / ATMOSPHERE_CURVE_SLOPE_MAX);
+        // The MARGINAL arm's evidence comes from NEAR-NEUTRAL pixels: saturated
+        // pixels clip channels at the gamut ceiling under chroma scaling, so
+        // their luma lands short of the tone map and would bias a quantile map
+        // (measured: one polluted knot skews contrast by tens of points) — and
+        // `tone_cdf_pair_weighted` drops that gate itself where the two sides'
+        // neutral classes are not one population. The PAIRED arm below reads
+        // EVERY paired pixel (2026-10-21): it has each pixel's own counterpart
+        // and a robust fit to reject the inconsistent ones, so the gate was not
+        // identifying anything there — it was choosing a population. On the
+        // seaside street the near-neutral eighth of the frame is its shadow
+        // walls, which the target crushes (0.06–0.28 → 0.024), while the
+        // chromatic seven eighths at the same brightness go 0.06 → 0.058 and
+        // 0.25 → 0.156; the gated map solved contrast 100 and the lower-left
+        // shadows went black. The frame's map is the frame's.
+        let (s_cdf, t_cdf) = tone_cdf_pair_weighted(sp, tp, evidence);
+        let robust_tone = paired_robust_tone(
+            sp,
+            tp,
+            &|i: usize| {
+                evidence
+                    .source_weights
+                    .get(i)
+                    .copied()
+                    .unwrap_or(0.0)
+                    .min(evidence.target_weights.get(i).copied().unwrap_or(0.0))
+            },
+            false,
+        );
+        // The paired path is gated by the ROBUST FIT'S OWN diagnostics: enough
+        // populated bins to shape a map, and a majority-consistent pairing. The
+        // old hue-credibility veto guarded the pre-robust median pairing from
+        // re-hued populations; on a same-frame pair a systematic hue difference
+        // (another converter's colour science, a WB drift) is an EDIT for the
+        // colour stages to recover, not evidence the pairing is invalid — and
+        // vetoing the paired path for it sent the p36 calibration pair into the
+        // marginal arm, whose neutral-class asymmetry then pegged the solve. A
+        // locally re-hued sub-population is handled where it belongs: its RGB
+        // transport residual rejects it pixel-by-pixel, and a majority takeover
+        // fails the rejected-share gate here.
+        let correspondence = paired_correspondence(robust_tone.as_ref(), pairing);
+        let paired = correspondence.len() >= 6;
+        let robust_facts = paired
+            .then_some(robust_tone.as_ref())
+            .flatten()
+            .map(|r| (r.rejected_share, r.rejected_ranges.clone()));
+        // Composed weights for the COLOUR statistics: evidence ("measurable at
+        // all") × robust ("consistent with one global develop"), in that order —
+        // the evidence weight is a prior independent of the model being fitted,
+        // so composing it first cannot launder a divergent pixel back in. Only
+        // composed when the paired path actually engaged: on a marginal-path pair
+        // the index pairing is unvalidated and its verdicts would be noise.
+        let (rw_source, rw_target): (Vec<f32>, Vec<f32>) = match robust_tone.as_ref() {
+            Some(r) if paired => (
+                evidence.source_weights.iter().zip(&r.weights).map(|(a, b)| a * b).collect(),
+                evidence.target_weights.iter().zip(&r.weights).map(|(a, b)| a * b).collect(),
+            ),
+            _ => (evidence.source_weights.clone(), evidence.target_weights.clone()),
+        };
+        // Per-knot DATA support: a knot in a luma region with no measured
+        // testimony must not pull the spline — an unsupported knot chasing the
+        // map's extrapolation is exactly how the p36 pair pegged
+        // contrast/shadows/whites (the spline bends over the evidenced region on
+        // the way to the phantom knot). Support is a TESTIMONY-COUNT question,
+        // never a frame-share one: 1.4% of a frame is still hundreds of
+        // measured pixels (the share form of this gate silenced the roundtrip
+        // fixture's whole highlight region). Paired path: inside the span the
+        // robust map points actually cover; marginal path: at least
+        // [`SUPPORT_MIN_PIXELS`] source pixels in the knot's range. A
+        // populated-but-withheld range keeps its knot: its tone_map is pinned to
+        // identity and fitting that identity IS the refusal semantics.
+        let point_span = (correspondence.first().zip(correspondence.last()))
+            .map(|(first, last)| (first.0 - 1.0 / 32.0, last.0 + 1.0 / 32.0));
+        let n_pixels = sp.len().min(tp.len()) as f32;
+        let law = render::WbLaw::of(base);
+        let wb_weights: Vec<f32> = {
+            let n = sp.len().min(tp.len());
+            // At PIXEL scale a pixel's robust tone weight is a statement about its
+            // own pairing; at CELL scale it is not, and the cell's structural
+            // trust takes its place.
+            let robust = robust_tone
+                .as_ref()
+                .filter(|_| paired && pairing == PairingScale::Pixel);
+            (0..n)
+                .map(|i| {
+                    let trust = match (&robust, &cells) {
+                        (Some(r), _) => r.weights.get(i).copied().unwrap_or(0.0),
+                        (None, Some(c)) => c.pixel_trust(i),
+                        (None, None) => 1.0,
+                    };
+                    evidence.source_weights[i].min(evidence.target_weights[i]).max(0.0) * trust
+                })
+                .collect()
+        };
+        let t_chroma = weighted_mean_chroma(tp, &rw_target).unwrap_or_else(|| mean_chroma(tp));
+        let mut ctx = SolveCtx {
+            s_img,
+            sp,
+            tp,
+            evidence,
+            cells,
+            base,
+            strength: options.strength,
+            budget,
+            full_sat_limit,
+            ev_limit: 5.0,
+            validity: super::validity::Cells::new(sp, tp, evidence),
+            full_slope,
+            s_cdf,
+            t_cdf,
+            robust_tone,
+            correspondence,
+            paired,
+            robust_facts,
+            rw_source,
+            rw_target,
+            point_span,
+            n_pixels,
+            tone_deliverable: false,
+            law,
+            wb_weights,
+            t_chroma,
+            reach: joint::Reach::of(sp, &base.color_grade),
+        };
+        ctx.tone_deliverable = {
+            let tone_map = |x: f32| ctx.tone_map(x);
+            let mut previous = tone_map(0.0);
+            (1..=256).all(|step| {
+                let current = tone_map(step as f32 / 256.0);
+                let monotone = current + 1e-4 >= previous;
+                previous = current;
+                monotone
+            })
+        };
+        ctx
+    }
+
+    /// The context of the Atmosphere solve's joint objective: this mode's
+    /// ruler (the structure-blind population model) on the frame, no cells,
+    /// no pairing, the strength budget's own saturation axis as the bound.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn atmosphere(
+        s_img: &'a DynamicImage,
+        sp: &'a [[f32; 3]],
+        tp: &'a [[f32; 3]],
+        evidence: &'a EvidenceModel,
+        base: &'a EditRecipe,
+        strength: crate::recipe::GradeStrength,
+        budget: FitBudget,
+        law: render::WbLaw,
+        wb_weights: Vec<f32>,
+    ) -> Self {
+        static NO_CELLS: Option<crate::fit_cells::PairedCells> = None;
+        let (s_cdf, t_cdf) = tone_cdf_pair_weighted(sp, tp, evidence);
+        let n = sp.len().min(tp.len());
+        SolveCtx {
+            s_img,
+            sp,
+            tp,
+            evidence,
+            cells: &NO_CELLS,
+            base,
+            strength,
+            budget,
+            full_sat_limit: budget.sat,
+            ev_limit: budget.ev,
+            validity: super::validity::Cells::new(sp, tp, evidence),
+            full_slope: budget.slope,
+            s_cdf,
+            t_cdf,
+            robust_tone: None,
+            correspondence: Vec::new(),
+            paired: false,
+            robust_facts: None,
+            rw_source: evidence.source_weights.clone(),
+            rw_target: evidence.target_weights.clone(),
+            point_span: None,
+            n_pixels: n as f32,
+            tone_deliverable: false,
+            law,
+            wb_weights,
+            t_chroma: weighted_mean_chroma(tp, &evidence.target_weights).unwrap_or_else(|| mean_chroma(tp)),
+            reach: joint::Reach::of(sp, &base.color_grade),
+        }
+    }
+
+    fn luma_supported(&self, user: f32) -> bool {
+        let (point_span, paired, evidence, n_pixels) = (self.point_span, self.paired, self.evidence, self.n_pixels);
+        match point_span {
+            Some((lo, hi)) if paired => user >= lo && user <= hi,
+            _ => {
+                evidence.luma[evidence_luma_bin(user)].source_share * n_pixels
+                    >= SUPPORT_MIN_PIXELS
+            }
+        }
+    }
+
+    fn estimated_tone_map(&self, x: f32) -> f32 {
+        let (correspondence, s_cdf, t_cdf) = (&self.correspondence, &self.s_cdf, &self.t_cdf);
         if correspondence.len() >= 6 {
-            sample_tone_points(&correspondence, x)
+            sample_tone_points(correspondence, x)
         } else {
-            quantile(&t_cdf, cdf_at(&s_cdf, x).clamp(P_CLIP, 1.0 - P_CLIP))
+            quantile(t_cdf, cdf_at(s_cdf, x).clamp(P_CLIP, 1.0 - P_CLIP))
         }
-    };
-    let tone_range_withheld = |x: f32| {
+    }
+
+    fn tone_range_withheld(&self, x: f32) -> bool {
+        let evidence = self.evidence;
         let range = &evidence.luma[evidence_luma_bin(x)];
         range.weight <= 0.0 && range.source_share >= EVIDENCE_MIN_SHARE
-    };
-    let tone_map = |x: f32| {
+    }
+
+    fn tone_map(&self, x: f32) -> f32 {
+        let tone_range_withheld = |x: f32| self.tone_range_withheld(x);
+        let estimated_tone_map = |x: f32| self.estimated_tone_map(x);
         if tone_range_withheld(x) {
             x
         } else {
             estimated_tone_map(x)
         }
-    };
-    let mut previous = tone_map(0.0);
-    let tone_deliverable = (1..=256).all(|step| {
-        let current = tone_map(step as f32 / 256.0);
-        let monotone = current + 1e-4 >= previous;
-        previous = current;
-        monotone
-    });
+    }
+
+    /// The saturation chase: the mean-chroma ratio, secant-refined through
+    /// the engine. Returns whether the chase hit the model cap.
+    fn chase_saturation(&self, recipe: &mut EditRecipe) -> bool {
+        let (s_img, rw_source, t_chroma, full_sat_limit) = (self.s_img, &self.rw_source, self.t_chroma, self.full_sat_limit);
+        let mut pegged = false;
+        for _ in 0..2 {
+            let cur = pixels_of(&render::develop_preview(s_img, recipe));
+            let c_chroma =
+                weighted_mean_chroma(&cur, rw_source).unwrap_or_else(|| mean_chroma(&cur));
+            if c_chroma < 1e-4 {
+                break;
+            }
+            let step = ((t_chroma / c_chroma - 1.0) * 100.0).clamp(-40.0, 40.0);
+            if step.abs() < 1.0 {
+                break;
+            }
+            let want = recipe.saturation + step;
+            let clamped = want.clamp(-full_sat_limit, full_sat_limit);
+            // Hitting the model cap with demand to spare = the target's chroma
+            // is out of the global model's reach — flagged into the rationale
+            // so the user learns WHY the fit stays approximate.
+            if (want - clamped).abs() > 0.5 {
+                pegged = true;
+            }
+            recipe.saturation = round1(clamped);
+        }
+        pegged
+    }
+
+    // The paired voucher every hue-damage guard consults (see
+    // converges_toward): robust per-pixel weights plus each pixel's own
+    // paired target, judged on the full display pixel because the mixer and
+    // the cast curves move brightness and colour together. None on
+    // marginal-path runs — strict doctrine.
+    pub(super) fn hue_vouch(&self) -> Option<PixelVouch<'_>> {
+        let (robust_tone, paired, tp) = (&self.robust_tone, self.paired, self.tp);
+        robust_tone
+            .as_ref()
+            .filter(|_| paired)
+            .map(|r| (r.weights.as_slice(), tp, crate::fit_cells::MoveAxis::Full))
+    }
+
+    /// The recipe as the tone stages leave it: `recipe`'s exposure, five tone
+    /// sliders and master curve on the base. The white-balance stage reads its
+    /// demand and its cells' verdict from this frame, and the cast hand-off
+    /// reads the same verdict from it, so it is derived from the state the
+    /// caller holds, never carried (rel1180 RULING-1180-sc-r7: a carried
+    /// render would read a state that no longer exists).
+    fn through_tone(&self, recipe: &EditRecipe) -> EditRecipe {
+        tone_part(self.base, recipe)
+    }
+
+    /// [`Self::through_tone`]'s render.
+    fn render_through_tone(&self, recipe: &EditRecipe) -> Vec<[f32; 3]> {
+        pixels_of(&render::develop_preview(self.s_img, &self.through_tone(recipe)))
+    }
+
+}
+
+/// Stage 1: the tone sliders — the estimate (RULING-1180-joint-r1: no
+/// per-stage judgement; the joint objective decides what ships).
+fn stage_tone(ctx: &SolveCtx<'_>, st: &mut SolveState) {
+    let evidence = ctx.evidence;
+    let (robust_tone, paired, tone_deliverable) = (&ctx.robust_tone, ctx.paired, ctx.tone_deliverable);
+    let luma_supported = |user: f32| ctx.luma_supported(user);
+    let tone_map = |x: f32| ctx.tone_map(x);
+    let mut recipe = std::mem::take(&mut st.recipe);
+    // --- 1) tone: exposure scan × linear solve on the engine's knot basis ----
+    let knot_support: [f32; 8] =
+        std::array::from_fn(|i| if luma_supported(render::TONE_KNOTS_X[i]) { 1.0 } else { 0.0 });
     let score_set: Vec<(f32, f32, f32)> = match robust_tone.as_ref() {
         Some(r) if paired => r
             .points
@@ -506,14 +1093,14 @@ pub(crate) fn fit_recipe_from_promoted_with_disclosure_opts(
     };
     recipe.exposure_ev = round2(ev);
     recipe.contrast = round1(sliders[0] * 100.0);
-    if err_before > 0.005 && recipe.contrast.abs() < 3.0 {
-        recipe.contrast = 3.1;
-    }
     recipe.highlights = round1(sliders[1] * 100.0);
     recipe.shadows = round1(sliders[2] * 100.0);
     recipe.whites = round1(sliders[3] * 100.0);
     recipe.blacks = round1(sliders[4] * 100.0);
 
+    // A slider whose own range the evidence does not cover starts at zero:
+    // the knot support decides what the solve may bend, this decides what
+    // the start may claim (the descent can still move it).
     let low_evidence = evidence.luma.iter().take(6).map(|r| r.weight).sum::<f32>();
     let high_evidence = evidence.luma.iter().rev().take(6).map(|r| r.weight).sum::<f32>();
     if low_evidence < EVIDENCE_MIN_SHARE {
@@ -528,43 +1115,16 @@ pub(crate) fn fit_recipe_from_promoted_with_disclosure_opts(
         recipe.whites = 0.0;
         recipe.blacks = 0.0;
     }
-    // Do-no-harm, PER STAGE (2026-10-21). The terminal check below resets
-    // the WHOLE recipe to the base when the finished render lands farther
-    // from the target than the untouched source — and on the lantern street
-    // it was the tone stage alone that had put it there: the paired robust
-    // regression asked for +1.65 EV and contrast 7.5 against a target that
-    // is darker and warmer (a sixth of the pairs are content the two frames
-    // do not share, and the survivors still disagree with the population),
-    // the look error went 0.0595 → 0.0815 on the sliders alone, every later
-    // stage inherited the deficit, and the terminal threw away a white
-    // balance the cells had vouched along with the sliders that caused the
-    // harm. A stage that renders the frame farther from the target than it
-    // found it ships nothing; the stages after it solve from the frame as
-    // it was. The ruler is the TONAL term of the terminal's objective — the
-    // term the sliders control (`look::tonal_err_with_evidence`). Held to
-    // the whole objective, a correct luma move was charged for the
-    // colour-mean drift it brings to a muted frame whose target is vivid
-    // (the land-and-sky toy: whole objective 0.1233 → 0.1240 on the sliders
-    // alone, and the zones downstream lost the global move they were solved
-    // beside), drift the saturation, white-balance and cast stages exist to
-    // correct; the lantern street's sliders raised the tonal term itself,
-    // 0.0468 → 0.0748, and are refused on it alone.
-    let tonal_before = look::tonal_err_with_evidence(&sp, &tp, &evidence);
-    let mut tone_harm = None;
-    {
-        let toned = pixels_of(&render::develop_preview(&s_img, &recipe));
-        let err_toned = look::tonal_err_with_evidence(&toned, &tp, &evidence);
-        if err_toned > tonal_before + 1e-4 {
-            recipe.exposure_ev = base.exposure_ev;
-            recipe.contrast = base.contrast;
-            recipe.highlights = base.highlights;
-            recipe.shadows = base.shadows;
-            recipe.whites = base.whites;
-            recipe.blacks = base.blacks;
-            tone_harm = Some((tonal_before, err_toned));
-        }
-    }
+    st.recipe = recipe;
+}
 
+/// Stage 2: the residual master curve — the estimate.
+fn stage_master_curve(ctx: &SolveCtx<'_>, st: &mut SolveState) {
+    let (evidence, base) = (ctx.evidence, ctx.base);
+    let (full_slope, tone_deliverable) = (ctx.full_slope, ctx.tone_deliverable);
+    let luma_supported = |user: f32| ctx.luma_supported(user);
+    let tone_map = |x: f32| ctx.tone_map(x);
+    let mut recipe = std::mem::take(&mut st.recipe);
     // --- 2) residual master curve (composed on top of the sliders) -----------
     // Domain care (R16): the sliders solved in the USER domain (their input
     // is the base curve's output — `tone_map` above maps base-render luma to
@@ -574,8 +1134,6 @@ pub(crate) fn fit_recipe_from_promoted_with_disclosure_opts(
     // outright — build_tone_lut's sRGB↔linear round trip is only ~1e-7 from
     // identity, but skipping keeps the default-base wrapper literally
     // bit-for-bit the old fit (review R16 #3).
-    // The base's starting tone is the camera curve: a base rendition the
-    // sliders sit on, so it is rebased through.
     let base_toned = !base.base_curve.is_empty();
     let base_lut = render::build_tone_lut(base);
     let full_map = |x: f32| {
@@ -620,201 +1178,54 @@ pub(crate) fn fit_recipe_from_promoted_with_disclosure_opts(
     } else {
         Vec::new()
     };
-    let tone_after_px = pixels_of(&render::develop_preview(&s_img, &recipe));
-    let tone_veto_luma = moved_unsupported_luma_range_names(&sp, &tone_after_px, &evidence);
-    let tone_moves_unsupported = tone_veto_luma.is_some();
-    if tone_moves_unsupported
-        && budget.vetoes == VetoPolicy::Withhold
-    {
-        recipe.exposure_ev = base.exposure_ev;
-        recipe.contrast = base.contrast;
-        recipe.highlights = base.highlights;
-        recipe.shadows = base.shadows;
-        recipe.whites = base.whites;
-        recipe.blacks = base.blacks;
-        recipe.tone_curve = base.tone_curve.clone();
-    }
-    // The residual curve's own do-no-harm (2026-10-21), the same rule as the
-    // sliders': it fits the paired map more exactly than five sliders can,
-    // and where that map disagrees with the population the exactness is the
-    // harm — the seaside street's sliders took the frame 0.0746 → 0.0538 and
-    // the curve on top of them took it back to 0.0649 (its tonal term
-    // 0.0555 → 0.0745). Judged against the render WITHOUT it, so a curve on
-    // withheld sliders is judged against the base and not against a harm
-    // the sliders already undid; and on the tonal term, as the sliders are,
-    // for the same reason. Measured 2026-10-21 on four real pairs, the
-    // tonal term, the whole objective and the cells' vouch along luminance
-    // agreed on every curve they refused (the seaside street's cells read
-    // 0.174 converged / 0.509 diverged under its curve).
-    let mut curve_harm = None;
-    if recipe.tone_curve != base.tone_curve {
-        let with_curve = pixels_of(&render::develop_preview(&s_img, &recipe));
-        let err_with = look::tonal_err_with_evidence(&with_curve, &tp, &evidence);
-        let mut without = recipe.clone();
-        without.tone_curve = base.tone_curve.clone();
-        let err_without = look::tonal_err_with_evidence(
-            &pixels_of(&render::develop_preview(&s_img, &without)),
-            &tp,
-            &evidence,
-        );
-        if err_with > err_without + 1e-4 {
-            recipe.tone_curve = base.tone_curve.clone();
-            curve_harm = Some((err_without, err_with));
-        }
-    }
+    st.recipe = recipe;
+}
 
-    // --- 2b) white balance ---------------------------------------------------
-    // Full mode had no white-balance stage AT ALL until R33 — not a gate that
-    // could open, an absent stage — so the one control that says "the light
-    // was a different colour" existed only on the branch taken when the
-    // structure was judged unrecoverable. A same-frame regrade that turned a
-    // grey sky orange therefore had to express the whole cast through
-    // saturation, the per-band mixer and three channel curves, and the hue
-    // gates (correctly) refused most of it.
-    //
-    // It sits AFTER tone and BEFORE saturation for the reason stage 3 already
-    // gives about the cast curves: the chroma chase reads mean chroma, and
-    // reading it on a frame whose illuminant is still wrong asks saturation to
-    // pay for a white-balance error.
-    //
-    // ADMISSION, not estimation. The demand is solved from the population
-    // exactly as Atmosphere solves it; what decides whether it SHIPS is the
-    // target's own verdict on the render it produces — the paired cells over
-    // the whole frame. A cast the cells say took the frame AWAY from its
-    // target is returned to as-shot and named, because an edit may not create
-    // its own evidence.
-    let law = render::WbLaw::of(base);
-    let wb_weights: Vec<f32> = {
-        let n = sp.len().min(tp.len());
-        // At PIXEL scale a pixel's robust tone weight is a statement about its
-        // own pairing; at CELL scale it is not, and the cell's structural
-        // trust takes its place.
-        let robust = robust_tone
-            .as_ref()
-            .filter(|_| paired && pairing == PairingScale::Pixel);
-        (0..n)
-            .map(|i| {
-                let trust = match (&robust, &cells) {
-                    (Some(r), _) => r.weights.get(i).copied().unwrap_or(0.0),
-                    (None, Some(c)) => c.pixel_trust(i),
-                    (None, None) => 1.0,
-                };
-                evidence.source_weights[i].min(evidence.target_weights[i]).max(0.0) * trust
-            })
-            .collect()
-    };
-    // The demand is read from the frame AS THE STAGE FINDS IT (2026-10-21):
-    // the render after the tone stage, not the base. The tone sliders act on
-    // every channel, so a strong contrast move changes the three channel
-    // ratios between the base and the target on its own, and a demand read
-    // from the base charges that change to the light: the seaside street
-    // (contrast 100) read 40000 K / tint −24.2 from the base and 17400 K /
-    // +4.8 from the toned render against the same target. The chroma chase
-    // below has always read the current render for the same reason.
-    let before_wb = pixels_of(&render::develop_preview(&s_img, &recipe));
+/// Stage 2b: the white balance — the demand, closed-loop through the
+/// engine, inside the strength budget. Whether it ships is the joint
+/// objective's question, asked on the target's own paired pixels.
+fn stage_white_balance(ctx: &SolveCtx<'_>, st: &mut SolveState) {
+    let (s_img, tp, evidence, budget, strength) = (ctx.s_img, ctx.tp, ctx.evidence, ctx.budget, ctx.strength);
+    let (law, wb_weights) = (ctx.law, &ctx.wb_weights);
+    let mut recipe = std::mem::take(&mut st.recipe);
+    // It sits AFTER tone and BEFORE saturation for the reason stage 3 gives
+    // about the cast curves: the chroma chase reads mean chroma, and reading
+    // it on a frame whose illuminant is still wrong asks saturation to pay
+    // for a white-balance error. The demand is read from the frame AS THE
+    // STAGE FINDS IT (2026-10-21): the render after the tone stage, not the
+    // base — a strong contrast move changes the three channel ratios on its
+    // own, and a demand read from the base charges that change to the light.
+    let before_wb = ctx.render_through_tone(&recipe);
     let (free_k, free_tint, _wanted) =
-        paired_wb_from_populations(&before_wb, &tp, &wb_weights, law);
-    let wb_restore = (recipe.temperature_k, recipe.tint);
-    let wb_facts = solve_white_balance(
-        &s_img,
-        &tp,
-        &mut recipe,
-        base,
-        &evidence,
-        (free_k, free_tint),
-        law,
-        budget,
-        options.strength,
-    );
-    // The verdict is on what the stage DID, not on what it wanted — and it
-    // is asked along the axis the stage can move. A white balance moves
-    // chromaticity only, so its direction test reads chromaticity
-    // (`MoveAxis::Colour`), as a zone's colour probe has since 2026-10-19;
-    // put to the FULL direction it was refused wherever the target was also
-    // darker or brighter than the tone stage left the cell, because that
-    // direction is mostly luminance and no white balance can point along
-    // it. Measured 2026-10-21: the lantern street's warm target read 0.866
-    // converged / 0.065 diverged and still 0.502 aligned, the seaside
-    // street 0.847 / 0.117 / 0.546; both casts went back to as-shot.
-    let wb_moved = (recipe.temperature_k, recipe.tint) != wb_restore;
-    let vouch_wb = |recipe: &EditRecipe| {
-        cells.as_ref().map(|c| {
-            c.vouch_along(
-                crate::fit_cells::MoveAxis::Colour,
-                &before_wb,
-                &pixels_of(&render::develop_preview(&s_img, recipe)),
-                None,
-            )
-        })
+        paired_wb_from_populations(&before_wb, tp, wb_weights, law);
+    // The demand closed-loop through the engine (`paired_wb_closed_loop`):
+    // the open-loop reading under-asks. No demand stays no demand.
+    let (free_k, free_tint) = if (free_k, free_tint) == ((law.as_shot().0 / 50.0).round() * 50.0, round1(law.as_shot().1)) {
+        (free_k, free_tint)
+    } else {
+        paired_wb_closed_loop(
+            (free_k, free_tint),
+            tp,
+            wb_weights,
+            law,
+            |wb| {
+                let mut probe = recipe.clone();
+                (probe.temperature_k, probe.tint) = (Some(wb.0), wb.1);
+                pixels_of(&render::develop_preview(s_img, &probe))
+            },
+            |px| look_err_with_evidence(px, tp, evidence),
+        )
     };
-    let wb_cells = wb_moved.then(|| vouch_wb(&recipe)).flatten();
-    // R36 for the white balance (2026-10-21). A refusal on SIZE is not a
-    // refusal on DIRECTION: the seaside street's cast read 0.847 converged /
-    // 0.117 diverged / 0.954 aligned along chromaticity — nineteen cells in
-    // twenty asked for the move and a ninth of the mass was pushed PAST its
-    // own target, because the one white balance the population solved was
-    // too large for those cells, not wrong for them — and the stage returned
-    // the whole cast to as-shot. As the zone probes do (`vouched_share`), the
-    // largest share of the solved move whose RENDER the same voucher admits
-    // is searched for instead, along the as-shot-to-solved path the budget
-    // itself walks (`wb_path_between`: the log-gain segment, each point
-    // inverted for its own Kelvin, quantised as the solve quantises).
-    // Admission stays evidence — the white balance that ships is
-    // one the cells vouched — and the search is a budget on size. It is asked
-    // only where the direction agrees: a frame whose cells want opposite
-    // moves is not asking for less of one move and stays refused. And a
-    // share is accepted only on SIZE evidence (`WB_SHARE_SIZE_EVIDENCE`):
-    // the cells that diverged at the full move must mostly stop diverging at
-    // the share, or they were not pushed past their targets but away from
-    // them — the seaside street's sky, a tenth of the frame under a cast the
-    // other nine tenths asked for, kept diverging at 0.969 of the move and
-    // the threshold alone would have shipped it.
-    let mut wb_shipped_at = None;
-    if let Some(full) = wb_cells
-        && !full.vouched()
-        && full.direction_agrees()
-    {
-        let solved = law.point_of(&recipe);
-        let from = law.point(wb_restore.0, wb_restore.1);
-        let at = |share: f32| -> (Option<f32>, f32) {
-            let (k, tint) = wb_path_between(law, from, solved, share);
-            (Some(k), tint)
-        };
-        let (mut lo, mut hi, mut best) = (0.0f32, 1.0f32, None);
-        for _ in 0..WB_VOUCH_SHRINK_STEPS {
-            let mid = 0.5 * (lo + hi);
-            (recipe.temperature_k, recipe.tint) = at(mid);
-            match vouch_wb(&recipe) {
-                Some(v) if v.vouched() && v.diverged <= full.diverged * WB_SHARE_SIZE_EVIDENCE => {
-                    best = Some((mid, v));
-                    lo = mid;
-                }
-                _ => hi = mid,
-            }
-        }
-        if let Some((share, _)) = best {
-            (recipe.temperature_k, recipe.tint) = at(share);
-        }
-        wb_shipped_at = best;
-    }
-    // An ABSTENTION cannot admit a control either: where no cell resolved
-    // there is no verdict, and a stage that did not exist before does not get
-    // to ship on silence.
-    if wb_moved && !wb_cells.is_some_and(|v| v.vouched()) && wb_shipped_at.is_none() {
-        (recipe.temperature_k, recipe.tint) = wb_restore;
-    }
-    let wb_admitted = (recipe.temperature_k, recipe.tint) != wb_restore;
-    let wb_cells = wb_cells.map(|vouch| WbCellVerdict {
-        vouch,
-        admitted: wb_admitted,
-        shipped_at: wb_shipped_at.filter(|_| wb_admitted),
-    });
-    // The recipe as the white-balance stage left it, so the cast→WB hand-off
-    // (stage 4) can put a moved white balance to the SAME cell check this
-    // stage just ran — the same before, the same render of nothing but tone
-    // and white balance, the same colour axis — rather than to a second one.
-    let wb_stage = recipe.clone();
+    let wb_facts = solve_white_balance(&mut recipe, (free_k, free_tint), law, budget, strength);
+    st.recipe = recipe;
+    st.wb_facts = wb_facts;
+}
 
+
+/// Stage 3: global saturation, chased on the frame the stages before left.
+fn stage_saturation(ctx: &SolveCtx<'_>, st: &mut SolveState) {
+    let chase_saturation = |recipe: &mut EditRecipe| ctx.chase_saturation(recipe);
+    let mut recipe = std::mem::take(&mut st.recipe);
     // --- 3) global saturation, secant-refined through the real engine --------
     // Saturation stays BEFORE the cast curves: channel CDFs of a desaturated
     // render differ from the target's even with zero cast (each channel's
@@ -823,42 +1234,28 @@ pub(crate) fn fit_recipe_from_promoted_with_disclosure_opts(
     // per-channel curves rotate hue. Saturating first may amplify a latent
     // cast, but stage 5 fits the cast residual CLOSED-LOOP on the saturated
     // render, so it is measured and removed rather than compounded.
-    let t_chroma = weighted_mean_chroma(&tp, &rw_target).unwrap_or_else(|| mean_chroma(&tp));
-    // One closure, because the cast→WB hand-off (stage 4) moves the white
-    // balance this chase was read on and has to chase again on the frame it
-    // leaves — the ordering argument above, applied to the white balance it
-    // ships rather than to the one stage 2b shipped. Returns whether the
-    // chase hit the model cap.
-    let chase_saturation = |recipe: &mut EditRecipe| -> bool {
-        let mut pegged = false;
-        for _ in 0..2 {
-            let cur = pixels_of(&render::develop_preview(&s_img, recipe));
-            let c_chroma =
-                weighted_mean_chroma(&cur, &rw_source).unwrap_or_else(|| mean_chroma(&cur));
-            if c_chroma < 1e-4 {
-                break;
-            }
-            let step = ((t_chroma / c_chroma - 1.0) * 100.0).clamp(-40.0, 40.0);
-            if step.abs() < 1.0 {
-                break;
-            }
-            let want = recipe.saturation + step;
-            let clamped = want.clamp(-full_sat_limit, full_sat_limit);
-            // Hitting the model cap with demand to spare = the target's chroma
-            // is out of the global model's reach — flagged into the rationale
-            // so the user learns WHY the fit stays approximate.
-            if (want - clamped).abs() > 0.5 {
-                pegged = true;
-            }
-            recipe.saturation = round1(clamped);
-        }
-        pegged
-    };
     let sat_pegged = chase_saturation(&mut recipe);
+    st.recipe = recipe;
+    st.sat_pegged = sat_pegged;
+}
+
+/// Stage 3b: the colour-grade wheels — the estimate.
+fn stage_grade(ctx: &SolveCtx<'_>, st: &mut SolveState) {
+    let (s_img, tp, budget, wb_weights) = (ctx.s_img, ctx.tp, ctx.budget, &ctx.wb_weights);
+    let mut recipe = std::mem::take(&mut st.recipe);
     // --- 3b) colour grade: the white balance's brightness-dependent
     // remainder, on the shadow / midtone / highlight wheels (`grade`).
     let grade_held =
-        grade::fit_grade_stage(&s_img, &tp, &wb_weights, cells.as_ref(), budget.grade_wheel, &mut recipe);
+        grade::fit_grade_stage(s_img, tp, wb_weights, budget.grade_wheel, &mut recipe);
+    st.recipe = recipe;
+    st.grade_held = grade_held;
+}
+
+
+/// The detail controls.
+fn stage_detail(ctx: &SolveCtx<'_>, st: &mut SolveState) {
+    let (s_img, tp, evidence) = (ctx.s_img, ctx.tp, ctx.evidence);
+    let mut recipe = std::mem::take(&mut st.recipe);
     // NOTE deliberately NO mid-pipeline hue veto here EITHER (it was tried
     // in the evidence era and removed): the ordering comment above is the
     // contract — saturation legitimately amplifies a latent cast and the
@@ -866,16 +1263,16 @@ pub(crate) fn fit_recipe_from_promoted_with_disclosure_opts(
     // render against the hue evidence vetoes exactly the amplification the
     // next stage exists to fix (measured: the haze pair's +59 chase was
     // reset by the blue-cast bands the cast stage went on to empty). The
-    // zero-evidence-band guard now rides the pipeline-END loop below, where
-    // the composed result is the thing being judged.
+    // validity law is read on the composed result, as G of the joint
+    // objective (`Joint::admissible`).
     // NOTE deliberately NO validation here: a correct saturation legitimately
     // makes every colour metric worse at THIS point in the pipeline (it
     // amplifies a latent cast into the channel means and the hue bands; the
     // curve stage then measures and removes it — see the ordering comment
-    // above). The only fair evaluation point is the finished recipe: the
-    // do-no-harm check after stage 4 shrinks saturation if the END result
-    // regressed. (A stage-local gate was tried first and it zeroed the haze
-    // regression's saturation, degrading the whole fit.)
+    // above). The only fair evaluation point is the finished recipe, where
+    // the joint objective judges saturation with every other control. (A
+    // stage-local gate was tried first and it zeroed the haze regression's
+    // saturation, degrading the whole fit.)
 
     // --- 4) per-channel colour-cast curves — the catch-all, LAST so its
     // closed-loop residual sees every earlier stage's composed output
@@ -897,10 +1294,11 @@ pub(crate) fn fit_recipe_from_promoted_with_disclosure_opts(
     // hue damage the metric's hue term partially sees. Marginal gain does
     // not earn regional risk: keep the recipe clean instead.
     //
-    // Per-band HSL is fitted in stage 4a above: its SATURATION and LUMINANCE
-    // axes from each band's population, on bands the two-sided population
-    // gate can measure, and since 2026-11-02 its HUE axis from the paired
-    // pixels only (`fit_band_hues`). The 2026-07-07 failure this comment used
+    // Per-band HSL is fitted in stage 4a above, on bands the two-sided
+    // population gate can measure: where the pixels pair, all three axes
+    // from the paired pixels (`fit_band_amounts`, v1.18.0; `fit_band_hues`,
+    // 2026-11-02), and where they do not, SATURATION and LUMINANCE from each
+    // band's population and no hue. The 2026-07-07 failure this comment used
     // to record was the hue axis read from POPULATIONS: a band's centroid hue
     // delta conflates CONTENT difference with style, and an honest-looking
     // 13° in-gate delta applied as a whole-band rotation turns brown rock
@@ -908,909 +1306,122 @@ pub(crate) fn fit_recipe_from_promoted_with_disclosure_opts(
     // paired solve reads each pixel's own rotation, on pairs whose pixels are
     // each other's counterparts, and ships only what the target's cells
     // vouch.
-    let (detail, detail_supported) = fit_detail_stage(&s_img, &tp, &evidence, &mut recipe);
-    // The paired voucher every hue-damage guard consults (see
-    // converges_toward): robust per-pixel weights plus each pixel's own
-    // paired target, judged on the full display pixel because the mixer and
-    // the cast curves move brightness and colour together. None on
-    // marginal-path runs — strict doctrine.
-    let hue_vouch = robust_tone
-        .as_ref()
-        .filter(|_| paired)
-        .map(|r| (r.weights.as_slice(), tp.as_slice(), crate::fit_cells::MoveAxis::Full));
+    let (detail, detail_supported) = fit_detail_stage(s_img, tp, evidence, &mut recipe);
+    st.recipe = recipe;
+    st.detail = detail;
+    st.detail_supported = detail_supported;
+}
 
+/// Stage 4a: the per-band mixer, as fitted — the estimate. One mixer solve on
+/// the frame the stages before left.
+fn stage_mixer(ctx: &SolveCtx<'_>, st: &mut SolveState) {
+    let (s_img, sp, tp, evidence, cells, budget) = (ctx.s_img, ctx.sp, ctx.tp, ctx.evidence, ctx.cells, ctx.budget);
+    let hue_vouch = ctx.hue_vouch();
+    let mut recipe = std::mem::take(&mut st.recipe);
     // --- 4a) per-band colour mixer, BEFORE the cast curves ------------------
     // Ordering follows the stage-3 argument one level down: the mixer is the
     // SPECIFIC colour move (one band at a time, from that band's own
-    // population), the channel curves are the catch-all, and the catch-all
-    // must close its loop on everything the specific stages already did. The
-    // engine agrees — it runs the mixer before saturation and the RGB curves
-    // before the mixer — which is exactly why both colour stages measure
-    // their demand on a re-render rather than on an algebraic composition.
-    let hue_before_mixer = recipe.hsl.hue;
-    let mut hsl_facts =
-        fit_hsl_stage(&s_img, &sp, &tp, &evidence, hue_vouch, cells.as_ref(), budget, &mut recipe);
-    let hsl_fitted = recipe.hsl.clone();
-    let mut cast_admission: Option<(f32, f32)> = None;
-    // NOT cleared per call, unlike `cast_admission`: a hand-off moves the
-    // white balance, and every later call re-fits the curves ON that white
-    // balance, so the move it describes is still in the recipe after them.
-    let mut cast_handoff: Option<HandOffFacts> = None;
-    // `rescue` = may a fan-convicted cast be PROJECTED into something
-    // milder rather than thrown away (v1.2.3, `search_cast_projection`)?
-    // Only the call that produces the recipe the user gets says yes; see the
-    // ordering note at the 4a' loop below for why.
-    let mut fit_cast_stage = |recipe: &mut EditRecipe, rescue: CastRescue| -> CastOutcome {
-        // Cleared per call: the fact must describe the recipe this call
-        // produces, not a probe an earlier call admitted.
-        cast_admission = None;
-        let mut handed_now = false;
-        recipe.red_curve = Vec::new();
-        recipe.green_curve = Vec::new();
-        recipe.blue_curve = Vec::new();
-        let cur = pixels_of(&render::develop_preview(&s_img, recipe));
-        recipe.red_curve = residual_channel_curve_weighted(&cur, &tp, 0, &rw_source, &rw_target);
-        recipe.green_curve = residual_channel_curve_weighted(&cur, &tp, 1, &rw_source, &rw_target);
-        recipe.blue_curve = residual_channel_curve_weighted(&cur, &tp, 2, &rw_source, &rw_target);
-        let mut out = CastOutcome::default();
-        if !(recipe.red_curve.is_empty()
-            && recipe.green_curve.is_empty()
-            && recipe.blue_curve.is_empty())
-        {
-            let with_px = pixels_of(&render::develop_preview(&s_img, recipe));
-            // R34 §D3. The REGION arm of the hue-damage guard, recomputed for
-            // THIS candidate: a cell verdict is a statement about what an edit
-            // did, so it is as short-lived as the edit.
-            let with_cells = cells.as_ref().and_then(|c| c.region_arm(&cur, &with_px));
-            // FOUR gates, all must pass: the aggregate ratio (a marginal win
-            // does not earn regional risk), the foreign-hue veto (a large
-            // aggregate win does not earn a region painted in hues the target
-            // holds nowhere), the rotation budget (nor a region re-hued into
-            // hues it does hold — golden-sky case) and, since v1.2.3, the fan
-            // gate (nor a single-hued region sorted into a hue FAN by
-            // luminance — Cornwall, where all three of the others read clean).
-            // The vetoes only ever reject, never rescue.
-            out = cast_gate_outcome_with_ratio(
-                &cur,
-                &with_px,
-                &tp,
-                &evidence,
-                hue_vouch,
-                cells.as_ref().zip(with_cells.as_ref().map(|(_, v)| v.as_slice())),
-                full_cast_accept_ratio,
-            );
-            // v1.2.3 — the PROJECTION, and its ORDER is the whole of the
-            // byte-identity argument. A pair the pixel-aligned vetoes refuse
-            // is refused exactly as it was before this existed, unprojected,
-            // so its recipe and its rationale cannot move (the viaduct pair).
-            // Only a FAN-ONLY conviction earns a second chance — see
-            // `CastOutcome::earns_projection`, which is where that precedence
-            // lives and where its reasons are written. The milder candidate is
-            // then judged by all four gates from scratch: a projection that
-            // makes the ratio gate fail, or that trips a pixel veto the fitted
-            // cast happened to clear, is refused and says so.
-            if rescue.rescues()
-                && let Some((share, fan_before)) = out.earns_projection()
-            {
-                #[cfg(test)]
-                route::note(|r| r.hand_off_entered += 1);
-                let fitted = [
-                    recipe.red_curve.clone(),
-                    recipe.green_curve.clone(),
-                    recipe.blue_curve.clone(),
-                ];
-                // The cast→WB HAND-OFF (2026-10-23), asked BEFORE the
-                // projection: a fan the white balance can take back is a
-                // white-balance job the curves were handed (see
-                // `search_cast_hand_off`). A candidate ships only when the
-                // curves re-fitted on it pass all four gates with a MEASURED
-                // fan, when the white balance stays inside the strength
-                // budget the white-balance stage spends, and when the target's
-                // own cells vouch it exactly as they vouched the stage's own
-                // white balance (`vouch_wb` on the stage's recipe). Anything
-                // else falls through to the projection below with `recipe`
-                // untouched — every probe is a clone — so a pair the hand-off
-                // cannot help ships byte for byte what it shipped before.
-                let from = law.point_of(recipe);
-                let err_without = look_err_with_evidence(&cur, &tp, &evidence);
-                let probe_base = recipe.clone();
-                let handed = cast_wb_direction(&cur, &with_px, &wb_weights, law).and_then(|direction| {
-                    let in_budget = |wb: (f32, f32)| wb_gains_fit_budget(law.gains(wb), budget);
-                    search_cast_hand_off(law, from, direction, err_without, in_budget, |wb| {
-                        if !in_budget(wb) {
-                            return None;
-                        }
-                        // Above the default strength the white-balance stage
-                        // answers to two more gates than the budget — foreign
-                        // hue and re-hued share, read on ITS step, from
-                        // `before_wb` to the same recipe under the new white
-                        // balance — and a white balance that ships through the
-                        // hand-off answers to them too, read on the same step
-                        // (`wb_stage` differs from the recipe the stage
-                        // measured in nothing but the white balance). The
-                        // four cast gates below read the CURVE step and cannot
-                        // see it. A candidate the stage would have shrunk is
-                        // refused here rather than shrunk: the walk itself
-                        // tries the nearer white balances, each judged anew.
-                        if hand_off_wb_step_refused(
-                            &s_img,
-                            &wb_stage,
-                            wb,
-                            (&before_wb, &tp, &evidence),
-                            budget,
-                            options.strength,
-                        ) {
-                            #[cfg(test)]
-                            route::note(|r| r.wb_step_refusals += 1);
-                            return None;
-                        }
-                        let mut probe = probe_base.clone();
-                        (probe.temperature_k, probe.tint) = (Some(wb.0), wb.1);
-                        probe.red_curve = Vec::new();
-                        probe.green_curve = Vec::new();
-                        probe.blue_curve = Vec::new();
-                        // Saturation is chased again on the moved white
-                        // balance, from where stage 3 started and on the
-                        // frame stage 3 read (no mixer yet), because the
-                        // chase reads mean chroma and a warmer white balance
-                        // carries more of it: kept at the value read on the
-                        // old one, the neon street's 18.9 shipped over a
-                        // 13000 K white balance and left the building +3.1
-                        // a* past its target (measured 2026-10-23).
-                        // Except from the 4b do-no-harm loop: there the
-                        // saturation is the dial the loop is stepping DOWN,
-                        // and a chase from stage 3's start handed back the
-                        // value the loop had just halved — a round that
-                        // never descends (`CastRescue::KeepSaturation`).
-                        if let Some(start) = rescue.hand_off_chase_from(wb_stage.saturation) {
-                            probe.saturation = start;
-                            let mixer = std::mem::take(&mut probe.hsl);
-                            chase_saturation(&mut probe);
-                            probe.hsl = mixer;
-                        }
-                        let under = pixels_of(&render::develop_preview(&s_img, &probe));
-                        probe.red_curve =
-                            residual_channel_curve_weighted(&under, &tp, 0, &rw_source, &rw_target);
-                        probe.green_curve =
-                            residual_channel_curve_weighted(&under, &tp, 1, &rw_source, &rw_target);
-                        probe.blue_curve =
-                            residual_channel_curve_weighted(&under, &tp, 2, &rw_source, &rw_target);
-                        if probe.red_curve.is_empty()
-                            && probe.green_curve.is_empty()
-                            && probe.blue_curve.is_empty()
-                        {
-                            return None;
-                        }
-                        let px = pixels_of(&render::develop_preview(&s_img, &probe));
-                        let arm = cells.as_ref().and_then(|c| c.region_arm(&under, &px));
-                        let outcome = cast_gate_outcome_with_ratio(
-                            &under,
-                            &px,
-                            &tp,
-                            &evidence,
-                            hue_vouch,
-                            cells.as_ref().zip(arm.as_ref().map(|(_, v)| v.as_slice())),
-                            full_cast_accept_ratio,
-                        );
-                        if outcome.refused() || outcome.readings.and_then(|r| r.fan).is_none() {
-                            return None;
-                        }
-                        let mut wb_probe = wb_stage.clone();
-                        (wb_probe.temperature_k, wb_probe.tint) = (Some(wb.0), wb.1);
-                        let vouch = vouch_wb(&wb_probe).filter(|v| v.vouched())?;
-                        Some(CastHandOff {
-                            wb,
-                            saturation: probe.saturation,
-                            curves: [probe.red_curve, probe.green_curve, probe.blue_curve],
-                            outcome,
-                            vouch,
-                            err: look_err_with_evidence(&px, &tp, &evidence),
-                            pull: cast_wb_direction(&under, &px, &wb_weights, law).map_or(
-                                0.0,
-                                |d| d.iter().map(|v| v * v).sum::<f32>().sqrt(),
-                            ),
-                        })
-                    })
-                });
-                let won = if let Some(h) = handed {
-                    #[cfg(test)]
-                    if rescue == DO_NO_HARM_RESCUE {
-                        route::note(|r| r.descent_hand_offs += 1);
-                    }
-                    (recipe.temperature_k, recipe.tint) = (Some(h.wb.0), h.wb.1);
-                    recipe.saturation = h.saturation;
-                    let [red, green, blue] = h.curves;
-                    recipe.red_curve = red;
-                    recipe.green_curve = green;
-                    recipe.blue_curve = blue;
-                    handed_now = true;
-                    cast_handoff = Some(HandOffFacts {
-                        from: cast_handoff.map_or(from, |prior| prior.from),
-                        to: h.wb,
-                        share,
-                        fan_before,
-                        fan_after: h.outcome.readings.and_then(|r| r.fan).unwrap_or(0.0),
-                        vouch: h.vouch,
-                    });
-                    out = h.outcome;
-                    None
-                } else {
-                    search_cast_projection(
-                        &s_img,
-                        recipe,
-                        [&fitted[0], &fitted[1], &fitted[2]],
-                        err_without,
-                        |px| {
-                            let arm = cells.as_ref().and_then(|c| c.region_arm(&cur, px));
-                            cast_gate_outcome_with_ratio(
-                                &cur,
-                                px,
-                                &tp,
-                                &evidence,
-                                hue_vouch,
-                                cells.as_ref().zip(arm.as_ref().map(|(_, v)| v.as_slice())),
-                                full_cast_accept_ratio,
-                            )
-                        },
-                    )
-                };
-                // `None`, or an outcome carrying no readings, leaves `out`
-                // holding the FITTED conviction — the refusal branch below
-                // empties whatever curves the search left in the recipe, and
-                // the fan note says the projection was tried.
-                if let Some((t, won)) = won
-                    && let Some(r) = won.readings
-                {
-                    out = CastOutcome {
-                        projected: Some(CastProjection {
-                            share,
-                            fan_before,
-                            t,
-                            fan_after: r.fan,
-                            ratio: r.ratio,
-                            bound: r.bound,
-                            rehued: r.rehued,
-                            foreign: r.foreign,
-                        }),
-                        ..won
-                    };
-                }
-            }
-            // v1.17.1: the curves are read off the finished frame's residual
-            // but applied before the mixer, the grade and saturation, so what
-            // they deliver on the finished frame is not the residual they were
-            // solved for. A cast the four gates ADMITTED as fitted (not
-            // projected, not handed off) has its loop closed on the finished
-            // frame (`refine_curves_on_finished_frame`), and the refined curves
-            // are put to the same four gates on the same frames; they ship only
-            // when those admit them too. Every verdict above is the fitted
-            // curve's, as before — the refinement changes no gate's decision,
-            // only what an admitted cast delivers.
-            if !out.refused() && out.projected.is_none() && !handed_now {
-                let mut refined = recipe.clone();
-                refine_curves_on_finished_frame(&s_img, &mut refined, &cur, &tp, &rw_source, &rw_target, &evidence);
-                let moved = refined.red_curve != recipe.red_curve
-                    || refined.green_curve != recipe.green_curve
-                    || refined.blue_curve != recipe.blue_curve;
-                if moved {
-                    let px = pixels_of(&render::develop_preview(&s_img, &refined));
-                    let arm = cells.as_ref().and_then(|c| c.region_arm(&cur, &px));
-                    let again = cast_gate_outcome_with_ratio(
-                        &cur,
-                        &px,
-                        &tp,
-                        &evidence,
-                        hue_vouch,
-                        cells.as_ref().zip(arm.as_ref().map(|(_, v)| v.as_slice())),
-                        full_cast_accept_ratio,
-                    );
-                    if !again.refused() {
-                        (recipe.red_curve, recipe.green_curve, recipe.blue_curve) =
-                            (refined.red_curve, refined.green_curve, refined.blue_curve);
-                        out = again;
-                    }
-                }
-            }
-            let measured_ratio = out.readings.map(|r| r.ratio).unwrap_or(0.0);
-            if !out.refused()
-                && cast_admitted_by_strength(
-                    measured_ratio,
-                    full_cast_accept_ratio,
-                    options.strength.get(),
-                )
-            {
-                cast_admission = Some((measured_ratio, full_cast_accept_ratio));
-            }
-            if out.refused() {
-                recipe.red_curve = Vec::new();
-                recipe.green_curve = Vec::new();
-                recipe.blue_curve = Vec::new();
-            }
-        }
-        out
-    };
-    fit_cast_stage(&mut recipe, CastRescue::Off);
+    // pixels), the channel curves are the catch-all, and the catch-all
+    // must close its loop on everything the specific stages already did.
+    let hsl_facts = fit_hsl_stage(s_img, sp, tp, evidence, hue_vouch, cells.as_ref(), budget, &mut recipe);
+    st.recipe = recipe;
+    st.hsl_facts = hsl_facts;
+}
 
-    // --- 4a') the mixer must EARN its place against its own ABSENCE ----------
-    // Stage 4a judged itself on a render the catch-all had not yet touched,
-    // and "do no harm" is a promise about the FINISHED frame — so the verdict
-    // is taken again here, against the comparison a user would actually make:
-    // this recipe, versus the same recipe with the mixer given back and the
-    // channel curves refitted on THAT state. Measured on real renders, halved
-    // until the mixer stops costing the finished frame anything; withdrawal
-    // to neutral is always reachable, at zero or at the round bound. Judging 4a only where it is fitted was tried first
-    // and it shipped a ceiling-pegged three-band move on the viaduct pair
-    // that the cast stage could then no longer clean up (look 0.026 -> 0.035).
-    //
-    // The band hues answer the same question on their own first: they are a
-    // separate solve on separate evidence (`fit_band_hues`, paired pixels),
-    // so a rotation must not ride along on a saturation and luminance move
-    // that earns the place. Measured 2026-11-02 on the haze pair: the whole
-    // mixer beat no mixer, but the rotations it carried (Orange +9, Green -9,
-    // Aqua -3) left the finished frame at 0.0145 where the same mixer without
-    // them reached 0.0136 — the cast curves carry that pair's per-band hue
-    // change, which is a channel curve's, better than a rotation can.
-    let finished_err = |candidate: &EditRecipe| {
-        look_err_with_evidence(&pixels_of(&render::develop_preview(&s_img, candidate)), &tp, &evidence)
-    };
-    if recipe.hsl.hue != hue_before_mixer {
-        let mut unrotated = recipe.clone();
-        unrotated.hsl.hue = hue_before_mixer;
-        fit_cast_stage(&mut unrotated, CastRescue::Off);
-        let unrotated_err = finished_err(&unrotated);
-        for _ in 0..DO_NO_HARM_MAX_ROUNDS {
-            if recipe.hsl.hue == hue_before_mixer || finished_err(&recipe) <= unrotated_err + 1e-4 {
-                break;
-            }
-            recipe.hsl.hue = super::hsl::hue_halved_toward(&recipe.hsl.hue, &hue_before_mixer);
-            fit_cast_stage(&mut recipe, CastRescue::Off);
-        }
-    }
-    if !recipe.hsl.is_neutral() {
-        let mut neutral = recipe.clone();
-        neutral.hsl = crate::recipe::Hsl::default();
-        // BOTH sides of this comparison are judged with the cast the gates
-        // MEASURED — `rescue: false`. The question here is whether the MIXER
-        // earns its place, and a projection exists only because the cast was
-        // convicted; letting an invented compromise out-vote a per-band solve
-        // the evidence supports is the tail wagging the dog. Measured with
-        // the rescue live in every call (2026-09-02): canyon-warm's mixer
-        // flipped from withdrawn to [Orange +18 +18, Blue -18 -2.6] and the
-        // two-family HSL pair's flipped from attached to withdrawn — four
-        // fixture verdicts moved, none of them this feature's business.
-        fit_cast_stage(&mut neutral, CastRescue::Off);
-        let neutral_err = finished_err(&neutral);
-        let withdrawn = halve_mixer_until_it_earns(
-            &mut recipe,
-            |candidate| finished_err(candidate) > neutral_err + 1e-4,
-            |candidate| {
-                fit_cast_stage(candidate, CastRescue::Off);
-            },
-        );
-        if withdrawn.is_err() {
-            hsl_facts.withdrawn = Some(HslWithdrawal::Error);
-        }
-    }
-    // Re-derive so `cast` and the strength-admission fact describe the recipe
-    // that SHIPS, never a probe taken along the way. This is the first of the
-    // TWO calls allowed to rescue a fan-convicted cast by projection; the
-    // other is the 4b do-no-harm loop's re-fit below, which REPLACES this
-    // recipe one saturation step down and so produces the recipe the user
-    // gets just as much as this one does. The rescue is confined to those two
-    // and to nothing else — the mixer's do-no-harm comparison above judges
-    // both of its branches unrescued. Both arms of the branch above reach
-    // this call, so a solve whose mixer stayed neutral is rescued on the same
-    // terms as one whose mixer attached.
-    //
-    // The 4b call's rescue is ENTERED and its success is UNREACHABLE from any
-    // state this tree can reach — the census at that loop has the numbers and
-    // the reason, which is a fact about how the two colour gates behave in a
-    // stepped-down state rather than a hole in the fixture set.
-    let mut cast = fit_cast_stage(&mut recipe, CastRescue::ChaseSaturation);
+/// Stage 4: the per-channel colour-cast curves, as fitted — the catch-all,
+/// LAST so its closed-loop residual sees every earlier stage's composed
+/// output: one cast fit on the frame the stages before left, refined on the
+/// finished frame; the validity law (G) judges the curves on every candidate
+/// the descent tries, and a refused start is scaled, not emptied
+/// (`Joint::repair`). Its own stage since 2026-11-10 so the alone check can
+/// propose the curves without the mixer ([`alone_check`]).
+fn stage_cast(ctx: &SolveCtx<'_>, st: &mut SolveState) {
+    let mut recipe = std::mem::take(&mut st.recipe);
+    fit_cast_curves(ctx, &mut recipe);
+    st.recipe = recipe;
+}
 
-    // --- 4b) do-no-harm — the pipeline-END check ------------------------------
-    // Goal: don't hand back a recipe that renders FARTHER from the target
-    // than the untouched source. Saturation is the one dial fitted by
-    // heuristic (mean-chroma chase) rather than by a validated residual, and
-    // it cannot be judged mid-pipeline (see the stage-3 note), so when the
-    // finished recipe regresses, halve saturation — refitting the cast curves
-    // each step, they depend on the saturated state — until the end-to-end
-    // error stops objecting. Saturation is the only shrinkable dial here: if
-    // the regression persists at zero, it is reported honestly through
-    // err_after/confidence rather than hidden. NOTE the case that motivated
-    // this loop (golden-sky pair: a distorted tone map made the whole fit
-    // regress) was root-fixed by `tone_cdf_pair`, but the claim that stood
-    // here until 2026-09-02 — "no current fixture reaches the loop body" — is
-    // FALSE and was measured false. Instrumenting the body and running the
-    // whole library battery on this tree (2026-09-02, with the calibration
-    // corpus present) logs 186 entries: 107 on the error arm, 140 on the
-    // hue-guard arm, 62 on both.
-    //
-    // So the rescue at the `fit_cast_stage` call below is NOT dead code — it
-    // is entered with a conviction to answer: 9 of those 186 re-fits hand
-    // back a FAN-CONVICTED cast. What no fixture reaches is the rescue
-    // SUCCEEDING here, and the measurement says why. All 9 are ALSO
-    // rotation-blocked, so `earns_projection` returns `None` on every one of
-    // them and the projection is never even attempted — 0 of the 186
-    // earn it, 0 come back projected. The coupling belongs to the
-    // stepped-down states rather than to the gates: at the stage's own call
-    // site the same battery separates them on 67 of 545 stage runs (the
-    // census in `a_silently_rejected_colour_stage_now_says_so`).
-    //
-    // That is a measured dead end, not a postponement. About forty pairs were
-    // built for it — one-sided-band wedges to drive the hue-guard arm,
-    // split-chroma frames to drive the error arm — and every one reproduced
-    // the coupling. The projection arithmetic is pinned where it lives, at
-    // `search_cast_projection`
-    // (`the_search_takes_the_best_paying_admissible_shrink`); what has no
-    // end-to-end witness is the ROUTE through this loop, and the reason it
-    // has none is the census above.
-    let sat_fitted = recipe.saturation;
-    let mut end_px = pixels_of(&render::develop_preview(&s_img, &recipe));
-    let mut err_after = look_err_with_evidence(&end_px, &tp, &evidence);
-    // The zero-evidence hue guard is judged HERE, on the composed end state:
-    // saturation may amplify a latent cast mid-pipeline (the stage-3 note),
-    // but the FINISHED recipe must not move pixels blindly through hue bands
-    // no evidence covers — if it does, saturation is the shrinkable dial,
-    // with the cast curves refitted each step exactly like the error arm.
-    let mut end_cells = cells.as_ref().and_then(|c| c.region_arm(&sp, &end_px));
-    let mut end_moves_hue = moved_unsupported_hue_range_names_vouched(
-        &sp,
-        &end_px,
-        &evidence,
-        hue_vouch,
-        cells.as_ref().zip(end_cells.as_ref().map(|(_, v)| v.as_slice())),
-    )
-    .is_some();
-    // The per-band mixer joins global saturation as a shrinkable dial here:
-    // it is the second colour move judged only at the composed end state, and
-    // leaving it out would let the guard exhaust saturation at zero while the
-    // move that actually carried pixels through an unmeasured band rode out.
-    // Halving a neutral mixer is neutral, so a run where the stage attached
-    // nothing is byte-identical to the pre-4a loop.
-    let objects = |err_after: f32, end_moves_hue: bool| {
-        err_after > err_before + 1e-4 || (end_moves_hue && budget.vetoes == VetoPolicy::Withhold)
-    };
-    let descent = step_down_until_harmless(&mut recipe, objects(err_after, end_moves_hue), |recipe| {
-        #[cfg(test)]
-        route::note(|r| r.descent_rounds += 1);
-        cast = fit_cast_stage(recipe, DO_NO_HARM_RESCUE);
-        end_px = pixels_of(&render::develop_preview(&s_img, recipe));
-        err_after = look_err_with_evidence(&end_px, &tp, &evidence);
-        end_cells = cells.as_ref().and_then(|c| c.region_arm(&sp, &end_px));
-        end_moves_hue = moved_unsupported_hue_range_names_vouched(
-            &sp,
-            &end_px,
-            &evidence,
-            hue_vouch,
-            cells.as_ref().zip(end_cells.as_ref().map(|(_, v)| v.as_slice())),
-        )
-        .is_some();
-        objects(err_after, end_moves_hue)
+/// The joint objective (RULING-1180-joint-r1): the start repaired into G
+/// (a refused class re-estimated from the law's asks), descended on F with
+/// the coordinates moving together, polished coordinate by coordinate at
+/// every level, each control held to its absence, polished once more; what
+/// ships and its readings.
+fn stage_joint(ctx: &SolveCtx<'_>, st: &mut SolveState) {
+    let mut joint = joint::Joint::new(ctx);
+    let mut point = joint::Point::new(std::mem::take(&mut st.recipe));
+    joint.trace_start(&point);
+    let start = joint.repair(&mut point);
+    joint.mark("repair");
+    joint.trace("repair", &point, &start);
+    // The stages' proposal as it entered the descent (after the repair,
+    // which resets for admissibility, not for earning).
+    let proposed = point.recipe.clone();
+    let best = joint.descend(&mut point, start, &joint::STEP_MULTIPLIERS);
+    joint.mark("descend");
+    joint.trace("descend", &point, &best);
+    let mut best = joint.polish(&mut point, best, &joint::STEP_MULTIPLIERS);
+    joint.mark("polish");
+    joint.trace("polish", &point, &best);
+    let mut unearned = joint.eliminate(&mut point, &mut best);
+    joint.mark("eliminate");
+    joint.trace("eliminate", &point, &best);
+    let best = joint.polish(&mut point, best, &joint::STEP_MULTIPLIERS[2..]);
+    joint.mark("polish");
+    joint.trace("final polish", &point, &best);
+    joint::walked_back(&proposed, &point.recipe, ctx.base, &mut unearned);
+    let hsl_facts = std::mem::take(&mut st.hsl_facts);
+    let f = best.f();
+    st.finished = Some(Finished {
+        recipe: point.recipe,
+        hsl_facts,
+        unearned,
+        end_px: best.px,
+        err_after: best.j,
+        f,
+        scaled: joint.scaled(),
+        spent: joint.spent_line(),
     });
-    if let Err(rounds) = descent {
-        eprintln!(
-            "warning: fit do-no-harm stopped at its {rounds}-round bound with the end state still \
-             objecting (saturation {:.1}, mixer neutral: {}); the recipe ships as it stands",
-            recipe.saturation,
-            recipe.hsl.is_neutral(),
-        );
-    }
-    // TERMINAL delivered-fan check — see `withdraw_curves_for_delivered_fan`
-    // for why a calibrated per-stage gate needs a structural re-read here.
-    // It runs on the Full path only, and that is a fact about the mode rather
-    // than a gap: `fit_atmosphere_from_parts` clears all three channel curves
-    // unconditionally before its own do-no-harm loop, so an Atmosphere recipe
-    // has no cast for a loop to walk around.
-    let delivered_fan =
-        withdraw_curves_for_delivered_fan(&s_img, &sp, &evidence, &mut recipe, &mut end_px);
-    let cast_withdrawn = matches!(delivered_fan, Some((_, _, None)));
-    if cast_withdrawn {
-        err_after = look_err_with_evidence(&end_px, &tp, &evidence);
-        end_cells = cells.as_ref().and_then(|c| c.region_arm(&sp, &end_px));
-        end_moves_hue = moved_unsupported_hue_range_names_vouched(
-            &sp,
-            &end_px,
-            &evidence,
-            hue_vouch,
-            cells.as_ref().zip(end_cells.as_ref().map(|(_, v)| v.as_slice())),
-        )
-        .is_some();
-    }
-    let sat_reduced = recipe.saturation != sat_fitted;
-    // The end-state guard owns the withdrawal sentence when IT is the loop
-    // that zeroed the mixer; the stage's own do-no-harm keeps its verdict.
-    if !hsl_fitted.is_neutral() && recipe.hsl.is_neutral() && hsl_facts.withdrawn.is_none() {
-        hsl_facts.withdrawn = Some(if end_moves_hue {
-            HslWithdrawal::Blind
-        } else {
-            HslWithdrawal::Error
-        });
-    }
-    let end_arm = cells.as_ref().zip(end_cells.as_ref().map(|(_, v)| v.as_slice()));
-    let vouched_bands = vouched_hue_band_names(&sp, &end_px, &evidence, hue_vouch, end_arm);
-    // R34 §D3. The bands the REGION carried, with the verdict it was admitted
-    // on — the same one `region_arm` gated on, not a second reading of it.
-    // Two outcomes, two sentences: this and `vouched_bands` never describe the
-    // same band, because a pixel the paired arm vouches never reaches the cell
-    // arm.
-    let cast_cells = cell_vouched_hue_band_names(&sp, &end_px, &evidence, hue_vouch, end_arm)
-        .zip(end_cells.as_ref().map(|(vouch, _)| *vouch));
-    // TERMINAL do-no-harm: saturation is the loop's only shrinkable dial, so
-    // it can exhaust at zero with the finished recipe STILL rendering farther
-    // from the target than the untouched source (the tone/curve stages have
-    // no shrink path). Handing that back violates the check's own promise —
-    // return neutrality instead, with the honest numbers in the report.
-    let mut fit_regressed = false;
-    // The evidence objective is measured through the same quantised renderer
-    // on both sides, so quantisation is not permission to ship a measurable
-    // regression. A one-micro-unit comparison margin absorbs only f32 noise.
-    // The SECOND reading, taken here because here is where "the finished
-    // recipe against the untouched base" is the question (R23-6, feedback
-    // #16). `joint_base` describes doing nothing; `joint_after` describes
-    // shipping this recipe. Both are `None` when the family has no opinion —
-    // fail-open, and every use below is written so `None` changes nothing.
-    let joint_base = crate::fit_zoned::joint_reading_with_evidence(
-        &sp,
-        &tp,
-        &evidence.source_weights,
-        &evidence.target_weights,
-    );
-    let mut after_px = pixels_of(&render::develop_preview(&s_img, &recipe));
-    let mut joint_after = crate::fit_zoned::joint_reading_with_evidence(
-        &after_px,
-        &tp,
-        &evidence.source_weights,
-        &evidence.target_weights,
-    );
-    let mut harm = terminal_harm(err_before, err_after, joint_base, joint_after);
-    if harm.scalar
-        && detail_supported
-        && only_detail_and_quantized_companions(&recipe, base)
-        && detail_regression_is_bounded(&sp, &after_px, &tp, &evidence, detail, err_before, err_after)
-    {
-        harm.scalar = false;
-    }
-    let joint_regressed = harm.joint;
-    if harm.any() {
-        // Reset to the BASE, not to a bare default (R16): "do no harm" means
-        // degrading to the calibration look the canvas would show with no
-        // fit at all — a bare default would re-introduce the dark neutral
-        // the base exists to avoid. By definition that render IS the
-        // err_before measurement, so no re-render is needed.
-        recipe = base.clone();
-        fit_regressed = true;
-        // …and so is the render, and so is its joint reading.
-        after_px = sp.clone();
-        joint_after = joint_base;
-    }
-
-    // --- report ---------------------------------------------------------------
-    let mut report = compose_report(
-        recipe,
-        Measured {
-            err_before,
-            err_after: look_err_with_evidence(&after_px, &tp, &evidence),
-            joint_after,
-            after_px: &after_px,
-            tp: &tp,
-            same_frame,
-            mode,
-            divergence,
-            divergence_coarse: readings.coarse,
-            pairing: readings.scale(),
-            evidence: &evidence,
-            structural_evidence: None,
-            defer_disclosure,
-        },
-        SolveFacts {
-            budget: Some(budget),
-            strength: Some(options.strength.get()),
-            veto_luma: (budget.vetoes == VetoPolicy::Disclose)
-                .then(|| moved_unsupported_luma_range_names(&sp, &after_px, &evidence))
-                .flatten(),
-            veto_hue: (budget.vetoes == VetoPolicy::Disclose)
-                .then(|| {
-                    let arm = cells.as_ref().and_then(|c| c.region_arm(&sp, &after_px));
-                    moved_unsupported_hue_range_names_vouched(
-                        &sp,
-                        &after_px,
-                        &evidence,
-                        hue_vouch,
-                        cells.as_ref().zip(arm.as_ref().map(|(_, v)| v.as_slice())),
-                    )
-                })
-                .flatten(),
-            // The same budget disclosures Atmosphere makes, because it is the
-            // same stage: a Full-mode WB that was scaled back, that landed on
-            // the Kelvin domain's edge, or that the hue gates zeroed says so in
-            // the same words. Quoted only where a WB actually shipped — a
-            // demand the cells refused carries its own note instead.
-            wb_clamped: wb_admitted.then_some(wb_facts.clamped).flatten(),
-            wb_search_bound: wb_admitted.then_some(wb_facts.search_bound).flatten(),
-            wb_rotation_coverage: wb_admitted.then_some(wb_facts.rotation_coverage),
-            wb_rotation_disclosure: wb_admitted.then_some(wb_facts.rotation_disclosure).flatten(),
-            wb_cells,
-            wb_foreign_hue_withheld: wb_admitted && wb_facts.foreign_hue_withheld,
-            wb_rotation_withheld: wb_admitted && wb_facts.rotation_withheld,
-            sat_pegged: sat_pegged.then_some(FitMode::Full),
-            cast,
-            // …and NOT on a projected cast, for the same reason `cast_admitted`
-            // below is not: the projection ships its own head note, which
-            // states the ratio and the bound it was judged against, and a
-            // second admission sentence beside it would be one cast with two
-            // accounts of itself. Vacuous at the shipped calibration — the
-            // projection's gain bar forces a rescued candidate's ratio under
-            // 1.0 while this fact needs it ABOVE `CAST_ACCEPT_RATIO` — but the
-            // guard costs nothing, and the doctrine is one head note per
-            // outcome rather than one head note per outcome that happens to be
-            // unreachable.
-            cast_admitted_by_strength: cast
-                .projected
-                .is_none()
-                .then_some(cast_admission)
-                .flatten(),
-            // `!fit_regressed` is the third way to ship no curves and the
-            // one the field's name does not suggest: the terminal do-no-harm
-            // check resets `recipe = base.clone()`, so the gates may have
-            // ADMITTED a cast that is no longer in the recipe. Disclosing
-            // that admission would describe curves the user cannot find.
-            cast_admitted: (!fit_regressed
-                && !cast.refused()
-                // …and not projected: a projected cast ships its OWN
-                // sentence, which states the conviction it survived. Writing
-                // both would give one cast two accounts.
-                && cast.projected.is_none()
-                // …and not withdrawn by the terminal delivered-fan check,
-                // for exactly the reason `!fit_regressed` is here: the gates'
-                // verdict stays "admitted" while the curves it describes are
-                // no longer in the recipe the user gets. Only the WITHDRAWING
-                // arm counts — the disclosing arm leaves the curves in place.
-                && !cast_withdrawn)
-            .then_some(cast.readings)
-            .flatten(),
-            cast_projected: (!fit_regressed && !cast_withdrawn)
-                .then_some(cast.projected)
-                .flatten(),
-            evidence_refused: evidence_has_one_sided(&evidence),
-            sat_fitted: sat_reduced.then_some(sat_fitted),
-            regressed: fit_regressed.then_some(joint_regressed),
-            tone_harm,
-            curve_harm,
-            detail,
-            detail_withheld: !detail_supported,
-            robust: robust_facts,
-            paired,
-            vouched_bands,
-            cast_cells,
-            hsl: hsl_facts,
-            grade_held: grade_held.filter(|_| !fit_regressed),
-            atmosphere_reference: AtmosphereReference::WholeFrame,
-        },
-    );
-    // The hand-off's sentence, wherever the moved white balance is still in
-    // the recipe: not after the terminal do-no-harm reset, which put the base
-    // back. It stays when the terminal delivered-fan check withdrew the
-    // re-fitted curves — the white balance did not go with them, and the
-    // delivered-fan sentence that follows says what happened to the curves.
-    if let Some(h) = cast_handoff.filter(|_| !fit_regressed) {
-        let (converged, diverged, aligned) = h.vouch.shares();
-        crate::rationale::push_note(
-            &mut report.recipe.rationale,
-            &mut report.notes,
-            crate::rationale::Note::new(
-                crate::rationale::keys::FIT_NOTE_CAST_HANDED_TO_WB,
-                vec![
-                    ("k_before", format!("{:.0}", h.from.0)),
-                    ("tint_before", format!("{:+.1}", h.from.1)),
-                    ("fan_before", format!("{:.1}", h.fan_before)),
-                    ("share", format!("{:.3}", h.share)),
-                    ("limit", format!("{FAN_DEG:.0}")),
-                    ("k_after", format!("{:.0}", h.to.0)),
-                    ("tint_after", format!("{:+.1}", h.to.1)),
-                    ("fan_after", format!("{:+.1}", h.fan_after)),
-                    ("converged", converged),
-                    ("diverged", diverged),
-                    ("aligned", aligned),
-                ],
-            ),
-        );
-        // A hand-off that stopped on the Kelvin domain's edge says so in the
-        // white-balance stage's own words and on the stage's own terms
-        // (`solve_white_balance` discloses the bound above the default
-        // strength only), so the clamp is as visible here as it is there.
-        if options.strength.get() > crate::recipe::GradeStrength::DEFAULT
-            && (h.to.0 <= WB_SEARCH_K.0 || h.to.0 >= WB_SEARCH_K.1)
-        {
-            crate::rationale::push_note(
-                &mut report.recipe.rationale,
-                &mut report.notes,
-                crate::rationale::Note::new(
-                    crate::rationale::keys::FIT_NOTE_WB_SEARCH_BOUND,
-                    vec![("k", format!("{:.0}", h.to.0))],
-                ),
-            );
-        }
-    }
-    // The terminal check speaks last because it acted last, and it speaks
-    // whenever it acted — a recipe that lost its cast curves at the very end
-    // is not something the reader can work out from the rest of the sentence.
-    if let Some((share, fan, still)) = delivered_fan {
-        let mut args = vec![
-            ("share", format!("{share:.3}")),
-            ("fan", format!("{fan:+.1}")),
-            ("limit", format!("{FAN_DEG:.0}")),
-        ];
-        let key = match still {
-            None => crate::rationale::keys::FIT_NOTE_DELIVERED_FAN,
-            Some(after) => {
-                args.push(("after", format!("{after:+.1}")));
-                crate::rationale::keys::FIT_NOTE_DELIVERED_FAN_UNCAUSED
-            }
-        };
-        crate::rationale::push_note(
-            &mut report.recipe.rationale,
-            &mut report.notes,
-            crate::rationale::Note::new(key, args),
-        );
-    }
-    report
 }
 
-/// Which branches of the solve a run reached that no sentence of the report
-/// names, recorded per thread so a test can drive the public entry and tell
-/// a pair that reached a branch from one that only looks as if it had.
-#[cfg(test)]
-pub(super) mod route {
-    use std::cell::Cell;
-
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-    pub(in crate::fit) struct Route {
-        /// Rounds the 4b do-no-harm loop ran.
-        pub(in crate::fit) descent_rounds: u32,
-        /// 4b re-fits whose cast→WB hand-off shipped.
-        pub(in crate::fit) descent_hand_offs: u32,
-        /// Calls of any rescuing kind that entered the hand-off.
-        pub(in crate::fit) hand_off_entered: u32,
-        /// Hand-off candidates the white-balance stage's gates refused.
-        pub(in crate::fit) wb_step_refusals: u32,
+/// The cast stage's estimate: the per-channel curves fitted on the frame's
+/// residual and closed on the finished frame (RULING-1180-joint-r1: no
+/// per-stage judgement; the one validity law reads the curves between their
+/// own frames in G, `Joint::refusal`, and the repair scales a refused seed).
+fn fit_cast_curves(ctx: &SolveCtx<'_>, recipe: &mut EditRecipe) {
+    let (s_img, tp, evidence) = (ctx.s_img, ctx.tp, ctx.evidence);
+    let (rw_source, rw_target) = (&ctx.rw_source, &ctx.rw_target);
+    recipe.red_curve = Vec::new();
+    recipe.green_curve = Vec::new();
+    recipe.blue_curve = Vec::new();
+    let cur = pixels_of(&render::develop_preview(s_img, recipe));
+    recipe.red_curve = residual_channel_curve_weighted(&cur, tp, 0, rw_source, rw_target);
+    recipe.green_curve = residual_channel_curve_weighted(&cur, tp, 1, rw_source, rw_target);
+    recipe.blue_curve = residual_channel_curve_weighted(&cur, tp, 2, rw_source, rw_target);
+    if recipe.red_curve.is_empty() && recipe.green_curve.is_empty() && recipe.blue_curve.is_empty() {
+        return;
     }
-
-    thread_local! {
-        static ROUTE: Cell<Route> = Cell::new(Route::default());
-    }
-
-    pub(super) fn note(f: impl FnOnce(&mut Route)) {
-        ROUTE.with(|cell| {
-            let mut route = cell.get();
-            f(&mut route);
-            cell.set(route);
-        });
-    }
-
-    /// What this thread recorded since the last `take`, and a fresh record.
-    pub(in crate::fit) fn take() -> Route {
-        ROUTE.with(|cell| cell.replace(Route::default()))
-    }
+    // v1.17.1: the curves are read off the finished frame's residual but
+    // applied before the mixer, the grade and saturation, so what they
+    // deliver on the finished frame is not the residual they were solved
+    // for; the loop is closed on the finished frame
+    // (`refine_curves_on_finished_frame`).
+    refine_curves_on_finished_frame(s_img, recipe, &cur, tp, rw_source, rw_target, evidence);
 }
 
-/// Who may rescue a fan-convicted cast, and how. `Off` judges the cast as
-/// the gates measured it; the two rescuing callers both try the cast→WB
-/// hand-off and then the projection, and differ only in what the hand-off
-/// does to saturation. `ChaseSaturation` (the call that ships the finished
-/// recipe, before 4b) re-chases it from stage 3's start on each candidate
-/// white balance, because a moved white balance carries a different mean
-/// chroma. `KeepSaturation` (the 4b do-no-harm loop) keeps the caller's: the
-/// loop owns that dial and is stepping it down, and a chase handed back the
-/// value the loop had just halved, so a hand-off admitted every round kept
-/// the loop from ever descending (found by reading, 2026-10-26).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum CastRescue {
-    Off,
-    ChaseSaturation,
-    KeepSaturation,
-}
-
-impl CastRescue {
-    pub(super) fn rescues(self) -> bool {
-        self != CastRescue::Off
-    }
-
-    /// The saturation a hand-off candidate's chase starts from, or `None`
-    /// when the candidate keeps the caller's saturation and is not chased.
-    pub(super) fn hand_off_chase_from(self, stage_start: f32) -> Option<f32> {
-        (self == CastRescue::ChaseSaturation).then_some(stage_start)
-    }
-}
-
-/// The rescue the 4b do-no-harm loop's re-fit runs with.
-pub(super) const DO_NO_HARM_RESCUE: CastRescue = CastRescue::KeepSaturation;
-
-/// Hard bound on the rounds of the 4b do-no-harm loop, and of the mixer's
-/// two (the stage's own and 4a'), which share it. Saturation halving from
-/// the model cap reaches zero in at most six rounds and a mixer band halving
-/// from its budget reaches neutral in at most eight, so a solve that needs
-/// more is not descending: a re-fit that raises what the round lowered. The
-/// mixer's own halving descends on every axis (`halved_hsl` halves hue with
-/// saturation and luminance since the stage solves it), so for the two
-/// mixer loops the bound is a guard no mixer reaches.
-pub(super) const DO_NO_HARM_MAX_ROUNDS: u32 = 16;
-
-/// The 4b loop's control, separated from its measurements so its
-/// termination is testable: while the end state `objects` and a dial is
-/// left, halve saturation (zero under 4) and the mixer, then let `refit`
-/// re-fit the cast and say whether the end state still objects. `Ok(rounds)`
-/// when it stopped objecting or ran out of dial; `Err(rounds)` at
-/// [`DO_NO_HARM_MAX_ROUNDS`], with the recipe as the last round left it.
-pub(super) fn step_down_until_harmless(
-    recipe: &mut EditRecipe,
-    mut objects: bool,
-    mut refit: impl FnMut(&mut EditRecipe) -> bool,
-) -> Result<u32, u32> {
-    let mut rounds = 0;
-    while objects && (recipe.saturation != 0.0 || !recipe.hsl.is_neutral()) {
-        if rounds == DO_NO_HARM_MAX_ROUNDS {
-            return Err(rounds);
-        }
-        let next = if recipe.saturation.abs() < 4.0 { 0.0 } else { recipe.saturation / 2.0 };
-        recipe.saturation = round1(next);
-        let shrunk = halved_hsl(&recipe.hsl);
-        recipe.hsl = shrunk;
-        objects = refit(recipe);
-        rounds += 1;
-    }
-    Ok(rounds)
-}
-
-/// The 4a' loop's control, separated from its measurements so its
-/// termination is testable: while the finished frame `costs` more with the
-/// mixer than without it, halve the mixer and let `refit` re-fit the cast on
-/// it. `Ok(rounds)` when the mixer stopped costing anything; `Err(rounds)`
-/// when the mixer was withdrawn — the halving reached neutral, or ran
-/// [`DO_NO_HARM_MAX_ROUNDS`] rounds without the cost going away (a guard:
-/// `halved_hsl` reaches neutral on every axis in at most eight). A
-/// withdrawal leaves the mixer at `Hsl::default()`, the
-/// state the comparison measured as no worse; the curves are as the last
-/// round fitted them, and the caller's next cast fit re-derives them.
-pub(super) fn halve_mixer_until_it_earns(
-    recipe: &mut EditRecipe,
-    mut costs: impl FnMut(&EditRecipe) -> bool,
-    mut refit: impl FnMut(&mut EditRecipe),
-) -> Result<u32, u32> {
-    let mut rounds = 0;
-    while costs(recipe) {
-        let shrunk = halved_hsl(&recipe.hsl);
-        recipe.hsl = shrunk;
-        rounds += 1;
-        if recipe.hsl.is_neutral() || rounds == DO_NO_HARM_MAX_ROUNDS {
-            recipe.hsl = crate::recipe::Hsl::default();
-            return Err(rounds);
-        }
-        refit(recipe);
-    }
-    Ok(rounds)
-}
-
-/// The white-balance stage's content gates, put to a cast→WB hand-off
-/// candidate: `true` when, above the default strength, moving `wb_stage`
-/// (the recipe as the white-balance stage left it) to `wb` paints or moves
-/// pixels into a foreign hue, or re-hues more than `wb_rotation_share`,
-/// measured from `before_wb` exactly as [`super::atmosphere::solve_white_balance`]
-/// measures its own step. At or below the default the stage reads neither
-/// gate and neither does this.
-pub(super) fn hand_off_wb_step_refused(
-    s_img: &DynamicImage,
-    wb_stage: &EditRecipe,
-    wb: (f32, f32),
-    (before_wb, tp, evidence): (&[[f32; 3]], &[[f32; 3]], &EvidenceModel),
-    budget: FitBudget,
-    strength: crate::recipe::GradeStrength,
-) -> bool {
-    if !super::atmosphere::wb_step_gated(strength) {
-        return false;
-    }
-    let mut step = wb_stage.clone();
-    (step.temperature_k, step.tint) = (Some(wb.0), wb.1);
-    let after = pixels_of(&render::develop_preview(s_img, &step));
-    !super::atmosphere::read_wb_step(before_wb, &after, tp, evidence).admits(budget)
+/// What the joint stage leaves: the recipe that ships and its readings.
+#[derive(Clone)]
+struct Finished {
+    recipe: EditRecipe,
+    hsl_facts: HslStageFacts,
+    unearned: Vec<Control>,
+    end_px: Vec<[f32; 3]>,
+    /// J* of the finished frame.
+    err_after: f32,
+    /// F of the finished recipe: J* plus its degrees of freedom.
+    f: f32,
+    /// The classes the repair scaled the stages' estimate on, with the
+    /// fraction kept (`Joint::scaled`).
+    scaled: Vec<(&'static str, f32)>,
+    /// The joint's render count and where its seconds went (a reading).
+    spent: String,
 }

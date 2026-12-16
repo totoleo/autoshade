@@ -90,6 +90,7 @@
             x: 2,
             y: 2,
             b: 2,
+            owners: vec![],
             grid: vec![[0.1, 0.0, 0.0, 0.0, 0.0]; 8],
             amount: 1.0,
             enabled: true,

@@ -27,7 +27,8 @@ fn the_analysis_solve_options_are_the_analyzers_own_constants() {
     // Opening the GAIN bound moves the three gain axes and nothing else: EV
     // and slope keep their constants, because the demand R34 measured is
     // chromatic and a bound widened for no reason stops meaning anything.
-    let wide = FieldSolveOpts { gain: 0.80, local_support: false };
+    assert!(!opts.refine, "…and the solve is the single smooth the ceiling has always read");
+    let wide = FieldSolveOpts { gain: 0.80, local_support: false, refine: false };
     assert_eq!(wide.bounds(0), (BOUNDS_LOW[0], BOUNDS_HIGH[0]), "EV is untouched");
     assert_eq!(wide.bounds(4), (BOUNDS_LOW[4], BOUNDS_HIGH[4]), "slope is untouched");
     for p in 1..=3 {
@@ -122,6 +123,8 @@ fn zero_field(width: u32, height: u32) -> LocalField {
         solve: SolveInfo { iterations: 0, relative_residual: 0.0 },
         width,
         height,
+        zones: None,
+        frame: crate::render::FieldFrame::default(),
     }
 }
 
@@ -141,7 +144,7 @@ fn field_splat_is_a_partition_of_unity() {
     let (w, h) = FIXTURE;
     let current = ramp(w, h, 0.03, 0.95, 0x51ed_2701);
     let guide = smooth_3tap_luma(&current, w, h);
-    let splat = splat_table(&guide, w, h);
+    let splat = splat_table(&guide, w, h, &crate::render::FieldFrame::default());
     assert_eq!(splat.ids.len(), w * h, "one splat row per pixel");
     for (ids, tri) in splat.ids.iter().zip(&splat.tri) {
         let sum: f32 = tri.iter().sum();
@@ -220,15 +223,16 @@ fn field_adjoint_matches_forward() {
 /// frames (luma 0.64 and 0.71, so they share the field's brightness-bin
 /// vertices and no field can serve both exactly).
 /// Right half: the bright pixel clipped in the SOURCE only (the target's red
-/// 0.90) — its true source value is unknown, and it still does not testify.
+/// 0.90) — to the field its red is the clip code it is rendered at, so that
+/// channel testifies too and asks its own move down (J153,
+/// `a_channel_the_target_alone_holds_at_the_clip_asks_the_frame_up_to_it`).
 /// Until v1.17.1 the clipped-in-both pixels were left out of the solve and
 /// took their vertices' red cut anyway, as p36's clouds did (0.999 → 0.972
 /// against a target at 0.998). Measured 2026-11-02: the clipped-in-both red
 /// renders at 0.988 under the rule (the warm pixels' at 0.765), at 0.935
 /// with those pixels left out (0.750).
 ///
-/// MUTATION THIS KILLS: weigh only pixels inside the clip in both frames, or
-/// let a one-sided clip testify.
+/// MUTATION THIS KILLS: weigh only pixels inside the clip in both frames.
 #[test]
 fn a_channel_clipped_in_both_frames_testifies_and_keeps_its_colour() {
     let (w, h) = FIXTURE;
@@ -255,10 +259,80 @@ fn a_channel_clipped_in_both_frames_testifies_and_keeps_its_colour() {
     let red = |k: u8| of(k).map(|i| render[i][0] as f64).sum::<f64>() / of(k).count() as f64;
     let (kept, cut) = (red(1), red(0));
     assert!(of(1).all(|i| testifies(&current[i], &target[i])), "clipped in both frames testifies");
-    assert!(of(2).all(|i| !testifies(&current[i], &target[i]) && field.weight[i] == 0.0), "a one-sided clip does not");
+    assert!(
+        of(2).all(|i| testifying(&current[i], &target[i]) == [true; 3]),
+        "a channel at the clip in the frame only testifies with the pixel's other two"
+    );
     assert!(of(1).any(|i| field.weight[i] > 0.0), "premise: the clipped-in-both pixels carry evidence weight");
     assert!(cut < 0.78, "premise: the warm pixels' red was cut toward 0.72: {cut:.4}");
     assert!(kept >= 0.98, "the clipped-in-both red is kept where the target keeps it: {kept:.4}");
+}
+
+/// v1.18.0. A channel at the BLACK clip is a dark pixel, not a missing
+/// measurement ([`testifies`]). A night sky at the analysis raster's size:
+/// on its top 38 rows (of 256) the frame being moved carries red at 11 codes,
+/// green 20, blue 40, and its target is darker there with its red crushed to
+/// 0 (green ×0.7, blue ×0.8 — the shape a dark target sky's top rows were
+/// read with: red 0 against the render's 11-13 codes, green and blue
+/// unclipped); below them a ramp to a bright ground the target leaves as it
+/// is. Every top-row pixel's luma is inside its clip codes on both sides, so
+/// under the rule they testify and the field darkens those rows toward the
+/// target. The bar is one 8-bit code of mean luma: the quantum, the least
+/// move an 8-bit render can show.
+///
+/// MUTATION THIS KILLS: drop a pixel with any channel at or under 1/255 (the
+/// rule before v1.18.0) — the top vertex rows lose every witness (occupancy 0
+/// printed) and ship the smoother's continuation of the unchanged rows below:
+/// the rows do not darken.
+#[test]
+fn a_channel_at_the_black_clip_testifies_and_the_dark_rows_darken() {
+    let (w, h) = (384usize, 256usize);
+    let top = 38usize;
+    let mut lcg = Lcg(0x5eed_b1ac);
+    let (mut current, mut target) = (Vec::with_capacity(w * h), Vec::with_capacity(w * h));
+    for i in 0..w * h {
+        let y = i / w;
+        let t = 1.0 + 0.2 * (lcg.unit() - 0.5);
+        if y < top {
+            let c = [11.0 / 255.0 * t, 20.0 / 255.0 * t, 40.0 / 255.0 * t].map(byte_round);
+            current.push(c);
+            target.push([0.0, byte_round(c[1] * 0.7), byte_round(c[2] * 0.8)]);
+        } else {
+            let v = (0.08 + 0.85 * (y - top) as f32 / (h - top - 1) as f32) * t;
+            let c = [byte_round(v * 0.9), byte_round(v), byte_round(v * 1.1)];
+            current.push(c);
+            target.push(c);
+        }
+    }
+    let evidence = fit::evidence_model_for(&current, &target, w as u32, h as u32);
+    let field = LocalField::solve(&current, &target, w as u32, h as u32, &evidence).expect("solve");
+    // Per vertex row: the occupancy over the row, and the EV of the two dark
+    // bins (the bins the top rows' guide luma reads) unweighted over x.
+    let rows_of_top = (top * FIELD_Y).div_ceil(h) + 1;
+    for j in 0..rows_of_top.min(FIELD_Y) {
+        let occupancy: f32 = (0..FIELD_X * FIELD_B).map(|k| field.occupancy[j * FIELD_X * FIELD_B + k]).sum();
+        let mut ev = 0.0f32;
+        for x in 0..FIELD_X {
+            for b in 0..2 { ev += field.grid[(j * FIELD_X + x) * FIELD_B + b][0]; }
+        }
+        let ev = ev / (2 * FIELD_X) as f32;
+        println!("vertex row {j:2}: occupancy {occupancy:9.3}  EV bins 0-1 {ev:+.5}");
+    }
+    let render = field.render(&current);
+    let mean_luma = |px: &[[f32; 3]]| {
+        px[..top * w].iter().map(|p| fit::luma601(p) as f64).sum::<f64>() / (top * w) as f64
+    };
+    let (before, after, asked) = (mean_luma(&current), mean_luma(&render), mean_luma(&target));
+    println!("top rows mean luma, codes: current {:.3}  field {:.3}  target {:.3}", before * 255.0, after * 255.0, asked * 255.0);
+    assert!(
+        (before - after) * 255.0 > 1.0,
+        "the dark top rows darken toward their target by more than one code: {:.3} -> {:.3} (target {:.3})",
+        before * 255.0, after * 255.0, asked * 255.0,
+    );
+    assert!(
+        (0..top * w).all(|i| target[i][0] <= 1.0 / 255.0 && testifies(&current[i], &target[i])),
+        "premise: every top-row pixel has its target red at the black clip and testifies",
+    );
 }
 
 /// The property the analyzer's ceiling and the user's export rest on: the
@@ -283,7 +357,7 @@ fn the_engine_renders_the_analyzers_field_bit_for_bit() {
         let field = LocalField::solve(&current, &target, w, h, &evidence).expect("solve");
         let (w, h) = (w as usize, h as usize);
         let guide = smooth_3tap_luma(&current, w, h);
-        let splat = splat_table(&guide, w, h);
+        let splat = splat_table(&guide, w, h, &crate::render::FieldFrame::default());
         let flat: Vec<f32> = field.grid.iter().flatten().copied().collect();
         assert!(flat.iter().any(|&v| v != 0.0), "premise: the solved field is not zero");
         let analyzer = apply_flat(&current, &guide, &splat, &flat);
@@ -359,6 +433,54 @@ fn field_identity_pair_is_all_zero() {
     assert_eq!(field.band_dispersion, [0.0; FIELD_B]);
 }
 
+/// A dark, thinly lit sky over a bright, well-lit ground, each asking for its
+/// own colour change: the data term's curvature is ∝ occupancy·c², so the
+/// sky's red gain carries a diagonal two orders under the ground's EV — the
+/// spread that made the seaside street's three solves stop on the 90-step
+/// budget, not on the tolerance. Jacobi-preconditioned by the system's own
+/// diagonal the solve reaches the tolerance inside the budget.
+///
+/// MUTATION: make `System::preconditioner` return all ones (plain CG) — the
+/// solve runs the whole budget and stops short of the tolerance.
+#[test]
+fn a_dark_sky_over_a_bright_ground_solves_to_its_tolerance_inside_the_budget() {
+    // The analysis raster's own size: the data curvature grows with a vertex's
+    // pixel count, and the spread it makes is what the budget ran out on.
+    let (w, h) = (384usize, 256usize);
+    let mut lcg = Lcg(0x0d4c_5c1e);
+    let current: Vec<[f32; 3]> = (0..w * h)
+        .map(|i| {
+            let y = i / w;
+            let t = 0.03 * (lcg.unit() - 0.5);
+            if y < h * 3 / 5 {
+                let v = 0.03 + 0.10 * y as f32 / (h * 3 / 5) as f32 + 0.3 * t;
+                [byte_round(v * 0.45), byte_round(v * 0.8), byte_round(v * 1.25)]
+            } else {
+                let v = 0.60 + 0.38 * (y - h * 3 / 5) as f32 / (h * 2 / 5) as f32 + t;
+                [byte_round(v * 1.05), byte_round(v * 0.95), byte_round(v * 0.8)]
+            }
+        })
+        .collect();
+    let guide = smooth_3tap_luma(&current, w, h);
+    let target: Vec<[f32; 3]> = current
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let p = if i / w < h * 3 / 5 { [0.0, 0.30, 0.05, -0.05, 0.0] } else { [-0.30, 0.0, 0.0, 0.0, 0.1] };
+            let d = delta(c, guide[i], &p);
+            [byte_round(c[0] + d[0]), byte_round(c[1] + d[1]), byte_round(c[2] + d[2])]
+        })
+        .collect();
+    let evidence = fit::evidence_model_for(&current, &target, w as u32, h as u32);
+    let field = LocalField::solve(&current, &target, w as u32, h as u32, &evidence).expect("solve");
+    assert!(
+        field.solve.iterations < ITERATIONS && field.solve.relative_residual <= 1e-5,
+        "the solve stops on its tolerance, not on its budget: {} steps, relative residual {:.2e}",
+        field.solve.iterations,
+        field.solve.relative_residual,
+    );
+}
+
 /// Two solves of one input must be bit-identical: no HashMap iteration, no threads,
 /// no fast-math.
 #[test]
@@ -392,7 +514,7 @@ fn field_refuses_without_evidence() {
     unmeasurable.identifiability = 1e-6;
     assert!(
         LocalField::solve(&current, &target, w, h, &unmeasurable).is_none(),
-        "identifiability <= 1e-5 must refuse, exactly as look_err_with_evidence does",
+        "identifiability <= 1e-5 must refuse: the field solve is an estimation (DEF-4)",
     );
     let mut massless = evidence.clone();
     massless.source_weights = vec![0.0; (w * h) as usize];
@@ -404,16 +526,36 @@ fn field_refuses_without_evidence() {
 
 /// A planted two-band exposure the field's own model can express: the solver must
 /// recover its sign per luma bin, leave each bin spatially uniform, and close most
-/// of the objective.  Also the occupancy floor's falsifier — unmeasured vertices
-/// must be zero, not whatever the Laplacian diffused into them.
+/// of the part of the objective a colour field moves. DEF-5 (presence is
+/// membership): every pixel is in the structural reading's core, and the planted
+/// +/-0.5 EV step at the guide's 0.5 line reorders the luminance ranks there, so
+/// `S` reads its cap 1.0 on the source AND on the field's render — structure no
+/// tone field moves. J* = local + 0.10 S then reads 0.1895 -> 0.1207 (ratio 0.64)
+/// while the local part the field answers for reads 0.0895 -> 0.0207 (0.23);
+/// before DEF-5 the core held only the well-supported pixels and S stayed under
+/// the cap. The structural term left the objective on 2026-11-07; the test asserts the local part closed by half.  Also the occupancy floor's falsifier, rewritten in
+/// v1.18.0 to the law that replaced the policy zero: an unmeasured vertex
+/// ships the solve's own value (the smoother's continuation of its measured
+/// neighbours), because a zero written there is rendered as a measured "no
+/// change" and draws a plateau edge on the cell boundary.
 #[test]
 fn field_recovers_a_planted_two_band_exposure() {
     let (current, target, w, h) = two_band_pair();
     let evidence = fit::evidence_model_for(&current, &target, w, h);
     let field = LocalField::solve(&current, &target, w, h, &evidence).expect("solve");
+    let (with, without) = (
+        fit::look_terms(&field.render(&current), &target, &evidence),
+        fit::look_terms(&current, &target, &evidence),
+    );
     assert!(
-        field.ceiling < 0.5 * field.global,
-        "the field must close most of a representable edit: ceiling {} vs global {}",
+        (with.total() - field.ceiling).abs() < 1e-6 && (without.total() - field.global).abs() < 1e-6,
+        "the terms read are the solve's own ceiling and global ({with:?} / {without:?})"
+    );
+    assert!(
+        with.total() < 0.5 * without.total(),
+        "the field must close most of a representable edit: local {} vs global {} (J* {} vs {})",
+        with.total(),
+        without.total(),
         field.ceiling,
         field.global,
     );
@@ -448,14 +590,36 @@ fn field_recovers_a_planted_two_band_exposure() {
     }
     let measured = supported(&field.occupancy);
     assert!(measured.iter().any(|m| !m), "premise: this pair leaves cells below the occupancy floor");
-    for (vertex, (cell, &occupancy)) in field.grid.iter().zip(&field.occupancy).enumerate() {
-        if !measured[vertex] {
-            assert_eq!(
-                *cell, [0.0; PARAMS],
-                "vertex {vertex}'s cell carries too little mass ({occupancy} here) and must be zeroed",
-            );
+    // An unmeasured vertex beside a measured one (along x, y or luma) carries
+    // the solve's continuation of that neighbour's change, never the policy
+    // zero (MUTATION: write 0.0 into unmeasured vertices again).
+    let mut continued = 0usize;
+    for (vertex, cell) in field.grid.iter().enumerate() {
+        if measured[vertex] {
+            continue;
         }
+        let (spatial, bin) = (vertex / FIELD_B, vertex % FIELD_B);
+        let (iy, ix) = (spatial / FIELD_X, spatial % FIELD_X);
+        let neighbours = [
+            (ix > 0).then(|| vertex - FIELD_B),
+            (ix + 1 < FIELD_X).then(|| vertex + FIELD_B),
+            (iy > 0).then(|| vertex - FIELD_X * FIELD_B),
+            (iy + 1 < FIELD_Y).then(|| vertex + FIELD_X * FIELD_B),
+            (bin > 0).then(|| vertex - 1),
+            (bin + 1 < FIELD_B).then(|| vertex + 1),
+        ];
+        let Some(next) = neighbours.into_iter().flatten().find(|n| measured[*n] && field.grid[*n] != [0.0; PARAMS])
+        else {
+            continue;
+        };
+        continued += 1;
+        assert!(
+            *cell != [0.0; PARAMS],
+            "unmeasured vertex {vertex} beside measured vertex {next} ({:?}) must carry the solve's value, not zero",
+            field.grid[next],
+        );
     }
+    assert!(continued > 0, "premise: an unmeasured vertex borders a measured one");
 }
 
 /// v1.17.0: a demand the gain bound cannot meet keeps its HUE and gives up its
@@ -778,7 +942,25 @@ fn calibration_local_support_is_not_constant() {
 /// The NumPy solver's ceiling on the calibration pair `neutral.jpg -> target.jpg`,
 /// measured on the Rust module's OWN exported analysis pixels, guide and fit weight.
 ///
-/// PROVENANCE — RE-MEASURED 2026-11-03 for v1.17.1's f64 parameter read
+/// PROVENANCE — RE-MEASURED 2026-11-04 for v1.18.0's objective (J*), by the
+/// three steps below on the R15 tree: NumPy ceiling 0.087511 against the
+/// Rust port's 0.087511, `max |grid_rust - grid_numpy| = 1.0e-5`, both
+/// solvers 33 CG iterations, on a global figure of 0.138096. The two
+/// solvers agree as before; what moved is the ruler the ceiling is read on
+/// (`look_err_with_evidence` is J* now, per-pixel CIE76 on local means where
+/// pixels pair) and the inputs it is read from (the global render, solved on
+/// J*, and the cells' structural support under the tie rule, 780f90d).
+/// 0.073202 -> 0.087511.
+///
+/// RE-MEASURED 2026-11-03 for v1.18.0's Jacobi-preconditioned
+/// conjugate gradients (`System::preconditioner`; `scripts/field_check.py`
+/// ported with it), by the three steps below: NumPy ceiling 0.073203 against
+/// the Rust port's 0.073203, `max |grid_rust - grid_numpy| = 1.5e-6`, both
+/// solvers 34 CG iterations where the unpreconditioned solve took 52 (the
+/// same tolerance reached sooner: the diagonal scales away the spread
+/// between well- and thinly-evidenced vertices). The constant stands.
+///
+/// RE-MEASURED 2026-11-03 for v1.17.1's f64 parameter read
 /// (`slice_flat` and `delta` keep the per-pixel parameters in the f64 they
 /// are accumulated in, as the engine does), by the three steps below: NumPy
 /// ceiling 0.073202, unchanged, against the Rust port's 0.073203 (52 CG
@@ -814,6 +996,19 @@ fn calibration_local_support_is_not_constant() {
 /// better (ceiling 0.0577 → 0.0553) and removing the band the refinement
 /// exists for. Below, the earlier provenance as it stood.
 ///
+/// RE-MEASURED 2026-11-06 (v1.18.0, the joint objective) on NumPy 2.3.5 /
+/// Python 3.13.3 (Windows 11), by the three documented steps below, after
+/// `scripts/field_check.py` was ported to b7630a5 (an unmeasured vertex
+/// ships the solve's own value — the script had still zeroed it, and the two
+/// grids disagreed by 0.547 at 2320 vertices) and 1320ee9 (the luma gate at
+/// the black end): `max |grid_rust - grid_numpy| = 4.5e-7`,
+/// `weight_max_abs_delta = 0.0`, NumPy ceiling 0.127520 against the Rust
+/// port's 0.127521 on a global figure of 0.245557, 42 iterations. What moved
+/// from 0.087511 is the INPUT: the global solve is the joint objective
+/// (RULING-1180-joint-r1/r2) and ships a different recipe on this pair, and
+/// the field's ceiling is a function of that render. Below, the earlier
+/// provenance as it stood.
+///
 /// RE-MEASURED 2026-08-31 (step 9) on NumPy 2.3.5 / Python 3.13.3
 /// (Windows 11), by the same three documented steps:
 ///   `cargo test --release -- --ignored export_calibration_field_inputs_for_numpy`
@@ -832,9 +1027,29 @@ fn calibration_local_support_is_not_constant() {
 /// 0.070_022_5 before that (2026-08-27, before the mixer). The recon's
 /// published grid figures are NOT reusable here: they were measured on the
 /// RAW-path renders, a different baseline.
-const NUMPY_FIELD_CEILING_CALIBRATION: f32 = 0.073_202_0;
+///
+/// RE-PINNED 2026-11-09 (gates/j124-fieldcmp, the joint solve under the one
+/// law, J91-J122): the same run reported `numpy ceiling (production
+/// objective) = 0.041176` against the Rust port's 0.041176, on a global
+/// figure of 0.086328, with `max |grid_rust - grid_numpy| = 8.9e-7` and
+/// `weight_max_abs_delta = 0.0`. The solvers agree as before; what moved is
+/// again the INPUT — the global recipe the joint solve lands on is a
+/// different render, and the field's ceiling is a function of that render.
+/// The value before the joint solve was 0.127_520_6 (2026-11-04).
+///
+/// RE-PINNED 2026-11-13 (gates/repin-compare): the same run reported `numpy
+/// ceiling (production objective) = 0.037369` against the Rust port's
+/// 0.037369, on a global figure of 0.080493, with
+/// `max |grid_rust - grid_numpy| = 5.7e-7` and `weight_max_abs_delta = 0.0`.
+/// The solvers agree as before; what moved is the INPUT once more — the
+/// global fit's render, through the changes to the fit between 058512b and
+/// 4a9050b (J139-J148). The test read 0.037_368_5 at 4a9050b already, with
+/// the pin still at 0.041_175_7: it stood red there unseen, because the
+/// calibration corpus is not on the build workflow's machines. The mask
+/// band's law (J149) leaves it where it was, to the last digit printed.
+const NUMPY_FIELD_CEILING_CALIBRATION: f32 = 0.037_368_5;
 /// The largest per-parameter disagreement between the two solvers over all
-/// 3072 vertices: measured 6.6e-6 in the 2026-11-03 run, 1.0e-5 in the 2026-10-29 run, 6.0e-7 in the 2026-10-21 run (1.50e-5 at the 8-row
+/// 3072 vertices: measured 1.0e-5 in the 2026-11-04 J* run, 1.5e-6 in the 2026-11-03 preconditioned run, 6.6e-6 in the 2026-11-03 run before it, 1.0e-5 in the 2026-10-29 run, 6.0e-7 in the 2026-10-21 run (1.50e-5 at the 8-row
 /// grid in 2026-08), bounded here at a legible 1e-4.
 const NUMPY_FIELD_GRID_MAX_DELTA: f32 = 1e-4;
 
@@ -912,6 +1127,144 @@ fn calibration_field_ceiling_matches_the_numpy_solver() {
     assert!(field.solve.iterations <= 90, "the CG budget is 90 steps");
     assert_eq!(field.grid.len(), VERTICES);
     assert_eq!(field.remainder.len(), (pair.width * pair.height) as usize);
+}
+
+/// The white-clip rule is the CHANNEL's (J150, v1.18.0). The left half of
+/// the frame is a textured grey the target leaves alone; the right half is
+/// the sunset-street pair's brightest cloud as the field met it: the frame
+/// at (0.985, 0.636, 0.556), the target at (1.000, 0.620, 0.467) under one
+/// texture — the target's red at the clip, the frame's a few codes under it,
+/// and the blue 0.089 too high, which is what reads pink-white against a
+/// yellow-orange target. Applied to the pixel, the rule refused every cloud
+/// pixel for its red, the solve met only the grey's "no change" and the
+/// cloud's blue stayed where it was. Applied to the channel, the green and
+/// the blue ask (and since J153 the red too, up to the clip its target
+/// holds): away from the seam the blue comes more than half of the way
+/// down, and the grey away from it is left alone.
+/// (The halves are apart in space on purpose: two populations interleaved
+/// pixel by pixel share the smoothed guide and so the vertices, and what
+/// one asks the other is given.)
+///
+/// MUTATION THIS KILLS: refuse the pixel when any one channel is across the
+/// clip (`testifying` answering `[false; 3]` unless all three channels agree).
+#[test]
+fn a_channel_across_the_clip_does_not_silence_the_pixels_other_channels() {
+    let (w, h) = FIXTURE;
+    let mut lcg = Lcg(0x5eed_c1ff);
+    let (mut current, mut target) = (Vec::new(), Vec::new());
+    for i in 0..w * h {
+        let grain = (lcg.unit() - 0.5) * 0.06;
+        if i % w < w / 2 {
+            let grey = [0.50 + grain; 3].map(byte_round);
+            current.push(grey);
+            target.push(grey);
+        } else {
+            current.push([0.985, 0.636 + grain, 0.556 + grain].map(byte_round));
+            target.push([1.0, 0.620 + grain, 0.467 + grain].map(byte_round));
+        }
+    }
+    let evidence = fit::evidence_model_for(&current, &target, w as u32, h as u32);
+    let field = LocalField::solve(&current, &target, w as u32, h as u32, &evidence).expect("solve");
+    let cloud = || (0..w * h).filter(|&i| i % w >= w / 2);
+    assert!(
+        cloud().all(|i| testifying(&current[i], &target[i]) == [true; 3]),
+        "premise: the cloud's red is across the clip, and every channel of the pixel has its say"
+    );
+    assert!(cloud().any(|i| field.weight[i] > 0.0), "premise: the evidence gives cloud pixels weight");
+    let render = field.render(&current);
+    // the outer thirds: away from the seam between the halves
+    let far_cloud = || (0..w * h).filter(|&i| i % w >= 2 * w / 3);
+    let mean_blue = |px: &[[f32; 3]]| far_cloud().map(|i| px[i][2] as f64).sum::<f64>() / far_cloud().count() as f64;
+    let (from, to, blue) = (mean_blue(&current), mean_blue(&target), mean_blue(&render));
+    assert!(
+        blue < from + 0.5 * (to - from),
+        "the cloud's blue comes more than half of the way from {from:.3} to {to:.3}: {blue:.4}"
+    );
+    let grey_moved = (0..w * h).filter(|&i| i % w < w / 3)
+        .map(|i| (0..3).map(|c| (render[i][c] - current[i][c]).abs()).fold(0.0f32, f32::max))
+        .fold(0.0f32, f32::max);
+    assert!(grey_moved < 4.0 / 255.0, "the grey the target leaves alone stays within 4 codes: {grey_moved:.4}");
+}
+
+/// To the field a channel at the white clip is the value it meets (J153,
+/// v1.18.0). The left half of the frame is a textured grey the target leaves
+/// alone; the right half is the seaside street's white cloud as the field
+/// met it: the frame at (0.949, 0.940, 0.936), cream-white, its target at
+/// (0.976, 0.982, 1.000), blue-white with the blue at the clip. While a
+/// channel across the clip had no say the red and the green asked up,
+/// nothing asked the blue, and the cloud rendered with its blue under its
+/// green — cream where its target is blue-white. Asked, the blue comes more
+/// than half of the way to the clip and ends above the green, as the target
+/// has it; the grey away from the seam is left alone.
+///
+/// MUTATION THIS KILLS: leave a channel that is at the clip on one side only
+/// out of the data term (`testifying` answering
+/// `(current[c] >= HIGH) == (target[c] >= HIGH)`, the rule from J150 to J153).
+#[test]
+fn a_channel_the_target_alone_holds_at_the_clip_asks_the_frame_up_to_it() {
+    let (w, h) = FIXTURE;
+    let mut lcg = Lcg(0x5eed_c153);
+    let (mut current, mut target) = (Vec::new(), Vec::new());
+    for i in 0..w * h {
+        if i % w < w / 2 {
+            let grey = [0.50 + (lcg.unit() - 0.5) * 0.06; 3].map(byte_round);
+            current.push(grey);
+            target.push(grey);
+        } else {
+            // a texture small enough to keep the target's red and green under the clip
+            let grain = (lcg.unit() - 0.5) * 0.02;
+            current.push([0.949 + grain, 0.940 + grain, 0.936 + grain].map(byte_round));
+            target.push([0.976 + grain, 0.982 + grain, 1.0].map(byte_round));
+        }
+    }
+    let evidence = fit::evidence_model_for(&current, &target, w as u32, h as u32);
+    let field = LocalField::solve(&current, &target, w as u32, h as u32, &evidence).expect("solve");
+    let cloud = || (0..w * h).filter(|&i| i % w >= w / 2);
+    assert!(
+        cloud().all(|i| target[i][2] >= 254.0 / 255.0 && target[i][0].max(target[i][1]) < 254.0 / 255.0),
+        "premise: the cloud's target holds its blue at the clip, its red and green under it"
+    );
+    assert!(cloud().any(|i| field.weight[i] > 0.0), "premise: the evidence gives cloud pixels weight");
+    let render = field.render(&current);
+    // the outer third: away from the seam between the halves
+    let far_cloud = || (0..w * h).filter(|&i| i % w >= 2 * w / 3);
+    let mean = |px: &[[f32; 3]], c: usize| far_cloud().map(|i| px[i][c] as f64).sum::<f64>() / far_cloud().count() as f64;
+    let (from, to, blue, green) = (mean(&current, 2), mean(&target, 2), mean(&render, 2), mean(&render, 1));
+    assert!(
+        blue > from + 0.5 * (to - from),
+        "the cloud's blue comes more than half of the way from {from:.3} to {to:.3}: {blue:.4}"
+    );
+    assert!(blue > green, "the cloud ends blue-white as its target has it, blue above green: {blue:.4} vs {green:.4}");
+    let grey_moved = (0..w * h).filter(|&i| i % w < w / 3)
+        .map(|i| (0..3).map(|c| (render[i][c] - current[i][c]).abs()).fold(0.0f32, f32::max))
+        .fold(0.0f32, f32::max);
+    assert!(grey_moved < 4.0 / 255.0, "the grey the target leaves alone stays within 4 codes: {grey_moved:.4}");
+    // Read last, so that with the rule undone it is the RENDER above that fails first, the cream cloud itself.
+    assert!(
+        cloud().all(|i| testifying(&current[i], &target[i]) == [true; 3]),
+        "the blue, at the clip in the target only, testifies with the red and the green"
+    );
+}
+
+/// A frame pixel blown in every channel is asked nothing its target does not
+/// hold at the clip too (J153): the engine leaves such a pixel neutral under
+/// the field (`render::blown_white`, `keep_blown_white`), so a move of one
+/// of its channels is never rendered. One step under the engine's clip in
+/// one channel and it is a pixel like any other.
+///
+/// MUTATION THIS KILLS: ask every channel of every pixel (`testifying`
+/// answering `[true; 3]` past the luma gate).
+#[test]
+fn a_frame_pixel_blown_in_every_channel_is_asked_only_where_its_target_is_at_the_clip() {
+    let blown = [1.0f32; 3];
+    assert_eq!(testifying(&blown, &[1.0, 1.0, 1.0]), [true; 3], "white on both sides: stay");
+    assert_eq!(testifying(&blown, &[1.0, 0.90, 0.80]), [true, false, false]);
+    assert_eq!(testifying(&blown, &[0.90, 0.90, 0.90]), [false; 3]);
+    assert!(!testifies(&blown, &[0.90, 0.90, 0.90]), "and it counts for no occupancy");
+    let under = crate::render::WHITE_CLIP - 1.0 / 255.0;
+    assert!(!crate::render::blown_white(&[1.0, 1.0, under]), "premise: one channel under the engine's clip");
+    assert_eq!(testifying(&[1.0, 1.0, under], &[0.90, 0.90, 0.80]), [true; 3], "two channels at the clip: asked");
+    assert_eq!(testifying(&[0.95, 0.94, 0.93], &[0.97, 0.98, 1.0]), [true; 3], "the target's clip alone: asked");
 }
 
 /// Probe 1 of 2: export exactly what `LocalField::solve` consumed so the NumPy
@@ -1021,4 +1374,370 @@ fn compare_calibration_field_with_numpy() {
         (numpy_ceiling - NUMPY_FIELD_CEILING_CALIBRATION).abs() <= 0.002,
         "NUMPY_FIELD_CEILING_CALIBRATION is stale: measured {numpy_ceiling}",
     );
+}
+
+/// v1.18.0, "a zone's correction is read on its own pixels". A two-zone toy at
+/// analysis size: a sky over a land of the SAME luma (so the luma bins cannot
+/// separate them, as p42's dark horizon sky and dark ground do not), the sky
+/// asking +0.5 EV and the land asking nothing, the horizon placed 1.7 rows
+/// below vertex row 19 so that row's population is mostly sky while the land
+/// rows under it read it. Solved for the zone-owned read, the land pixels next
+/// to the horizon read only land-owned vertices — the field moves them by
+/// less than the display can show (their 8-bit codes are their input's) — and
+/// the sky foot keeps its lift. Read plain (every corner kept, the mutation),
+/// the land foot carries the sky's lift.
+#[test]
+fn a_zone_owned_field_keeps_the_skys_lift_off_the_land_under_the_horizon() {
+    let (w, h) = (384usize, 256usize);
+    let horizon = 158usize;
+    let spacing = (h - 1) as f32 / (FIELD_Y - 1) as f32;
+    assert!(
+        (horizon as f32 - 19.0 * spacing) > 0.5 && (horizon as f32 - 19.0 * spacing) < 0.5 * spacing,
+        "premise: vertex row 19 sits above the horizon, inside its lower half-spacing"
+    );
+    let mut lcg = Lcg(0x5eed_00b8);
+    let current: Vec<[f32; 3]> = (0..w * h)
+        .map(|i| {
+            let v = 0.30 + 0.02 * (lcg.unit() - 0.5);
+            if i / w < horizon { [byte_round(v * 0.9), byte_round(v), byte_round(v * 1.2)] }
+            else { [byte_round(v * 1.1), byte_round(v), byte_round(v * 0.85)] }
+        })
+        .collect();
+    let target = plant(&current, w, h, |i, _| if i / w < horizon { 0.5 } else { 0.0 });
+    let sky: Vec<f32> = (0..w * h).map(|i| if i / w < horizon { 1.0 } else { 0.0 }).collect();
+    let evidence = fit::evidence_model_for(&current, &target, w as u32, h as u32);
+    let solve = |sky: Option<&[f32]>| {
+        LocalField::solve_zoned(
+            &current, &target, w as u32, h as u32, &evidence, TIKHONOV, SMOOTH, ITERATIONS,
+            FieldSolveOpts::default(), sky,
+        )
+        .expect("the toy solves")
+    };
+    let owned = solve(Some(&sky));
+    let zones = owned.zones.as_ref().expect("a zoned solve carries its zones");
+    let row_owner = |vy: usize| zones.owners[(vy * FIELD_X + FIELD_X / 2) * FIELD_B + 2];
+    assert_eq!(row_owner(19), crate::recipe::ColourField::OWNER_SKY, "premise: the straddling row is the sky's");
+    assert_eq!(row_owner(20), crate::recipe::ColourField::OWNER_LAND, "premise: the row under it is the land's");
+    let plain = solve(None);
+    assert!(plain.zones.is_none() && plain.as_recipe_field().owners.is_empty(), "no partition, no owners");
+    let foot = |field: &LocalField, rows: std::ops::Range<usize>| {
+        let out = field.render(&current);
+        let (mut worst, mut lift, mut n) = (0u8, 0.0f64, 0usize);
+        for y in rows {
+            for x in 0..w {
+                let i = y * w + x;
+                for c in 0..3 {
+                    worst = worst.max(byte_of(out[i][c]).abs_diff(byte_of(current[i][c])));
+                    lift += (out[i][c] - current[i][c]) as f64;
+                    n += 1;
+                }
+            }
+        }
+        (worst, lift / n as f64 * 255.0)
+    };
+    let (land_owned, land_owned_mean) = foot(&owned, horizon..horizon + 4);
+    let (land_plain, land_plain_mean) = foot(&plain, horizon..horizon + 4);
+    let (_, sky_owned) = foot(&owned, horizon - 4..horizon);
+    let (_, sky_plain) = foot(&plain, horizon - 4..horizon);
+    let (_, sky_asked) = {
+        let mut lift = 0.0f64;
+        for i in (horizon - 4) * w..horizon * w {
+            for c in 0..3 { lift += (target[i][c] - current[i][c]) as f64; }
+        }
+        (0u8, lift / (4 * w * 3) as f64 * 255.0)
+    };
+    eprintln!(
+        "land foot: owned worst {land_owned} codes mean {land_owned_mean:+.3} | plain worst {land_plain} mean {land_plain_mean:+.3}; \
+         sky foot lift: asked {sky_asked:+.3} owned {sky_owned:+.3} plain {sky_plain:+.3}"
+    );
+    assert_eq!(land_owned, 0, "the land foot reads no sky lift: its codes are its input's");
+    assert!(land_plain > 0, "premise of the mutation: read plain, the land foot lifts");
+    assert!(sky_owned >= sky_plain, "the sky foot keeps its lift: {sky_owned:+.3} against the plain read's {sky_plain:+.3}");
+}
+
+/// v1.18.0, "the field is read on the partition its owners were counted on"
+/// and "the field's read is the owner count transposed". A soft zone edge:
+/// the sky's coverage falls from 1 to 0 over 24 pixel rows that all lie
+/// between a sky-owned vertex row (lifted +0.5 EV) and a land-owned one (no
+/// move), so every pixel on the ramp has corners of both zones. With `a` the
+/// sky-owned row's trilinear weight, the count transposed gives that row
+/// `a·c` and the land-owned row `(1 − a)·(1 − c)`, renormalised once, so every
+/// row reads the full lift × `a·c / (a·c + (1 − a)·(1 − c))` — continuous in
+/// both `c` and `a`, and monotone along the ramp because both fall; read on a
+/// hard cut at one half (the mutation) the whole lift jumps between two rows
+/// — the iso-line drawn into the picture.
+/// The solve reads the same partition: on a soft-edged two-zone toy the
+/// analyzer's forward map over the zone-owned splat and the engine's render
+/// of the solved field are the same bytes.
+#[test]
+fn a_soft_zone_edge_reads_the_field_at_its_coverage_without_a_step() {
+    use crate::recipe::ColourField as F;
+    let (w, h) = (8usize, 64usize);
+    let (fx, fy, fb) = (2usize, 3usize, 2usize);
+    let lifted = |v: usize| v / fb / fx < 2;
+    let field = F {
+        x: fx, y: fy, b: fb,
+        grid: (0..fx * fy * fb).map(|v| if lifted(v) { [0.5, 0.0, 0.0, 0.0, 0.0] } else { [0.0; 5] }).collect(),
+        owners: (0..fx * fy * fb).map(|v| if lifted(v) { F::OWNER_SKY } else { F::OWNER_LAND }).collect(),
+        amount: 1.0, enabled: true,
+    };
+    // Vertex rows at pixel rows 0, 31.5 and 63: rows 32..=56 lie between the
+    // sky-owned row 1 and the land-owned row 2.
+    let (top, run) = (32usize, 24usize);
+    let coverage = |y: usize| ((top + run) as f32 - y as f32).clamp(0.0, run as f32) / run as f32;
+    let sky: Vec<f32> = (0..w * h).map(|i| coverage(i / w)).collect();
+    assert!((0..h).filter(|&y| coverage(y) > 0.0 && coverage(y) < 1.0).count() == run - 1, "premise: a 24-row ramp");
+    let input = vec![[0.35f32, 0.35, 0.35]; w * h];
+    let mut read = input.clone();
+    crate::render::apply_colour_field(&mut read, w, h, Some(&field), &crate::render::FieldFrame::default(), Some(&sky));
+    let row = |y: usize| read[y * w + w / 2][1];
+    let lift = row(top) - input[0][1];
+    assert!(lift > 0.05, "premise: the sky reads its lift above the ramp: {lift}");
+    assert_eq!(row(top + run), input[0][1], "premise: the land under the ramp reads no lift");
+    let step = lift / run as f32;
+    let mut widest = 0.0f32;
+    for y in top..top + run {
+        let fall = row(y) - row(y + 1);
+        assert!(fall >= -1e-7, "the read along the ramp is monotone: row {y} {} -> {}", row(y), row(y + 1));
+        widest = widest.max(fall);
+    }
+    // The count transposed, row by row: the sky-owned vertex row sits at
+    // grid row 1, pixel row y at grid row y·(fy − 1)/(h − 1).
+    let law = |y: usize| {
+        let a = 2.0 - y as f64 * (fy - 1) as f64 / (h - 1) as f64;
+        let c = coverage(y) as f64;
+        lift as f64 * a * c / (a * c + (1.0 - a) * (1.0 - c))
+    };
+    let mut widest_law = 0.0f64;
+    for y in top..=top + run {
+        let read = (row(y) - input[0][1]) as f64;
+        assert!(
+            (read - law(y)).abs() <= 1e-3 * step as f64,
+            "row {y} reads the count transposed: {read:.6} against {:.6}", law(y)
+        );
+        if y < top + run { widest_law = widest_law.max(law(y) - law(y + 1)); }
+    }
+    eprintln!(
+        "ramp: full lift {lift:.5}, one coverage step x lift {step:.5}, widest neighbour step {widest:.5} (the law's {widest_law:.5})"
+    );
+
+    // The solve's forward map reads the same partition as the engine.
+    let (w, h) = (192usize, 128usize);
+    let (top, run) = (74usize, 24usize);
+    let coverage = |y: usize| ((top + run) as f32 - y as f32).clamp(0.0, run as f32) / run as f32;
+    let sky: Vec<f32> = (0..w * h).map(|i| coverage(i / w)).collect();
+    let current = ramp(w, h, 0.25, 0.40, 0x5eed_0b1d);
+    let target = plant(&current, w, h, |i, _| 0.5 * coverage(i / w));
+    let evidence = fit::evidence_model_for(&current, &target, w as u32, h as u32);
+    let field = LocalField::solve_zoned(
+        &current, &target, w as u32, h as u32, &evidence, TIKHONOV, SMOOTH, ITERATIONS,
+        FieldSolveOpts::default(), Some(&sky),
+    )
+    .expect("the soft-edged toy solves");
+    let guide = smooth_3tap_luma(&current, w, h);
+    let mut splat = splat_table(&guide, w, h, &crate::render::FieldFrame::default());
+    let zones = own_splat(&mut splat, &sky);
+    assert_eq!(Some(&zones.owners), field.zones.as_ref().map(|z| &z.owners), "one count of the owners");
+    let flat: Vec<f32> = field.grid.iter().flatten().copied().collect();
+    let analyzer = apply_flat(&current, &guide, &splat, &flat);
+    let engine = field.render(&current);
+    let soft_moved = (0..w * h)
+        .filter(|&i| sky[i] > 0.0 && sky[i] < 1.0 && engine[i] != current[i])
+        .count();
+    assert!(soft_moved > w * run / 2, "premise: the field moves the soft rows ({soft_moved} pixels)");
+    for (i, (a, b)) in analyzer.iter().zip(&engine).enumerate() {
+        for channel in 0..3 {
+            assert_eq!(a[channel].to_bits(), b[channel].to_bits(), "pixel {i} channel {channel}");
+        }
+    }
+}
+
+/// v1.18.0, "the field's read is the owner count transposed: each corner
+/// carries the pixel's share in that corner's zone, renormalised once". A
+/// pixel path at sky coverage one half runs along a row across the vertex
+/// plane between two cells: on its left every cell has a sky-owned corner
+/// column (lifted +0.5 EV) and a land-owned one (no move), on its right the
+/// cell's corners are all land-owned (lifted +0.25 EV), so the sky owns none
+/// of them. At `c = 1/2` the sky and land shares are equal, so on cells whose
+/// corners are all owned the transposed read is the plain trilinear read, and
+/// no two neighbouring pixels differ by more than one pixel's trilinear change
+/// (the plain read's own widest neighbour step) — continuous across the plane.
+/// A read renormalised per zone onto that zone's own corners (the mutation)
+/// holds the sky-owned column's lift across the whole mixed cell and drops to
+/// the land cell's plain read at the plane: a jump of half the lift's gap.
+#[test]
+fn a_half_covered_pixel_path_reads_the_field_continuously_across_a_vertex_plane() {
+    use crate::recipe::ColourField as F;
+    let (w, h) = (65usize, 4usize);
+    let (fx, fy, fb) = (3usize, 2usize, 2usize);
+    // Splat order: the luma bin fastest, then x, then y (`(y * fx + x) * fb + b`).
+    let column = |v: usize| v / fb % fx;
+    let field = F {
+        x: fx, y: fy, b: fb,
+        grid: (0..fx * fy * fb)
+            .map(|v| match column(v) { 0 => [0.5, 0.0, 0.0, 0.0, 0.0], 1 => [0.0; 5], _ => [0.25, 0.0, 0.0, 0.0, 0.0] })
+            .collect(),
+        owners: (0..fx * fy * fb).map(|v| if column(v) == 0 { F::OWNER_SKY } else { F::OWNER_LAND }).collect(),
+        amount: 1.0, enabled: true,
+    };
+    let sky = vec![0.5f32; w * h];
+    let input = vec![[0.35f32, 0.35, 0.35]; w * h];
+    let mut owned = input.clone();
+    crate::render::apply_colour_field(&mut owned, w, h, Some(&field), &crate::render::FieldFrame::default(), Some(&sky));
+    let mut plain = input.clone();
+    crate::render::apply_colour_field(&mut plain, w, h, Some(&field), &crate::render::FieldFrame::default(), None);
+    let y = h / 2;
+    let px = |img: &[[f32; 3]], x: usize| img[y * w + x][1];
+    let plane = (w - 1) / 2;
+    assert!(px(&plain, 0) > px(&plain, plane) && px(&plain, w - 1) > px(&plain, plane), "premise: the plane's column reads no move");
+    let trilinear_step = (0..w - 1).map(|x| (px(&plain, x + 1) - px(&plain, x)).abs()).fold(0.0f32, f32::max);
+    assert!(trilinear_step > 0.0, "premise: the plain read moves along the row");
+    let widest = (0..w - 1).map(|x| (px(&owned, x + 1) - px(&owned, x)).abs()).fold(0.0f32, f32::max);
+    let across = (px(&owned, plane + 1) - px(&owned, plane - 1)).abs();
+    eprintln!("cell plane at x {plane}: one pixel's trilinear change {trilinear_step:.5}, widest owned step {widest:.5}, across the plane {across:.5}");
+    assert!(
+        widest <= trilinear_step * (1.0 + 1e-3),
+        "no step beyond one pixel's trilinear change: {widest:.5} > {trilinear_step:.5}"
+    );
+}
+
+/// J133 (v1.18.0). The shipped field's REFINEMENT, on one frame at two
+/// brightnesses. The frame is a luma ramp (0.40-0.70) under a planted lift —
+/// an EV ramp over the lower third, the shape of a horizon glow, 0.4 EV at
+/// its top — and the same frame five times darker (0.08-0.14) under the same
+/// lift. On both the regulariser has a say over the lifted rows: the lift
+/// moves them into luma ranges the frame hardly holds, so their evidence
+/// weight is low (0.10 and 0.28 of a pixel, printed), and one solve leaves
+/// most of what was planted (the share is the mean absolute display code
+/// over the lifted rows against the planted one: 0.635 and 0.578). The
+/// refinement gives part of each back (0.560 and 0.336) — the same system,
+/// its regulariser centred on the first answer (`System::solve`). Each
+/// solve's own convergence is printed with it: both converge, neither stands
+/// on a bound, so what is left is the regulariser's. Mutation: `refine`
+/// ignored, the refined solve IS the single one and neither share falls.
+#[test]
+fn the_refined_solve_gives_back_what_the_regulariser_took_on_a_dark_frame() {
+    let (w, h) = FIXTURE;
+    let lift = |i: usize, _: f32| {
+        let y = (i / w) as f32 / (h - 1) as f32;
+        0.4 * ((y - 0.62) / 0.38).clamp(0.0, 1.0)
+    };
+    // (share one solve leaves, share the refined solve leaves, codes planted)
+    let read = |current: &[[f32; 3]]| {
+        let target = plant(current, w, h, lift);
+        let evidence = fit::evidence_model_for(current, &target, w as u32, h as u32);
+        // mean |target − frame| over the lifted rows, in display codes
+        let apart = |frame: &[[f32; 3]]| {
+            let (mut sum, mut n) = (0.0f64, 0usize);
+            for i in (h * 2 / 3) * w..w * h {
+                for c in 0..3 {
+                    sum += (target[i][c] - frame[i][c]).abs() as f64;
+                    n += 1;
+                }
+            }
+            sum / n as f64 * 255.0
+        };
+        let left = |refine: bool| {
+            let field = LocalField::solve_with(
+                current, &target, w as u32, h as u32, &evidence, TIKHONOV, SMOOTH, ITERATIONS,
+                FieldSolveOpts { local_support: false, refine, ..FieldSolveOpts::default() },
+            )
+            .expect("the planted pair solves");
+            let weight = evidence.source_weights[(h * 2 / 3) * w..].iter().sum::<f32>() / (w * h / 3) as f32;
+            eprintln!(
+                "  refine {refine}: CG {} steps to {:.1e}, {} on a bound, mean evidence weight over the lifted rows {weight:.3}",
+                field.solve.iterations, field.solve.relative_residual, field.saturated
+            );
+            apart(&field.render(current))
+        };
+        let planted = apart(current);
+        (left(false) / planted, left(true) / planted, planted)
+    };
+    let bright = ramp(w, h, 0.40, 0.70, 0x5eed_0134);
+    let dark: Vec<[f32; 3]> = bright.iter().map(|p| p.map(|v| v * 0.2)).collect();
+    let (dark_once, dark_refined, dark_planted) = read(&dark);
+    let (bright_once, bright_refined, bright_planted) = read(&bright);
+    eprintln!(
+        "share of the planted lift left: dark {dark_once:.3} -> {dark_refined:.3} of {dark_planted:.2} codes; bright {bright_once:.3} -> {bright_refined:.3} of {bright_planted:.2} codes"
+    );
+    assert!(dark_planted > 1.0 && bright_planted > 1.0, "premise: a lift of codes on both frames");
+    assert!(
+        dark_refined < 0.8 * dark_once,
+        "on the darker frame the refinement gives back part of what one solve left: {dark_once:.3} -> {dark_refined:.3}"
+    );
+    assert!(
+        bright_refined < 0.95 * bright_once,
+        "and on the brighter one: {bright_once:.3} -> {bright_refined:.3}"
+    );
+}
+
+/// J133 (v1.18.0). A field solved on a LENS-CORRECTED plate is the field the
+/// develop of its recipe renders on that plate. A stored grid spans the
+/// original frame, and on a corrected frame every develop reads each pixel at
+/// the original-frame point it shows; the solve reads the same way
+/// (`FieldFrame`), so its own render and `develop_preview` of the recipe that
+/// carries the field are one picture. The luma ramps ACROSS the frame (every
+/// luma range is two-sided) and the planted lift rises DOWN its bottom rows,
+/// so only the grid's spatial axes can carry it — where the profile moves a
+/// pixel by rows. Mutation (the defect): solved at each pixel's own place,
+/// the develop of the same field reads it displaced and the two renders part
+/// by codes.
+#[test]
+fn a_field_solved_on_a_corrected_plate_is_the_field_its_develop_renders() {
+    use crate::recipe::{EditRecipe, LensProfile};
+    let (w, h) = (384usize, 256usize);
+    // The in-camera knots of the calibration pair that exposed the fit's
+    // geometry (`pipeline`'s `distorting_base`).
+    let distortion = vec![
+        1.0f32, 1.0002441, 1.0008545, 1.0019531, 1.00354, 1.0054932, 1.0078735, 1.0108643, 1.0143433,
+        1.0183105, 1.0228271, 1.027832, 1.0335693, 1.0397949, 1.0466919, 1.0542603,
+    ];
+    let recipe = EditRecipe {
+        lens_profile: LensProfile { distortion, distortion_on: true, ..Default::default() },
+        ..Default::default()
+    };
+    let mut lcg = Lcg(0x5eed_0b33);
+    let image = image::DynamicImage::ImageRgb8(image::RgbImage::from_fn(w as u32, h as u32, |x, _| {
+        let v = byte_of(0.20 + 0.45 * x as f32 / (w - 1) as f32 + 0.03 * (lcg.unit() - 0.5));
+        image::Rgb([v, v, v])
+    }));
+    let plate = crate::render::Plate::baked_in(image, true);
+    let shared = plate.shared();
+    let current = fit::pixels_of(&crate::render::develop_preview(&shared, &recipe));
+    let target = plant(&current, w, h, |i, _| 0.4 * (((i / w) as f32 - 180.0) / 60.0).clamp(0.0, 1.0));
+    let evidence = fit::evidence_model_for(&current, &target, w as u32, h as u32);
+    let frame = crate::render::FieldFrame::of_preview(&shared, &recipe);
+    let solve = |frame: &crate::render::FieldFrame| {
+        LocalField::solve_framed(
+            &current, &target, w as u32, h as u32, &evidence, TIKHONOV, SMOOTH, ITERATIONS,
+            FieldSolveOpts { local_support: false, ..FieldSolveOpts::default() }, None, frame,
+        )
+        .expect("the planted pair solves")
+    };
+    // worst code between the solve's own render and the develop of the recipe carrying the field
+    let apart = |field: &LocalField| {
+        let carried = EditRecipe { colour_field: Some(field.as_recipe_field()), ..recipe.clone() };
+        let developed = fit::pixels_of(&crate::render::develop_preview(&shared, &carried));
+        let own = field.render(&current);
+        developed
+            .iter()
+            .zip(&own)
+            .flat_map(|(d, o)| (0..3).map(move |c| byte_of(d[c]).abs_diff(byte_of(o[c]))))
+            .max()
+            .unwrap_or(0)
+    };
+    let framed = solve(&frame);
+    // the worst code the field moves the frame by: a neutral field would pass both arms vacuously
+    let moved = framed
+        .render(&current)
+        .iter()
+        .zip(&current)
+        .flat_map(|(o, c)| (0..3).map(move |k| byte_of(o[k]).abs_diff(byte_of(c[k]))))
+        .max()
+        .unwrap_or(0);
+    let (read_there, own_place) = (apart(&framed), apart(&solve(&crate::render::FieldFrame::default())));
+    eprintln!("the field moves the frame by up to {moved} codes; solve's render against the develop's, worst code: read where the develop reads {read_there}, at each pixel's own place {own_place}");
+    assert!(moved >= 10, "premise: the solve carries the planted lift: {moved} codes");
+    assert_eq!(read_there, 0, "solved where the develop reads it, the two renders are one picture, code for code");
+    assert!(own_place >= 3, "premise of the mutation: solved at each pixel's own place they part: {own_place} codes");
 }

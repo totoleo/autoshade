@@ -152,8 +152,12 @@ pub(crate) fn with_presence<'w>(weights: &'w [f32], presence: Option<&[f32]>) ->
 /// framing difference alone — up to +23.4 / −18.3 of saturation and ±0.45 EV.
 /// The largest residual the framing alone manufactured was 0.0854, which
 /// [`confidence_from_look_err`] reads as 0.488; 0.5 is that number, rounded to
-/// a legible one. It is what the ladder itself says a fit is worth when its
-/// whole residual could be framing.
+/// a legible one. It is what the ladder itself said a fit is worth when its
+/// whole residual could be framing. The cap is a CONFIDENCE, not a residual,
+/// and stays 0.5 in J* (v1.18.0). The framing residual was not re-read in J*;
+/// carried by the corpus exchange rate (1.53) it is 0.131, which the R5
+/// ladder ([`CONFIDENCE_SLOPE`] 4.8) reads as 0.37 — below the cap, so on
+/// such a pair the ladder, not the cap, now sets the number.
 pub(super) const NOT_SAME_FRAME_CONFIDENCE_CAP: f32 = 0.5;
 
 /// The fit outcome: the recipe plus the evidence-weighted tonal, colour, hue
@@ -162,6 +166,11 @@ pub struct FitReport {
     pub recipe: EditRecipe,
     pub err_before: f32,
     pub err_after: f32,
+    /// The cap the recipe's confidence is read under (the joint, evidence,
+    /// same-frame, Atmosphere and veto caps, `compose_report`), so a reading
+    /// taken later — the terminal full-size one — re-derives the confidence
+    /// from the J* that ships instead of quoting one read on the preview.
+    pub(crate) confidence_cap: f32,
     /// Global solve policy selected before any CDF fitting.
     pub mode: FitMode,
     /// Structural reading that selected `mode` (promotion may select
@@ -212,6 +221,7 @@ pub struct FitReport {
 /// how much that match can be trusted. Derived once from the sidecar's 48x48
 /// field ([`correspondence_for_pair`]); consumed by the zone estimators as a
 /// pair-weight factor and a remapped target.
+#[derive(Clone)]
 pub(crate) struct PairCorrespondence {
     /// Per-source-index confidence in [0, 1] (cyclic x smoothness).
     pub(crate) conf: Vec<f32>,
@@ -391,6 +401,15 @@ pub(crate) enum AtmosphereReference {
 pub(crate) struct SharedPopulation {
     pub(super) source: Vec<f32>,
     pub(super) target: Vec<f32>,
+    /// The shared content's MEMBERSHIP, in the source frame: 1 where the
+    /// field's match is confident ([`CONFIDENT_MATCH`]), 0 elsewhere — the
+    /// same binary cut as `source`, without the evidence weights. A
+    /// membership is what an evidence model is scoped by
+    /// (`EvidenceModel::scoped` multiplies the estimation weights in itself);
+    /// `source` / `target` are estimation weights already, and handing them
+    /// to `scoped` weighed every pixel twice (2026-11-10,
+    /// `evidence::shared_content_pairing`).
+    pub(super) members: Vec<f32>,
     pub(super) source_retained: f32,
     pub(super) target_retained: f32,
 }
@@ -454,6 +473,7 @@ pub(super) fn shared_content_population(
         .min(c.target_answered.len());
     let mut source = vec![0.0f32; n];
     let mut target = vec![0.0f32; n];
+    let mut members = vec![0.0f32; n];
     let (mut kept_s, mut kept_t) = (0.0f64, 0.0f64);
     let (mut all_s, mut all_t) = (0.0f64, 0.0f64);
     for i in 0..n {
@@ -463,6 +483,7 @@ pub(super) fn shared_content_population(
         all_t += wt as f64;
         if c.conf[i] >= CONFIDENT_MATCH {
             source[i] = evidence.source_weights[i];
+            members[i] = 1.0;
             kept_s += ws as f64;
         }
         if c.target_answered[i] > 0.0 {
@@ -473,6 +494,7 @@ pub(super) fn shared_content_population(
     (all_s > 0.0 && all_t > 0.0).then(|| SharedPopulation {
         source,
         target,
+        members,
         source_retained: (kept_s / all_s) as f32,
         target_retained: (kept_t / all_t) as f32,
     })

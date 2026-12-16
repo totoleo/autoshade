@@ -54,6 +54,14 @@ use super::*;
 /// frame that was already globally white-balanced before the airlight was
 /// estimated, and clarity/texture scale luma while saturation moves chroma.
 ///
+/// **A raster layer's band on a content edge (J149, v1.18.0).** The two
+/// per-pixel passes — dehaze, and the fused pass with its Color tint — weigh
+/// a band pixel by its content's share of the pixel's LIGHT, each channel by
+/// its own, read once on the frame as the mask finds it ([`BandShares`], which
+/// carries the defect, the law and the measurements). Every other pixel is
+/// weighed by the coverage, to the bit what it was; so is every pixel in the
+/// spatial passes.
+///
 /// **Memory** (full-resolution export, 61 MP → 244 MB per f32 plane): the
 /// spatial passes run SEQUENTIALLY and each drops its planes before the next
 /// allocates, so the resident increment is ONE pass's peak, never the sum.
@@ -61,7 +69,12 @@ use super::*;
 /// chained ones for clarity, and the three `detail.rs` documents for each of
 /// its passes — the spatial-pass row of `decode::PIPELINE_BYTES_PER_PIXEL`.
 /// The `!= 0.0` gate on each pass means a mask that does not use an op
-/// allocates nothing for it.
+/// allocates nothing for it. The owed weights are a sparse list read before
+/// the first pass and dropped before the first spatial one allocates, so they
+/// ride beside the frame alone — the mask-band row of the same accounting.
+/// The colour field's own band ([`field_sky_band`]) is read before this pass
+/// and taken after it, so that one list does ride through the spatial passes:
+/// the row after it.
 pub(super) fn apply_masks(
     data: &mut [[f32; 3]],
     w: usize,
@@ -148,12 +161,21 @@ pub(super) fn apply_masks(
         // then compile the exact linear-light formula into channel LUTs.
         // None when neutral, so tone-only masks pay no colour-stage cost.
         let local_wb = m.temperature != 0.0 || m.tint != 0.0;
+        let local_wb_gains = if local_wb { wb_gains(5500.0, local_temp_to_kelvin(m.temperature), m.tint) } else { [1.0; 3] };
         let colour_luts =
             (local_wb || m.color_gains.is_some()).then(|| {
-                let g = if local_wb { wb_gains(5500.0, local_temp_to_kelvin(m.temperature), m.tint) } else { [1.0; 3] };
+                let g = local_wb_gains;
                 let cg = m.color_gains.unwrap_or([1.0; 3]);
                 colour_gain_luts([g[0] * cg[0], g[1] * cg[1], g[2] * cg[2]])
             });
+        // The colour gains are the reverse fit's ESTIMATE and take no hue to a
+        // pixel that reaches them blown in every channel (`keep_blown_white`);
+        // the mask's own Temp and Tint are an instruction and do. `Some` where
+        // the mask carries gains: the Temp/Tint stage alone where it sets one
+        // too (the gains then read the pixel as that stage leaves it), `None`
+        // inside where the gains read the mask's input itself.
+        let gains_read: Option<Option<[Vec<f32>; 3]>> =
+            m.color_gains.is_some().then(|| local_wb.then(|| colour_gain_luts(local_wb_gains)));
         // The mask Color tint, compiled ONCE per mask like the LUTs above:
         // the swatch's Oklab push and its amount at full mask weight.
         // `None` at amount 0, so an untinted mask pays nothing and renders to
@@ -175,6 +197,10 @@ pub(super) fn apply_masks(
             continue;
         };
         let weight_at = |x: usize, y: usize| cover.at(x, y);
+        // What this mask's raster layers owe the pixels on their bands
+        // (J149), read ONCE, here, on the frame as the mask finds it. The two
+        // per-pixel passes below weigh by it.
+        let owed = BandShares::read(&cover, data);
 
         // --- local dehaze pass (runs FIRST — see the pass-order note on this
         //     function for why, and for the two residues vs the global chain) ---
@@ -188,23 +214,22 @@ pub(super) fn apply_masks(
         {
             let (dec, enc) = transfer_luts();
             data.par_chunks_mut(w).enumerate().for_each(|(y, row)| {
+                let mut band = owed.row(y).iter().peekable();
                 for (x, out_px) in row.iter_mut().enumerate() {
-                    let mut wgt = weight_at(x, y);
-                    if wgt <= 0.001 {
+                    let mut wgt = cover.weight_of(x, y, band.next_if(|entry| entry.0 as usize == x));
+                    if wgt.most() <= 0.001 {
                         continue;
                     }
                     let p = *out_px;
                     // Range Mask intersection, same convention as the tone pass.
                     if let Some(rm) = &m.range {
-                        wgt *= range_weight(rm, &p);
-                        if wgt <= 0.001 {
+                        wgt = wgt.scaled(range_weight(rm, &p));
+                        if wgt.most() <= 0.001 {
                             continue;
                         }
                     }
                     let t = dehaze_px(&p, a, dehaze_s, dec, enc);
-                    for c in 0..3 {
-                        out_px[c] = p[c] * (1.0 - wgt) + t[c] * wgt;
-                    }
+                    *out_px = wgt.blend(&p, &t);
                 }
             });
         }
@@ -240,9 +265,10 @@ pub(super) fn apply_masks(
         // --- tone + saturation pass (rows independent → parallel) ---
         if !tone_identity {
         data.par_chunks_mut(w).enumerate().for_each(|(y, row)| {
+            let mut band = owed.row(y).iter().peekable();
             for (x, out_px) in row.iter_mut().enumerate() {
-                let mut wgt = weight_at(x, y);
-                if wgt <= 0.001 {
+                let mut wgt = cover.weight_of(x, y, band.next_if(|entry| entry.0 as usize == x));
+                if wgt.most() <= 0.001 {
                     continue;
                 }
                 let p = *out_px;
@@ -252,8 +278,8 @@ pub(super) fn apply_masks(
                 // sequentially, so a later mask's range sees earlier masks' output;
                 // documented approximation vs LR's fixed reference image).
                 if let Some(rm) = &m.range {
-                    wgt *= range_weight(rm, &p);
-                    if wgt <= 0.001 {
+                    wgt = wgt.scaled(range_weight(rm, &p));
+                    if wgt.most() <= 0.001 {
                         continue;
                     }
                 }
@@ -265,6 +291,13 @@ pub(super) fn apply_masks(
                 if let Some(luts) = &colour_luts {
                     for c in 0..3 {
                         t[c] = sample_lut(&luts[c], t[c]);
+                    }
+                    if let Some(own_wb) = &gains_read {
+                        let read = match own_wb {
+                            Some(wb) => std::array::from_fn(|c| sample_lut(&wb[c], p[c])),
+                            None => p,
+                        };
+                        t = keep_blown_white(&read, t);
                     }
                 }
                 let l_old = luma601(&t);
@@ -297,17 +330,18 @@ pub(super) fn apply_masks(
                     let (r2, g2, b2) = hsl_to_rgb((hh + hue_turns).rem_euclid(1.0), ss, ll);
                     t = [r2, g2, b2];
                 }
-                for c in 0..3 {
-                    out_px[c] = p[c] * (1.0 - wgt) + t[c] * wgt;
-                }
+                *out_px = wgt.blend(&p, &t);
                 // The Color tint last, on the blended pixel at the mask's
                 // own weight (see the colour-stage order on this function).
                 if let Some((push, a)) = toning {
-                    *out_px = tint_px(*out_px, push, a * wgt);
+                    *out_px = tint_px(*out_px, push, a * wgt.luma);
                 }
             }
         });
         }
+        // The spatial passes below weigh by the coverage ([`BandShares`], which
+        // passes); the list goes before their planes come.
+        drop(owed);
 
         // --- local clarity / texture (SPATIAL: full-frame luma plane → blur →
         //     detail weighted by the mask, exactly like the NR pass below) ---
@@ -402,13 +436,13 @@ impl Brushes {
 /// its move by (the Range Mask is the pass's own business: it reads the pixel
 /// as that pass finds it).
 pub(super) struct Cover<'a> {
-    m: &'a crate::recipe::LocalAdjustment,
-    bmp: Option<Bmp<'a>>,
-    comp_bmps: Vec<Option<Bmp<'a>>>,
-    unwarp: Option<&'a MaskUnwarp>,
-    w: usize,
-    h: usize,
-    amount: f32,
+    pub(super) m: &'a crate::recipe::LocalAdjustment,
+    pub(super) bmp: Option<Bmp<'a>>,
+    pub(super) comp_bmps: Vec<Option<Bmp<'a>>>,
+    pub(super) unwarp: Option<&'a MaskUnwarp>,
+    pub(super) w: usize,
+    pub(super) h: usize,
+    pub(super) amount: f32,
 }
 
 impl<'a> Cover<'a> {
@@ -450,14 +484,152 @@ impl<'a> Cover<'a> {
     /// inversion. PIXEL CENTRES, `(x + 0.5)/w` — see `MASK_SAMPLE_CENTRE` for
     /// the measurement, the derivation, and the render-behaviour change.
     pub(super) fn at(&self, x: usize, y: usize) -> f32 {
+        self.geometry_at(x, y) * self.amount
+    }
+
+    /// The combined GEOMETRY coverage at pixel `(x, y)`, with inversion and
+    /// without the master amount: where the mask is, not how strongly it acts.
+    pub(super) fn geometry_at(&self, x: usize, y: usize) -> f32 {
         let (w, h) = (self.w as f32, self.h as f32);
         let (nx, ny) = ((x as f32 + MASK_SAMPLE_CENTRE) / w, (y as f32 + MASK_SAMPLE_CENTRE) / h);
-        let mut wgt = combined_mask_weight(self.m, nx, ny, self.bmp, &self.comp_bmps, self.unwarp, (w, h));
-        if self.m.inverted {
-            wgt = 1.0 - wgt;
-        }
-        wgt * self.amount
+        let wgt = combined_mask_weight(self.m, nx, ny, self.bmp, &self.comp_bmps, self.unwarp, (w, h));
+        if self.m.inverted { 1.0 - wgt } else { wgt }
     }
+}
+
+/// v1.18.0. The frame's sky / land partition the colour field's zone-owned
+/// read takes ([`crate::recipe::ColourField::owners`]): per pixel, the
+/// coverage of the recipe's sky zone mask GEOMETRY (its inversion included;
+/// not its amount, which says how strongly the zone's correction acts, nor
+/// its Range Mask, which reads pixel values), on a `w × h` frame in `frame` —
+/// the same [`Cover`] the mask pass weighs by, so the partition sits where the
+/// zone's own correction sits. The zone is the mask's BASE geometry, its
+/// components not read: a sky the fit split into luma bands ships one sky
+/// zone mask per band, each the parent's geometry composed with its band, and
+/// the partition is the parent's, not the first band's. With no sky zone mask
+/// the land zone's geometry is read, inverted: the land zone rides the
+/// inverted sky raster (a banded land's inversion moved into its base
+/// geometry, so the base is the land either way). A zone with no controls of
+/// its own is still the zone: its raster is loaded for the partition when the
+/// develop's snapshot (which holds only masks that act) does not hold it
+/// ([`MaskRasterSnapshot::of_geometry`]). `None` with no zone mask, or one
+/// whose raster cannot be loaded: no partition, so the field reads plain.
+pub(super) fn field_sky_coverage(
+    r: &EditRecipe,
+    rasters: &MaskRasterSnapshot,
+    frame: MaskFrame<'_>,
+    w: usize,
+    h: usize,
+    band: &[(u32, f32)],
+) -> Option<Vec<f32>> {
+    with_field_zone(r, rasters, frame, w, h, |cover, land| {
+        let mut sky: Vec<f32> = (0..w * h)
+            .into_par_iter()
+            .map(|i| {
+                let c = cover.geometry_at(i % w, i / w);
+                if land { 1.0 - c } else { c }
+            })
+            .collect();
+        for &(i, c) in band {
+            if let Some(slot) = sky.get_mut(i as usize) {
+                *slot = c;
+            }
+        }
+        sky
+    })
+}
+
+/// The partition's BAND (J149, v1.18.0). Where the zone's raster steps across
+/// a content edge, a pixel's place in the partition is its CONTENT's — the
+/// coverage of the side it is, or between the two sides' by the share of the
+/// pixel that is each ([`BandShares`], `Owed::by_area`) — and not the area of
+/// it the raster covers: read by that area, the sky's last rows above a
+/// silhouette took a growing share of the land's correction and the land's
+/// first rows of the sky's, a ramp of the two the width of the raster's step.
+/// Read on `data`, the frame as the MASKS find it — the last frame on which
+/// the two contents stand at the levels the photograph recorded; the masks
+/// may leave them at one level, and the field reads the frame they leave.
+/// Each entry is a pixel's index in the frame and its coverage in
+/// [`field_sky_coverage`]'s sense, which takes them. Empty with no zone
+/// mask, no raster of it, or no band on a content edge.
+pub(super) fn field_sky_band(
+    r: &EditRecipe,
+    rasters: &MaskRasterSnapshot,
+    frame: MaskFrame<'_>,
+    w: usize,
+    h: usize,
+    data: &[[f32; 3]],
+) -> Vec<(u32, f32)> {
+    let band = with_field_zone(r, rasters, frame, w, h, |cover, land| {
+        let owed = BandShares::read(cover, data);
+        (0..h)
+            .flat_map(|y| {
+                owed.row(y).iter().map(move |(x, due)| {
+                    let c = due.by_area();
+                    ((y * w) as u32 + *x, if land { 1.0 - c } else { c })
+                })
+            })
+            .collect()
+    });
+    band.unwrap_or_default()
+}
+
+/// The zone mask the colour field's partition is read from
+/// ([`field_sky_coverage`]) as the [`Cover`] of its base geometry on a
+/// `w × h` frame in `frame`, handed to `read` with whether it is the LAND
+/// zone's (the partition is then its inverse). `None` with no zone mask, or
+/// one whose raster cannot be loaded.
+fn with_field_zone<T>(
+    r: &EditRecipe,
+    rasters: &MaskRasterSnapshot,
+    frame: MaskFrame<'_>,
+    w: usize,
+    h: usize,
+    read: impl FnOnce(&Cover<'_>, bool) -> T,
+) -> Option<T> {
+    use crate::recipe::MaskRole;
+    let (stored, land) = r
+        .masks
+        .iter()
+        .find(|m| m.role == MaskRole::ZoneSky)
+        .map(|m| (m, false))
+        .or_else(|| r.masks.iter().find(|m| m.role == MaskRole::ZoneLand).map(|m| (m, true)))?;
+    if w == 0 || h == 0 {
+        return None;
+    }
+    let dims = (w as f32, h as f32);
+    let unwarp = frame.unwarp(dims);
+    let base = crate::recipe::LocalAdjustment { components: Vec::new(), ..stored.clone() };
+    let framed = frame.prepare_linear_handles(&base, dims);
+    let m = framed.as_ref();
+    let brushes = Brushes::of(m, w, h);
+    let own;
+    let rasters = if is_raster_backed(&m.mask) && rasters.get(&m.mask).is_none() {
+        own = MaskRasterSnapshot::of_geometry(r, &m.mask);
+        &own
+    } else {
+        rasters
+    };
+    let cover = Cover::new(m, &brushes, rasters, unwarp.as_ref(), w, h)?;
+    Some(read(&cover, land))
+}
+
+/// [`field_sky_coverage`] over a preview the fit develops with
+/// [`develop_preview`]: the frame and the rasters that develop reads its masks
+/// in, at the preview's size, and the partition's band read where that
+/// develop reads it — on the preview as its masks find it
+/// (`develop::preview_before_masks`, [`field_sky_band`]). The partition the
+/// SHIPPED colour field is solved on, so the fit solves the read the develop
+/// of this preview performs. A field solved on the plain coverage and
+/// rendered on the band's (the develop's read from J149 on, the fit's not
+/// yet) is solved for one frame and shipped on another along every
+/// silhouette.
+pub(crate) fn preview_field_sky_coverage(reference: &DynamicImage, recipe: &EditRecipe) -> Option<Vec<f32>> {
+    super::develop::preview_before_masks(reference, recipe, |data, (w, h), r, frame| {
+        let rasters = best_effort_mask_raster_snapshot(r, &crate::diag::dropped());
+        let band = field_sky_band(r, &rasters, frame, w, h, data);
+        field_sky_coverage(r, &rasters, frame, w, h, &band)
+    })
 }
 
 /// WHERE a mask chain's output will be sampled — the value that keeps

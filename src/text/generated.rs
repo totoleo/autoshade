@@ -132,1397 +132,1421 @@ pub const K_ACTIONS_UPDATED_RECIPE: Key = Key::Resource(114);
 pub const K_ACTIONS_VERSION_V_DELETED: Key = Key::Resource(115);
 pub const K_ACTIONS_VERSION_V_SAVED: Key = Key::Resource(116);
 pub const K_ACTIONS_WRITE_WHAT_TO_CHANGE_E_G_REMOVE_THE_WIRES_ON_THE: Key = Key::Resource(117);
-pub const K_AI_A_LOCAL_MODEL_QWEN3_VL_2B_4_3_GB_DOWNLOADED_ONCE: Key = Key::Resource(118);
-pub const K_AI_ADHERENCE: Key = Key::Resource(119);
-pub const K_AI_ADJUST: Key = Key::Resource(120);
-pub const K_AI_ADJUST_GENERATED_IMAGE_PAID_API: Key = Key::Resource(121);
-pub const K_AI_ADJUST_THE_SELECTED_CARD_S_DEVELOP_AS_YOU_ASK_TH: Key = Key::Resource(122);
-pub const K_AI_ADJUST_THE_SELECTED_VARIANT_PAID_API: Key = Key::Resource(123);
-pub const K_AI_AFTER_GENERATING_THE_STRUCTURAL_DIVERGENCE_D_VS: Key = Key::Resource(124);
-pub const K_AI_AFTER_GENERATING_USE_REVERSE_FIT_RECIPE_TO_TURN: Key = Key::Resource(125);
-pub const K_AI_AFTER_THE_FIT_SHOW_THE_TARGET_AND_THE_FITTED_REN: Key = Key::Resource(126);
-pub const K_AI_AFTER_THE_GLOBAL_FIT_TRIES_EXTRA_LOCAL_MASKS_WHE: Key = Key::Resource(127);
-pub const K_AI_AI_ADJUST: Key = Key::Resource(128);
-pub const K_AI_AI_ANALYSIS_AUTO_DEVELOP: Key = Key::Resource(129);
-pub const K_AI_AI_ANALYSIS_FULL_TEXT: Key = Key::Resource(130);
-pub const K_AI_AI_ANALYZE: Key = Key::Resource(131);
-pub const K_AI_AI_GENERATION_REVERSE_FIT: Key = Key::Resource(132);
-pub const K_AI_AI_PROPOSES_A_RECIPE_FROM_SCRATCH_THE_CONFIGURED: Key = Key::Resource(133);
-pub const K_AI_AI_REVIEW: Key = Key::Resource(134);
-pub const K_AI_ALSO_SHOW_THE_MODEL_THE_REFERENCE_PHOTOS: Key = Key::Resource(135);
-pub const K_AI_ANALYSIS_PAID_API: Key = Key::Resource(136);
-pub const K_AI_ASK_AFTER_EACH_AI_GENERATION: Key = Key::Resource(137);
-pub const K_AI_AUTO_RETRY_ONCE_IF_THE_RESULT_DIVERGES: Key = Key::Resource(138);
-pub const K_AI_BUILD_A_REFERENCE_LIBRARY_FIRST_THERE_IS_NO_REFE: Key = Key::Resource(139);
-pub const K_AI_BUILD_REBUILD: Key = Key::Resource(140);
-pub const K_AI_BUILDING: Key = Key::Resource(141);
-pub const K_AI_BUILT_BUT_NOT_SEARCHED_THE_SWITCH_ABOVE_IS_OFF: Key = Key::Resource(142);
-pub const K_AI_BUILT_D_AGO: Key = Key::Resource(143);
-pub const K_AI_BUILT_H_AGO: Key = Key::Resource(144);
-pub const K_AI_CHANGE_THE_GENERATED_PICTURE_WITH_THE_PROMPT_THE: Key = Key::Resource(145);
-pub const K_AI_CHOOSE_A_FOLDER_OF_FINISHED_PHOTOS_WHOSE_LOOK_YO: Key = Key::Resource(146);
-pub const K_AI_CHOOSE_REFERENCE: Key = Key::Resource(147);
-pub const K_AI_CLEAR: Key = Key::Resource(148);
-pub const K_AI_COMPARE_THE_ORIGINAL_GENERATED_IMAGES_AND_HAVE_T: Key = Key::Resource(149);
-pub const K_AI_DEEP_THINKING: Key = Key::Resource(150);
-pub const K_AI_DEEP_THINKING_ITS_WORKING: Key = Key::Resource(151);
-pub const K_AI_DIRECTION: Key = Key::Resource(152);
-pub const K_AI_E_G_DARKEN_THE_SKY_A_LITTLE_WARM_THE_FACES_MORE: Key = Key::Resource(153);
-pub const K_AI_E_G_WARMER_AND_MOODIER_LIFT_THE_SHADOWS: Key = Key::Resource(154);
-pub const K_AI_EACH_ANALYSIS_MEASURES_THIS_PHOTO_WITH_A_LOCAL_M: Key = Key::Resource(155);
-pub const K_AI_EXTRACT_STYLE: Key = Key::Resource(156);
-pub const K_AI_FINISHED_PHOTOS_FROM_WITH_LOOK_PHRASES: Key = Key::Resource(157);
-pub const K_AI_FIT_LOCAL_AREAS_TOO: Key = Key::Resource(158);
-pub const K_AI_FORGET_THIS_REFERENCE_AND_GO_BACK_TO_REVERSE_FIT: Key = Key::Resource(159);
-pub const K_AI_GENERATE_IMAGE: Key = Key::Resource(160);
-pub const K_AI_GENERATE_WHOLE_IMAGE_PAID_API: Key = Key::Resource(161);
-pub const K_AI_GPT_IMAGE_RENDER_QUALITY_HIGHER_LOOKS_BETTER_AND: Key = Key::Resource(162);
-pub const K_AI_GUIDED_BY: Key = Key::Resource(163);
-pub const K_AI_GUIDED_BY_THE_DIRECTION_THE_ANALYSIS_READS_NO_LI: Key = Key::Resource(164);
-pub const K_AI_HIGH: Key = Key::Resource(165);
-pub const K_AI_HOW_BOLD_THE_AI_S_EDIT_IS_A_DIFFERENT_AXIS_FROM: Key = Key::Resource(166);
-pub const K_AI_HOW_CLOSELY_THE_AI_FOLLOWS_YOUR_DIRECTION_DISABL: Key = Key::Resource(167);
-pub const K_AI_HOW_FAR_AI_PROPOSALS_FOLLOW_THE_LOOKS_IN_YOUR_RE: Key = Key::Resource(168);
-pub const K_AI_HOW_FAR_THE_FIT_MAY_MOVE_SLIDERS_ON_WEAK_EVIDENC: Key = Key::Resource(169);
-pub const K_AI_ITS_OWN_CRITIQUE_AGAINST_YOUR_STRENGTH_TARGET: Key = Key::Resource(170);
-pub const K_AI_LIBRARY_FILE: Key = Key::Resource(171);
-pub const K_AI_LOW: Key = Key::Resource(172);
-pub const K_AI_MAKE_THE_AI_SHOW_ITS_WORK_AND_LET_IT_ITERATE_THE: Key = Key::Resource(173);
-pub const K_AI_MATCH_A_LOOK_REVERSE_FIT_LOCAL: Key = Key::Resource(174);
-pub const K_AI_MEASURE_EVERY_FINISHED_PHOTO_IN_THAT_FOLDER_LOCA: Key = Key::Resource(175);
-pub const K_AI_MEDIUM: Key = Key::Resource(176);
-pub const K_AI_NO_LIBRARY: Key = Key::Resource(177);
-pub const K_AI_NO_RAW_FOLDER_REFERENCES_GO_WITHOUT_SETTINGS: Key = Key::Resource(178);
-pub const K_AI_NO_REFERENCE_LIBRARY_YET_THE_STYLE_SLIDER_ABOVE: Key = Key::Resource(179);
-pub const K_AI_OPT_IN_TO_SEMANTIC_REGIONS_BEYOND_THE_HISTORICAL: Key = Key::Resource(180);
-pub const K_AI_OPTIONAL_THE_FOLDER_YOUR_RAWS_LIVE_IN_ON_THE_NEX: Key = Key::Resource(181);
-pub const K_AI_PAINTED_AREA_ONLY: Key = Key::Resource(182);
-pub const K_AI_PHOTOS: Key = Key::Resource(183);
-pub const K_AI_PICK_A_FOLDER_FIRST: Key = Key::Resource(184);
-pub const K_AI_PICK_A_REFERENCE_BELOW_OR_GENERATE_AN_IMAGE_AND: Key = Key::Resource(185);
-pub const K_AI_PICK_FOLDER: Key = Key::Resource(186);
-pub const K_AI_PIXEL_LEVEL_AI_TOOLS_STAY_AT_THEIR_TOOLS_SELECT: Key = Key::Resource(187);
-pub const K_AI_PIXEL_TOOLS_IT_SUGGESTS_NOTHING_WAS_RUN: Key = Key::Resource(188);
-pub const K_AI_RAW_FOLDER: Key = Key::Resource(189);
-pub const K_AI_READING_THE_REFERENCE_LIBRARY: Key = Key::Resource(190);
-pub const K_AI_REFERENCE_LIBRARY: Key = Key::Resource(191);
-pub const K_AI_REFERENCE_LIBRARY_LOCAL: Key = Key::Resource(192);
-pub const K_AI_REPAINT_THE_WHOLE_IMAGE_WITH_GPT_IMAGE_STYLED_BY: Key = Key::Resource(193);
-pub const K_AI_RETRY_ONCE: Key = Key::Resource(194);
-pub const K_AI_RETRY_ONCE_RUNS_THE_AI_REVIEW_BEFORE_SAVING_IF_T: Key = Key::Resource(195);
-pub const K_AI_REVERSE_FIT_READS_THE_AI_GENERATED_CARD_S_PIXELS: Key = Key::Resource(196);
-pub const K_AI_REVERSE_FIT_RECIPE: Key = Key::Resource(197);
-pub const K_AI_REVERSE_FIT_STRENGTH: Key = Key::Resource(198);
-pub const K_AI_REVERSE_FIT_TOWARD_ANY_FINISHED_VERSION_OF_THIS: Key = Key::Resource(199);
-pub const K_AI_SEARCH_THE_LIBRARY_WHEN_ANALYSING: Key = Key::Resource(200);
-pub const K_AI_SELECT_A_AI_GENERATED_CARD_OR_ITS_EDIT_FIRST: Key = Key::Resource(201);
-pub const K_AI_STATISTICAL_FIT_REVERSE_THE_FRESHLY_GENERATED_LO: Key = Key::Resource(202);
-pub const K_AI_STOP_LOOKING_FOR_RAW_SETTINGS: Key = Key::Resource(203);
-pub const K_AI_STRENGTH: Key = Key::Resource(204);
-pub const K_AI_STYLE: Key = Key::Resource(205);
-pub const K_AI_STYLE_IS_AT_0_THE_ANALYSIS_READS_NO_LIBRARY: Key = Key::Resource(206);
-pub const K_AI_STYLE_TO_REPAINT_TOWARD_E_G_GOLDEN_HOUR_GLOW_MOO: Key = Key::Resource(207);
-pub const K_AI_TEXT: Key = Key::Resource(208);
-pub const K_AI_THE_AI_FOLLOWS_THE_DIRECTION_YOU_TYPE_THE_REFERE: Key = Key::Resource(209);
-pub const K_AI_THE_AI_FOLLOWS_THE_FINISHED_PHOTOS_IN_YOUR_REFER: Key = Key::Resource(210);
-pub const K_AI_THE_CANCELLED_AI_CALL_IS_STILL_RUNNING_AND_STILL: Key = Key::Resource(211);
-pub const K_AI_THE_LOOK_IT_AIMED_FOR: Key = Key::Resource(212);
-pub const K_AI_THE_NEGATIVE_THE_REVERSE_FIT_STARTS_FROM_THE_ORI: Key = Key::Resource(213);
-pub const K_AI_THE_REFERENCE_LIBRARY_COULD_NOT_BE_READ_REBUILD: Key = Key::Resource(214);
-pub const K_AI_THIS_SLIDER_DOES_NOTHING_UNTIL_A_REFERENCE_LIBRA: Key = Key::Resource(215);
-pub const K_AI_TURN_ON_AI_REVIEW_FIRST_RETRY_ONCE_REPEATS_THAT: Key = Key::Resource(216);
-pub const K_AI_TYPE_WHAT_TO_CHANGE_ON_THE_SELECTED_CARD_THE_AI: Key = Key::Resource(217);
-pub const K_AI_UP_TO_FOUR_SEMANTIC_REGIONS: Key = Key::Resource(218);
-pub const K_AI_USES_THE_REVERSE_FIT_STRENGTH_DIAL_ABOVE_AS_ITS: Key = Key::Resource(219);
-pub const K_AI_VIEW_FULL_TEXT: Key = Key::Resource(220);
-pub const K_AI_WHAT_IT_SAW: Key = Key::Resource(221);
-pub const K_AI_WHAT_TO_CHANGE_E_G_MAKE_THE_SKY_BLUER_REMOVE_THE: Key = Key::Resource(222);
-pub const K_AI_WHEN_AI_GENERATE_LANDS_A_NEW_CARD_ASK_WHETHER_TO: Key = Key::Resource(223);
-pub const K_AI_WHOLE_IMAGE_PAINT_AN_AREA_TO_LIMIT_IT: Key = Key::Resource(224);
-pub const K_AI_WILL_UPLOAD_UP_TO_3_MORE_IMAGES_PER_ANALYSIS_CAL: Key = Key::Resource(225);
-pub const K_AI_WITH_RAW_SETTINGS: Key = Key::Resource(226);
-pub const K_AI_WRITE_LOOK_PHRASES_LOCAL_MODEL: Key = Key::Resource(227);
-pub const K_APP_A_QUARTER_TURN_ANTICLOCKWISE_THE_CROP_AND_EVERY: Key = Key::Resource(228);
-pub const K_APP_A_QUARTER_TURN_CLOCKWISE_THE_CROP_AND_EVERY_MASK: Key = Key::Resource(229);
-pub const K_APP_A_SYSTEM_FONT_WAS_FOUND_BUT_NOT_LOADED_FILE_NAME: Key = Key::Resource(230);
-pub const K_APP_ADD_MOVE_DELETE_POINT: Key = Key::Resource(231);
-pub const K_APP_AI_AUTO_EDIT_RAW_PROCESSING: Key = Key::Resource(232);
-pub const K_APP_ALT_CLICK: Key = Key::Resource(233);
-pub const K_APP_AN_OPERATION_IS_STILL_RUNNING_WAIT_FOR_IT_TO_FIN: Key = Key::Resource(234);
-pub const K_APP_B_HOLD: Key = Key::Resource(235);
-pub const K_APP_BACK_TO_THIS_PHOTO_S_FRESH_OPEN_LOOK_SLIDERS_NEU: Key = Key::Resource(236);
-pub const K_APP_BATCH: Key = Key::Resource(237);
-pub const K_APP_BEFORE_AFTER_SIDE_BY_SIDE: Key = Key::Resource(238);
-pub const K_APP_BEFORE_AFTER_TOGGLE: Key = Key::Resource(239);
-pub const K_APP_BEFORE_SOURCE: Key = Key::Resource(240);
-pub const K_APP_BRUSH_SIZE_PAINT_CLONE_ARMED: Key = Key::Resource(241);
-pub const K_APP_BUSY_UNDO_AND_REDO_UNLOCK_WHEN_THE_CURRENT_TASK: Key = Key::Resource(242);
-pub const K_APP_BUSY_WAIT_FOR_THE_CURRENT_TASK_TO_FINISH_BEFORE: Key = Key::Resource(243);
-pub const K_APP_CANCEL: Key = Key::Resource(244);
-pub const K_APP_CLICK_A_THUMBNAIL_IN_THE_LIBRARY_OR_PRESS_CTRL_O: Key = Key::Resource(245);
-pub const K_APP_COMMIT_THE_CROP_EXIT_THE_TOOL: Key = Key::Resource(246);
-pub const K_APP_COMPARE: Key = Key::Resource(247);
-pub const K_APP_COMPARE_ORIGINAL: Key = Key::Resource(248);
-pub const K_APP_COPY_RECIPE_PASTE_TO_SELECTED: Key = Key::Resource(249);
-pub const K_APP_CTRL_O_OR_DRAG_A_FILE_INTO_THE_WINDOW: Key = Key::Resource(250);
-pub const K_APP_CTRL_S_SAVE_THIS_PHOTO_S_DEVELOP_RECIPE_A_LIGHTR: Key = Key::Resource(251);
-pub const K_APP_CTRL_SHIFT_E_OR_CTRL_E_FULL_RESOLUTION_RENDER_TO: Key = Key::Resource(252);
-pub const K_APP_CTRL_Y_REDO_THE_UNDONE_EDIT: Key = Key::Resource(253);
-pub const K_APP_CTRL_Z_UNDO_THE_LAST_EDIT: Key = Key::Resource(254);
-pub const K_APP_CURVE_CLICK_DRAG_DRAG_OUT: Key = Key::Resource(255);
-pub const K_APP_DOUBLE_CLICK_CANVAS: Key = Key::Resource(256);
-pub const K_APP_DRAG_A_MASK_HANDLE: Key = Key::Resource(257);
-pub const K_APP_DRAG_ON_THE_IMAGE_TO_DRAW_A_LINEAR_GRADIENT_STAR: Key = Key::Resource(258);
-pub const K_APP_DRAG_ON_THE_IMAGE_TO_DRAW_A_RADIAL_ELLIPTICAL_AR: Key = Key::Resource(259);
-pub const K_APP_DRAG_WHEN_ZOOMED: Key = Key::Resource(260);
-pub const K_APP_DROP_TO_OPEN: Key = Key::Resource(261);
-pub const K_APP_ENTER_EXIT_CROP: Key = Key::Resource(262);
-pub const K_APP_EVERY_SHORTCUT_ABOVE_SHIPS_FREE_NO_CREATIVE_TIER: Key = Key::Resource(263);
-pub const K_APP_EXIT_TOOL_CLOSE_THIS_WINDOW: Key = Key::Resource(264);
-pub const K_APP_EXITED_THE_CURRENT_TOOL_ESC: Key = Key::Resource(265);
-pub const K_APP_EXPORT: Key = Key::Resource(266);
-pub const K_APP_EXPORT_TO: Key = Key::Resource(267);
-pub const K_APP_EXPORT_TO_A_ONE_OFF_PATH: Key = Key::Resource(268);
-pub const K_APP_EXPORT_TO_THE_DESTINATION_DESTINATION_SETTINGS_I: Key = Key::Resource(269);
-pub const K_APP_FIT_1_1: Key = Key::Resource(270);
-pub const K_APP_FUN_FACT_THIS_EMPTY_STATE_FINISHED_LOADING_WHILE: Key = Key::Resource(271);
-pub const K_APP_HIDE_SHOW_THE_SIDE_PANELS: Key = Key::Resource(272);
-pub const K_APP_HOVER_A_SLIDER: Key = Key::Resource(273);
-pub const K_APP_KEYBOARD_SHORTCUTS_F1: Key = Key::Resource(274);
-pub const K_APP_LINEAR_RADIAL_GRADIENT: Key = Key::Resource(275);
-pub const K_APP_LOCK_TO_HORIZONTAL_VERTICAL: Key = Key::Resource(276);
-pub const K_APP_NO_PHOTO_OPEN: Key = Key::Resource(277);
-pub const K_APP_NUDGE_ITS_VALUE_SHIFT_10: Key = Key::Resource(278);
-pub const K_APP_OPEN_FOLDER: Key = Key::Resource(279);
-pub const K_APP_OPEN_PHOTO: Key = Key::Resource(280);
-pub const K_APP_OPEN_PHOTO__2: Key = Key::Resource(281);
-pub const K_APP_OPEN_PHOTO_CTRL_O: Key = Key::Resource(282);
-pub const K_APP_OPENED_THE_FIRST_FOLDER_MORE_DROPPED_ITEM_S_IGNO: Key = Key::Resource(283);
-pub const K_APP_OPENED_THE_FIRST_PHOTO_MORE_IGNORED_DROP_THEIR_F: Key = Key::Resource(284);
-pub const K_APP_OR_DRAG_A_RAW_IMAGE_STRAIGHT_INTO_THE_WINDOW_DRA: Key = Key::Resource(285);
-pub const K_APP_PAINT_MASK_BRUSH: Key = Key::Resource(286);
-pub const K_APP_PAN: Key = Key::Resource(287);
-pub const K_APP_PAN_CTRL_DRAG_BOX_SELECT: Key = Key::Resource(288);
-pub const K_APP_PICK_A_PATH_FOR_THIS_EXPORT_ONLY_THE_DESTINATION: Key = Key::Resource(289);
-pub const K_APP_RECIPE_COPIED_CTRL_CLICK_TO_PICK_SEVERAL_THEN_PA: Key = Key::Resource(290);
-pub const K_APP_REDO: Key = Key::Resource(291);
-pub const K_APP_RESET: Key = Key::Resource(292);
-pub const K_APP_RESET_TO_ITS_DEFAULT: Key = Key::Resource(293);
-pub const K_APP_RESHAPE_MOVE_THE_SELECTED_MASK: Key = Key::Resource(294);
-pub const K_APP_RETOUCH_STAMP: Key = Key::Resource(295);
-pub const K_APP_ROTATION_IS_OFF_WHILE_THIS_PHOTO_CARRIES_RENDERE: Key = Key::Resource(296);
-pub const K_APP_SAMPLE_CLONE_SOURCE: Key = Key::Resource(297);
-pub const K_APP_SAVE_DEVELOP: Key = Key::Resource(298);
-pub const K_APP_SAVE_DEVELOP_RECIPE_XMP_FOR_RAW: Key = Key::Resource(299);
-pub const K_APP_SCROLL: Key = Key::Resource(300);
-pub const K_APP_SETTINGS: Key = Key::Resource(301);
-pub const K_APP_SETTINGS_AI_PROVIDER_MODEL_API_KEY: Key = Key::Resource(302);
-pub const K_APP_SHIFT_WHILE_DRAWING_A_GRADIENT: Key = Key::Resource(303);
-pub const K_APP_SHORTCUTS: Key = Key::Resource(304);
-pub const K_APP_SIDE_BY_SIDE_SINGLE_VIEW: Key = Key::Resource(305);
-pub const K_APP_SINGLE: Key = Key::Resource(306);
-pub const K_APP_SLIDER_DOUBLE_CLICK_RIGHT_CLICK: Key = Key::Resource(307);
-pub const K_APP_SPACE_DRAG_MIDDLE_DRAG: Key = Key::Resource(308);
-pub const K_APP_STEP_THROUGH_THE_LIBRARY: Key = Key::Resource(309);
-pub const K_APP_STEP_THROUGH_THE_LIBRARY_OUTSIDE_THE_CONTROLS_PA: Key = Key::Resource(310);
-pub const K_APP_STOP_WAITING_THE_APP_UNBLOCKS_NOW_AND_THE_LATE_R: Key = Key::Resource(311);
-pub const K_APP_THE_EDIT_FILLS_THE_CANVAS_HOLD_B_TO_QUICKLY_COMP: Key = Key::Resource(312);
-pub const K_APP_THIS_CARD_DIFFERS_FROM_ITS_SAVED_DEVELOP_CTRL_S: Key = Key::Resource(313);
-pub const K_APP_THIS_CHEAT_SHEET: Key = Key::Resource(314);
-pub const K_APP_TOGGLE_CLIPPING_WARNING: Key = Key::Resource(315);
-pub const K_APP_TOGGLE_MASK_OVERLAY_CROP_CYCLE_GRID: Key = Key::Resource(316);
-pub const K_APP_TURN_LEFT: Key = Key::Resource(317);
-pub const K_APP_TURN_RIGHT: Key = Key::Resource(318);
-pub const K_APP_UNDO: Key = Key::Resource(319);
-pub const K_APP_UNDO_REDO: Key = Key::Resource(320);
-pub const K_APP_UNSAVED: Key = Key::Resource(321);
-pub const K_APP_UNSUPPORTED_FILE_TYPE: Key = Key::Resource(322);
-pub const K_APP_UNSUPPORTED_FILE_TYPE_MORE_DROPPED_ITEM_S_IGNORE: Key = Key::Resource(323);
-pub const K_APP_WB_EYEDROPPER: Key = Key::Resource(324);
-pub const K_APP_WB_EYEDROPPER_CLICK_A_SPOT_THAT_SHOULD_BE_NEUTRA: Key = Key::Resource(325);
-pub const K_APP_ZOOM_IN_OUT_FIT_1_1: Key = Key::Resource(326);
-pub const K_APP_ZOOM_TOWARD_CURSOR: Key = Key::Resource(327);
-pub const K_CANVAS_1280PX_FLUID: Key = Key::Resource(328);
-pub const K_CANVAS_4096PX_INSPECT: Key = Key::Resource(329);
-pub const K_CANVAS_A_LIGHTROOM_SIDECAR_SITS_BESIDE_THIS_PHOTO_BUT_C: Key = Key::Resource(330);
-pub const K_CANVAS_A_SECOND_SAVED_DEVELOP_EXISTS_AT_AN_OLDER_SPELLI: Key = Key::Resource(331);
-pub const K_CANVAS_AFTER_DRAG_A_BOX_LOCAL_AI_SCROLL_TO_ZOOM_SPACE_M: Key = Key::Resource(332);
-pub const K_CANVAS_BEFORE_SOURCE_PRESS_AGAIN_OR_ESC_TO_RETURN_TO_ED: Key = Key::Resource(333);
-pub const K_CANVAS_BEFORE_SOURCE_RELEASE_B_TO_RETURN_TO_EDITING: Key = Key::Resource(334);
-pub const K_CANVAS_BRUSH_PAINT_THE_AREA_TO_ADJUST_ESC_TO_EXIT: Key = Key::Resource(335);
-pub const K_CANVAS_BRUSH_PAINT_THE_AREA_TO_CLONE_OVER_ESC_TO_EXIT: Key = Key::Resource(336);
-pub const K_CANVAS_BRUSH_PAINT_THE_AREA_TO_HEAL_ESC_TO_EXIT: Key = Key::Resource(337);
-pub const K_CANVAS_BRUSH_PAINT_THE_AREA_TO_REMOVE_OR_FILL_ESC_TO_EX: Key = Key::Resource(338);
-pub const K_CANVAS_BUSY_THE_PREVIEW_RESOLUTION_SWITCH_WAS_NOT_APPLI: Key = Key::Resource(339);
-pub const K_CANVAS_CLIPPING_WARNING_J_RED_HIGHLIGHT_CLIP_BLUE_SHADO: Key = Key::Resource(340);
-pub const K_CANVAS_COLOR_RANGE_CLICK_THE_COLOR_TO_PICK_IN_THE_IMAGE: Key = Key::Resource(341);
-pub const K_CANVAS_COULD_NOT_OPEN: Key = Key::Resource(342);
-pub const K_CANVAS_CROP_DRAG_CORNERS_EDGES_TO_RESIZE_INSIDE_TO_MOVE: Key = Key::Resource(343);
-pub const K_CANVAS_EDITS_SAVED_UNDER_AN_OLDER_SPELLING_OF_THIS_PHOT: Key = Key::Resource(344);
-pub const K_CANVAS_FIT: Key = Key::Resource(345);
-pub const K_CANVAS_FIT_THE_WHOLE_IMAGE_TO_THE_CANVAS_DOUBLE_CLICK_T: Key = Key::Resource(346);
-pub const K_CANVAS_LINEAR_GRADIENT_DRAG_FROM_THE_FULLY_APPLIED_SIDE: Key = Key::Resource(347);
-pub const K_CANVAS_MANUAL: Key = Key::Resource(348);
-pub const K_CANVAS_MASK_BRUSH_PAINT_TO_SELECT_ERASE_REMOVES_APPLY_B: Key = Key::Resource(349);
-pub const K_CANVAS_MORE: Key = Key::Resource(350);
-pub const K_CANVAS_POINT_COLOR_EYEDROPPER_CLICK_THE_COLOUR_TO_ADJUS: Key = Key::Resource(351);
-pub const K_CANVAS_PREPARING_PREVIEW: Key = Key::Resource(352);
-pub const K_CANVAS_PREVIEW_PIXELS_1_1_DOUBLE_CLICK_THE_IMAGE_TO_TOG: Key = Key::Resource(353);
-pub const K_CANVAS_PREVIEW_RESOLUTION_KEPT_A_GENERATED_VARIANT_S_PI: Key = Key::Resource(354);
-pub const K_CANVAS_PREVIEW_RESOLUTION_KEPT_THIS_CANVAS_S_RETOUCH_MA: Key = Key::Resource(355);
-pub const K_CANVAS_PREVIEW_RESOLUTION_KEPT_THIS_RETOUCHED_CANVAS_HA: Key = Key::Resource(356);
-pub const K_CANVAS_PREVIEW_RESOLUTION_PX_RE_DECODED: Key = Key::Resource(357);
-pub const K_CANVAS_RADIAL_GRADIENT_DRAG_TO_DRAW_AN_ELLIPTICAL_AREA: Key = Key::Resource(358);
-pub const K_CANVAS_READY_ADJUST_SLIDERS_OR_RUN_AI_ANALYZE: Key = Key::Resource(359);
-pub const K_CANVAS_READY_RESTORED_SAVED_EDITS_RESET_RETURNS_TO_NEUT: Key = Key::Resource(360);
-pub const K_CANVAS_READY_RESTORED_THIS_SESSION_S_UNSAVED_EDITS_NOT: Key = Key::Resource(361);
-pub const K_CANVAS_RECIPE_LIMITS_DISCARDED_MASK_S_COMPONENT_S_CURVE: Key = Key::Resource(362);
-pub const K_CANVAS_RECIPE_LIMITS_DISCARDED_MASK_S_COMPONENT_S_CURVE__2: Key = Key::Resource(363);
-pub const K_CANVAS_RESTORED_PIXELS_STAY_AT_PX_THEIR_OWN_BAKE: Key = Key::Resource(364);
-pub const K_CANVAS_SAVED_BEFORE_THIS_VERSION_S_STARTING_LOOK_RENDER: Key = Key::Resource(365);
-pub const K_CANVAS_STAMP_ALT_CLICK_TO_SET_THE_SOURCE_DRAG_TO_BRUSH: Key = Key::Resource(366);
-pub const K_CANVAS_THE_CANVAS_COULD_NOT_BE_DEVELOPED_UNDER_THIS_PHO: Key = Key::Resource(367);
-pub const K_CANVAS_THE_CANVAS_PIXELS_STAY_AT_PX_THEIR_OWN_BAKE_EDIT: Key = Key::Resource(368);
-pub const K_CANVAS_THE_SAVED_RETOUCH_MASTER_COULD_NOT_BE_LOADED_OPE: Key = Key::Resource(369);
-pub const K_CANVAS_THIS_LIGHTROOM_SIDECAR_CARRIES_GLOBAL_SETTING_S: Key = Key::Resource(370);
-pub const K_CANVAS_THIS_PHOTO_S_AI_IMAGE_AND_THE_EDITS_OVER_IT_NOW: Key = Key::Resource(371);
-pub const K_CANVAS_THIS_PHOTO_S_VARIANT_LIST_VARIANTS_JSON_IN_ITS_D: Key = Key::Resource(372);
-pub const K_CANVAS_THIS_RAW_CARRIES_AN_EMBEDDED_XMP_DEVELOP_THAT_CO: Key = Key::Resource(373);
-pub const K_CANVAS_THIS_VARIANT_S_SAVED_MASTER_COULD_NOT_BE_LOADED: Key = Key::Resource(374);
-pub const K_CANVAS_WB_EYEDROPPER_CLICK_A_SPOT_THAT_SHOULD_BE_NEUTRA: Key = Key::Resource(375);
-pub const K_CANVAS_WORKING_PREVIEW_RESOLUTION_1280_IS_SMOOTHEST_ON: Key = Key::Resource(376);
-pub const K_CANVAS_XMP_NUMERIC_SETTING_S_UNREADABLE_RESTORED_AS_NEU: Key = Key::Resource(377);
-pub const K_DEVELOP_100_EXACTLY_WHAT_THE_PROFILE_SAYS_0_SWITCHES_THA: Key = Key::Resource(378);
-pub const K_DEVELOP_A_GENERATED_IMAGE_STAYS_AS_GENERATED_THE_FIRST_E: Key = Key::Resource(379);
-pub const K_DEVELOP_A_GENERATED_VARIANT_S_LOOK_LIVES_IN_ITS_PIXELS_T: Key = Key::Resource(380);
-pub const K_DEVELOP_A_HUE_WINDOW_CORRECTS_NOTHING_UNTIL_ITS_AMOUNT_I: Key = Key::Resource(381);
-pub const K_DEVELOP_A_RELATIVE_GREEN_MAGENTA_SHIFT_100_INSIDE_THE_MA: Key = Key::Resource(382);
-pub const K_DEVELOP_A_RELATIVE_WARM_COOL_SHIFT_100_AROUND_A_FIXED_55: Key = Key::Resource(383);
-pub const K_DEVELOP_A_SAVE_DIALOG_OPENS_ON_EVERY_EXPORT: Key = Key::Resource(384);
-pub const K_DEVELOP_A_SMOOTH_LOCAL_COLOUR_TONE_FIELD_THE_REVERSE_FIT: Key = Key::Resource(385);
-pub const K_DEVELOP_A_XMP_ALREADY_SITS_BESIDE_THIS_PHOTO_LIGHTROOM_S: Key = Key::Resource(386);
-pub const K_DEVELOP_ADD: Key = Key::Resource(387);
-pub const K_DEVELOP_ADD__2: Key = Key::Resource(388);
-pub const K_DEVELOP_AI: Key = Key::Resource(389);
-pub const K_DEVELOP_AI_DENOISE_BEFORE_DEVELOPING_AT_THE_EXPORT_DENOI: Key = Key::Resource(390);
-pub const K_DEVELOP_AI_DENOISE_NOW: Key = Key::Resource(391);
-pub const K_DEVELOP_AI_DENOISE_ON_EXPORT: Key = Key::Resource(392);
-pub const K_DEVELOP_AI_DENOISE_STRENGTH: Key = Key::Resource(393);
-pub const K_DEVELOP_ALIGNMENT_IS_THE_EXPENSIVE_HALF_OF_A_STACK_AND_O: Key = Key::Resource(394);
-pub const K_DEVELOP_ALL_REGIONS: Key = Key::Resource(395);
-pub const K_DEVELOP_AMOUNT: Key = Key::Resource(396);
-pub const K_DEVELOP_ANGLE: Key = Key::Resource(397);
-pub const K_DEVELOP_APPLIED_BY_EXPORT_IN_THE_TOOLBAR_CTRL_SHIFT_E_OR: Key = Key::Resource(398);
-pub const K_DEVELOP_APPLY: Key = Key::Resource(399);
-pub const K_DEVELOP_AS_SHOT_K_TINT: Key = Key::Resource(400);
-pub const K_DEVELOP_ASPECT: Key = Key::Resource(401);
-pub const K_DEVELOP_AUTO_ARCHIVED: Key = Key::Resource(402);
-pub const K_DEVELOP_AUTO_LATERAL_CA: Key = Key::Resource(403);
-pub const K_DEVELOP_B_W_MIX: Key = Key::Resource(404);
-pub const K_DEVELOP_BALANCE: Key = Key::Resource(405);
-pub const K_DEVELOP_BIREFNET_SALIENT_SUBJECT_SEGMENTATION_BITMAP_MAS: Key = Key::Resource(406);
-pub const K_DEVELOP_BITMAP: Key = Key::Resource(407);
-pub const K_DEVELOP_BITMAP_RASTER_UNREADABLE_THIS_MASK_CURRENTLY_HAS: Key = Key::Resource(408);
-pub const K_DEVELOP_BLACK_WHITE: Key = Key::Resource(409);
-pub const K_DEVELOP_BLACKS: Key = Key::Resource(410);
-pub const K_DEVELOP_BLEND: Key = Key::Resource(411);
-pub const K_DEVELOP_BLENDING: Key = Key::Resource(412);
-pub const K_DEVELOP_BLUE_PRIMARY: Key = Key::Resource(413);
-pub const K_DEVELOP_BLUE_YELLOW: Key = Key::Resource(414);
-pub const K_DEVELOP_BRIGHTNESS: Key = Key::Resource(415);
-pub const K_DEVELOP_BRUSH: Key = Key::Resource(416);
-pub const K_DEVELOP_BRUSH__2: Key = Key::Resource(417);
-pub const K_DEVELOP_BRUSH_EDIT_THIS_MASK_PAINT_ADDS_ERASE_REMOVES_AP: Key = Key::Resource(418);
-pub const K_DEVELOP_CALIBRATION: Key = Key::Resource(419);
-pub const K_DEVELOP_CAMERA_PROFILE: Key = Key::Resource(420);
-pub const K_DEVELOP_CARRIED_THROUGH_TO_THE_SIDECAR_UNCHANGED_AUTOSHA: Key = Key::Resource(421);
-pub const K_DEVELOP_CARRIES_REVERSE_FIT_RECOLOUR_WRITTEN_TO_XMP_AS_T: Key = Key::Resource(422);
-pub const K_DEVELOP_CHROMATIC_ABERRATION: Key = Key::Resource(423);
-pub const K_DEVELOP_CHROMATIC_ABERRATION_MANUAL: Key = Key::Resource(424);
-pub const K_DEVELOP_CLARITY: Key = Key::Resource(425);
-pub const K_DEVELOP_CLEAR: Key = Key::Resource(426);
-pub const K_DEVELOP_CLEAR_CROP: Key = Key::Resource(427);
-pub const K_DEVELOP_CLICK_A_COLOUR_IN_THE_IMAGE_TO_ADD_A_SWATCH_ITS: Key = Key::Resource(428);
-pub const K_DEVELOP_CLICK_A_SPOT_IN_THE_IMAGE_THAT_SHOULD_BE_NEUTRAL: Key = Key::Resource(429);
-pub const K_DEVELOP_CLICK_AGAIN_TO_DELETE_THIS_VARIANT_IT_CANNOT_BE: Key = Key::Resource(430);
-pub const K_DEVELOP_CLICK_IN_IMAGE: Key = Key::Resource(431);
-pub const K_DEVELOP_CLICK_THE_COLOR_TO_PICK_IN_THE_IMAGE_THE_SAME_CO: Key = Key::Resource(432);
-pub const K_DEVELOP_CLICK_TO_SWITCH_TO_THIS_VARIANT_LOSSLESS: Key = Key::Resource(433);
-pub const K_DEVELOP_CLICK_TO_SWITCH_TO_THIS_VARIANT_LOSSLESS_CTRL_S: Key = Key::Resource(434);
-pub const K_DEVELOP_COLOR: Key = Key::Resource(435);
-pub const K_DEVELOP_COLOR_GRADING: Key = Key::Resource(436);
-pub const K_DEVELOP_COLOR_MIXER_HSL: Key = Key::Resource(437);
-pub const K_DEVELOP_COLOR_RANGE: Key = Key::Resource(438);
-pub const K_DEVELOP_COLOR_RANGE_CLICK_THE_COLOR_TO_PICK_IN_THE_IMAGE: Key = Key::Resource(439);
-pub const K_DEVELOP_COLOR_TINT: Key = Key::Resource(440);
-pub const K_DEVELOP_COLOR_TINT_HUE: Key = Key::Resource(441);
-pub const K_DEVELOP_COLOUR_FIELD: Key = Key::Resource(442);
-pub const K_DEVELOP_COLOUR_NOISE_DETAIL: Key = Key::Resource(443);
-pub const K_DEVELOP_COLOUR_NOISE_REDUCTION: Key = Key::Resource(444);
-pub const K_DEVELOP_COLOUR_NOISE_SMOOTHNESS: Key = Key::Resource(445);
-pub const K_DEVELOP_COLOUR_SPACE: Key = Key::Resource(446);
-pub const K_DEVELOP_CONSTRAIN_CROP: Key = Key::Resource(447);
-pub const K_DEVELOP_CONTRACT: Key = Key::Resource(448);
-pub const K_DEVELOP_CONTRAST: Key = Key::Resource(449);
-pub const K_DEVELOP_COPY_THIS_PHOTO_S_STORED_LIGHTROOM_ACR_SIDECAR_I: Key = Key::Resource(450);
-pub const K_DEVELOP_COPY_THIS_VARIANT_S_DEVELOP_ONTO_THE_ORIGINAL_CA: Key = Key::Resource(451);
-pub const K_DEVELOP_CREATIVE_PROFILE: Key = Key::Resource(452);
-pub const K_DEVELOP_CROP: Key = Key::Resource(453);
-pub const K_DEVELOP_CURRENT: Key = Key::Resource(454);
-pub const K_DEVELOP_CURVE: Key = Key::Resource(455);
-pub const K_DEVELOP_CURVES: Key = Key::Resource(456);
-pub const K_DEVELOP_CUSTOM_WHITE_BALANCE_OFF_AS_SHOT: Key = Key::Resource(457);
-pub const K_DEVELOP_DARKS: Key = Key::Resource(458);
-pub const K_DEVELOP_DEFRINGE: Key = Key::Resource(459);
-pub const K_DEVELOP_DEHAZE: Key = Key::Resource(460);
-pub const K_DEVELOP_DELETE_THIS_MASK_ITS_STACK_ORDER_SHIFTS_THE_ONES: Key = Key::Resource(461);
-pub const K_DEVELOP_DELETE_THIS_SNAPSHOT_ITS_FROZEN_MASK_RASTERS_GO: Key = Key::Resource(462);
-pub const K_DEVELOP_DELETE_THIS_VARIANT: Key = Key::Resource(463);
-pub const K_DEVELOP_DENOISE_THIS_CARD_S_PIXELS_AT_FULL_RESOLUTION_A: Key = Key::Resource(464);
-pub const K_DEVELOP_DESTINATION: Key = Key::Resource(465);
-pub const K_DEVELOP_DETAIL: Key = Key::Resource(466);
-pub const K_DEVELOP_DETAIL_AI_DENOISE_STRENGTH_INDEPENDENT_OF_THE_EX: Key = Key::Resource(467);
-pub const K_DEVELOP_DETAIL_LENS: Key = Key::Resource(468);
-pub const K_DEVELOP_DEVELOP: Key = Key::Resource(469);
-pub const K_DEVELOP_DEVELOP_OVER_AI_PIXELS_NO_XMP: Key = Key::Resource(470);
-pub const K_DEVELOP_DISTORTION: Key = Key::Resource(471);
-pub const K_DEVELOP_DISTORTION_AMOUNT: Key = Key::Resource(472);
-pub const K_DEVELOP_DONE: Key = Key::Resource(473);
-pub const K_DEVELOP_DOUBLE_CLICK_RIGHT_CLICK_RESETS_HOVER_NUDGES_SHI: Key = Key::Resource(474);
-pub const K_DEVELOP_DRAG_ON_THE_IMAGE_START_FULLY_APPLIED_SIDE_END_U: Key = Key::Resource(475);
-pub const K_DEVELOP_DRAG_ON_THE_IMAGE_THE_NEW_SHAPE_COMPOSES_ONTO_TH: Key = Key::Resource(476);
-pub const K_DEVELOP_DRAG_ON_THE_IMAGE_TO_ADD_A_LINEAR_SHAPE_TO_THIS: Key = Key::Resource(477);
-pub const K_DEVELOP_DRAG_ON_THE_IMAGE_TO_ADD_AN_ELLIPTICAL_SHAPE_TO: Key = Key::Resource(478);
-pub const K_DEVELOP_DRAG_ON_THE_IMAGE_TO_DRAW_AN_ELLIPTICAL_AREA: Key = Key::Resource(479);
-pub const K_DEVELOP_DRAG_TO_REORDER: Key = Key::Resource(480);
-pub const K_DEVELOP_DROP_THIS_MASK_S_PER_CHANNEL_RECOLOUR_GAINS_ONE: Key = Key::Resource(481);
-pub const K_DEVELOP_DUPLICATE_THIS_MASK_BITMAP_RASTERS_ARE_COPIED_SO: Key = Key::Resource(482);
-pub const K_DEVELOP_EDGE_FEATHER: Key = Key::Resource(483);
-pub const K_DEVELOP_EDIT_RASTER: Key = Key::Resource(484);
-pub const K_DEVELOP_EFFECTS: Key = Key::Resource(485);
-pub const K_DEVELOP_ENGINE_ONLY: Key = Key::Resource(486);
-pub const K_DEVELOP_ENTER_CROP: Key = Key::Resource(487);
-pub const K_DEVELOP_ERASE: Key = Key::Resource(488);
-pub const K_DEVELOP_EXPAND: Key = Key::Resource(489);
-pub const K_DEVELOP_EXPORT_AI_DENOISE_STRENGTH_INDEPENDENT_OF_THE_DE: Key = Key::Resource(490);
-pub const K_DEVELOP_EXPORT_DENOISE_STRENGTH: Key = Key::Resource(491);
-pub const K_DEVELOP_EXPORT_XMP_BESIDE_THE_PHOTO: Key = Key::Resource(492);
-pub const K_DEVELOP_EXPOSURE: Key = Key::Resource(493);
-pub const K_DEVELOP_EYEDROPPER: Key = Key::Resource(494);
-pub const K_DEVELOP_FEATHER: Key = Key::Resource(495);
-pub const K_DEVELOP_FLIP: Key = Key::Resource(496);
-pub const K_DEVELOP_FORMAT: Key = Key::Resource(497);
-pub const K_DEVELOP_FROM: Key = Key::Resource(498);
-pub const K_DEVELOP_FULL_RES_REFINE: Key = Key::Resource(499);
-pub const K_DEVELOP_GLOBAL: Key = Key::Resource(500);
-pub const K_DEVELOP_GRAIN: Key = Key::Resource(501);
-pub const K_DEVELOP_GRAIN_AMOUNT: Key = Key::Resource(502);
-pub const K_DEVELOP_GRAIN_ROUGHNESS: Key = Key::Resource(503);
-pub const K_DEVELOP_GRAIN_SIZE: Key = Key::Resource(504);
-pub const K_DEVELOP_GREEN_AMOUNT: Key = Key::Resource(505);
-pub const K_DEVELOP_GREEN_HUE_HIGH: Key = Key::Resource(506);
-pub const K_DEVELOP_GREEN_HUE_LOW: Key = Key::Resource(507);
-pub const K_DEVELOP_GREEN_PRIMARY: Key = Key::Resource(508);
-pub const K_DEVELOP_GROW_THE_SELECTION_ONE_STEP_BAKES_A_NEW_RASTER: Key = Key::Resource(509);
-pub const K_DEVELOP_HDR_EDIT_MODE: Key = Key::Resource(510);
-pub const K_DEVELOP_HDR_MERGE_AN_EXPOSURE_BRACKET_INTO_ONE_FRAME_HOL: Key = Key::Resource(511);
-pub const K_DEVELOP_HDR_SDR: Key = Key::Resource(512);
-pub const K_DEVELOP_HEADROOM_STOPS: Key = Key::Resource(513);
-pub const K_DEVELOP_HIDDEN_SAVED_FROM_ANOTHER_VARIANT: Key = Key::Resource(514);
-pub const K_DEVELOP_HIGHLIGHT_SPLIT: Key = Key::Resource(515);
-pub const K_DEVELOP_HIGHLIGHTS: Key = Key::Resource(516);
-pub const K_DEVELOP_HORIZONTAL: Key = Key::Resource(517);
-pub const K_DEVELOP_HUE: Key = Key::Resource(518);
-pub const K_DEVELOP_HUE_SHIFT: Key = Key::Resource(519);
-pub const K_DEVELOP_INTERSECT: Key = Key::Resource(520);
-pub const K_DEVELOP_INTERSECT__2: Key = Key::Resource(521);
-pub const K_DEVELOP_INVERT: Key = Key::Resource(522);
-pub const K_DEVELOP_ITS_BAKED_TONE_CURVE_AND_SLIDERS_DO_NOT_RENDER: Key = Key::Resource(523);
-pub const K_DEVELOP_ITS_CREATIVE_COLOUR_TABLE_RENDERS_ITS_BAKED_TONE: Key = Key::Resource(524);
-pub const K_DEVELOP_JPEG_QUALITY: Key = Key::Resource(525);
-pub const K_DEVELOP_LENS: Key = Key::Resource(526);
-pub const K_DEVELOP_LENS_VIGNETTING: Key = Key::Resource(527);
-pub const K_DEVELOP_LIGHTROOM_S_MASK_COLOR_SWATCH_SHIFTS_EVERY_COLOU: Key = Key::Resource(528);
-pub const K_DEVELOP_LIGHTROOM_STYLE_LOCAL_ADJUSTMENTS_ADD_A_GRADIENT: Key = Key::Resource(529);
-pub const K_DEVELOP_LIGHTS: Key = Key::Resource(530);
-pub const K_DEVELOP_LIKE_LR_VIRTUAL_COPIES_STORE_MULTIPLE_PARAMETER: Key = Key::Resource(531);
-pub const K_DEVELOP_LINEAR: Key = Key::Resource(532);
-pub const K_DEVELOP_LINEAR__2: Key = Key::Resource(533);
-pub const K_DEVELOP_LOAD: Key = Key::Resource(534);
-pub const K_DEVELOP_LOCAL_MASKS: Key = Key::Resource(535);
-pub const K_DEVELOP_LOCAL_PIXEL: Key = Key::Resource(536);
-pub const K_DEVELOP_LONG_EDGE: Key = Key::Resource(537);
-pub const K_DEVELOP_LUM_HIGH: Key = Key::Resource(538);
-pub const K_DEVELOP_LUM_LOW: Key = Key::Resource(539);
-pub const K_DEVELOP_LUMINANCE: Key = Key::Resource(540);
-pub const K_DEVELOP_LUMINANCE_RANGE: Key = Key::Resource(541);
-pub const K_DEVELOP_MASK: Key = Key::Resource(542);
-pub const K_DEVELOP_MEASURES_THIS_FRAME_S_OWN_RED_BLUE_MISALIGNMENT: Key = Key::Resource(543);
-pub const K_DEVELOP_MERGE_SEVERAL_FRAMES_OF_ONE_SCENE_INTO_A_NEW_NEG: Key = Key::Resource(544);
-pub const K_DEVELOP_MIDPOINT: Key = Key::Resource(545);
-pub const K_DEVELOP_MIDTONE_SPLIT: Key = Key::Resource(546);
-pub const K_DEVELOP_MIDTONES: Key = Key::Resource(547);
-pub const K_DEVELOP_MOVE_DOWN_RENDERS_LATER: Key = Key::Resource(548);
-pub const K_DEVELOP_MOVE_UP_RENDERS_EARLIER: Key = Key::Resource(549);
-pub const K_DEVELOP_NAME: Key = Key::Resource(550);
-pub const K_DEVELOP_NAME__2: Key = Key::Resource(551);
-pub const K_DEVELOP_NAME_THIS_SNAPSHOT: Key = Key::Resource(552);
-pub const K_DEVELOP_NAME_THIS_VARIANT: Key = Key::Resource(553);
-pub const K_DEVELOP_NEITHER_ITS_CREATIVE_COLOUR_TABLE_NOR_ITS_BAKED: Key = Key::Resource(554);
-pub const K_DEVELOP_NO_IN_CAMERA_LENS_CORRECTION_DATA_IN_THIS_FILE: Key = Key::Resource(555);
-pub const K_DEVELOP_NO_MASKS_YET_DRAW_ONE_WITH_THE_TOOLS_ABOVE_AI_AN: Key = Key::Resource(556);
-pub const K_DEVELOP_NOISE_CONTRAST: Key = Key::Resource(557);
-pub const K_DEVELOP_NOISE_DETAIL: Key = Key::Resource(558);
-pub const K_DEVELOP_NOISE_REDUCTION: Key = Key::Resource(559);
-pub const K_DEVELOP_NONE: Key = Key::Resource(560);
-pub const K_DEVELOP_ON_BAKED_PIXELS: Key = Key::Resource(561);
-pub const K_DEVELOP_ONCE_IN_R_DRAG_CORNER_EDGE_HANDLES_TO_RESIZE_DRA: Key = Key::Resource(562);
-pub const K_DEVELOP_ONE_PROJECTIVE_MAP_AFTER_THE_LENS_CORRECTION_AND: Key = Key::Resource(563);
-pub const K_DEVELOP_ONE_VIEW_SWITCH_SHARED_BY_EVERY_MASK_SHORTCUT_O: Key = Key::Resource(564);
-pub const K_DEVELOP_ONEFORMER_ADE20K_SKY_SEGMENTATION_BITMAP_MASK_PY: Key = Key::Resource(565);
-pub const K_DEVELOP_ONLY_THIS_VARIANT: Key = Key::Resource(566);
-pub const K_DEVELOP_ORDERED_BOUNDS: Key = Key::Resource(567);
-pub const K_DEVELOP_OVERWRITE_THE_XMP_ALREADY_THERE: Key = Key::Resource(568);
-pub const K_DEVELOP_PAINT_A_FREE_FORM_MASK_DRAG_THE_BRUSH_SIZE_SLIDE: Key = Key::Resource(569);
-pub const K_DEVELOP_PARAMETRIC_CURVE: Key = Key::Resource(570);
-pub const K_DEVELOP_PER_CHANNEL_RADIUS_CORRECTION_REMOVES_RED_BLUE_C: Key = Key::Resource(571);
-pub const K_DEVELOP_PICK_A_COLOR: Key = Key::Resource(572);
-pub const K_DEVELOP_PICK_THE_OTHER_FRAMES_OF_THIS_SCENE_THEY_MUST_BE: Key = Key::Resource(573);
-pub const K_DEVELOP_PIXEL_STATE_NO_XMP: Key = Key::Resource(574);
-pub const K_DEVELOP_POINT_COLOR: Key = Key::Resource(575);
-pub const K_DEVELOP_POINT_COLOR_EYEDROPPER_CLICK_THE_COLOUR_TO_ADJUS: Key = Key::Resource(576);
-pub const K_DEVELOP_POST_CROP_VIGNETTING: Key = Key::Resource(577);
-pub const K_DEVELOP_PRESENCE: Key = Key::Resource(578);
-pub const K_DEVELOP_PROFILE_CORRECTION_STRENGTH: Key = Key::Resource(579);
-pub const K_DEVELOP_PROFILE_CORRECTIONS_FROM_CAMERA_METADATA: Key = Key::Resource(580);
-pub const K_DEVELOP_PURPLE_AMOUNT: Key = Key::Resource(581);
-pub const K_DEVELOP_PURPLE_HUE_HIGH: Key = Key::Resource(582);
-pub const K_DEVELOP_PURPLE_HUE_LOW: Key = Key::Resource(583);
-pub const K_DEVELOP_RADIAL: Key = Key::Resource(584);
-pub const K_DEVELOP_RADIAL__2: Key = Key::Resource(585);
-pub const K_DEVELOP_RANGE: Key = Key::Resource(586);
-pub const K_DEVELOP_RANGE_MASK: Key = Key::Resource(587);
-pub const K_DEVELOP_RAW_ONLY_A_BAKED_PNG_TIFF_HAS_NO_LIGHTROOM_SIDEC: Key = Key::Resource(588);
-pub const K_DEVELOP_RE_CUT_THIS_MASK_AGAINST_THE_FULL_RESOLUTION_SOU: Key = Key::Resource(589);
-pub const K_DEVELOP_RE_DRAG_THIS_MASK_S_AREA_ON_THE_IMAGE: Key = Key::Resource(590);
-pub const K_DEVELOP_RED_CYAN: Key = Key::Resource(591);
-pub const K_DEVELOP_RED_PRIMARY: Key = Key::Resource(592);
-pub const K_DEVELOP_REDRAW: Key = Key::Resource(593);
-pub const K_DEVELOP_REMOVE_SWATCH: Key = Key::Resource(594);
-pub const K_DEVELOP_REMOVE_THE_COLOUR_FIELD: Key = Key::Resource(595);
-pub const K_DEVELOP_RENDERS_ONLY_IN_HDR_MODE: Key = Key::Resource(596);
-pub const K_DEVELOP_REPLACE_CURRENT_PARAMETERS_ONE_CTRL_Z_TO_UNDO: Key = Key::Resource(597);
-pub const K_DEVELOP_RESET_ALL: Key = Key::Resource(598);
-pub const K_DEVELOP_ROTATE: Key = Key::Resource(599);
-pub const K_DEVELOP_ROTATES_EVERY_COLOUR_INSIDE_THE_MASK_100_30_UNLI: Key = Key::Resource(600);
-pub const K_DEVELOP_SAMPLE: Key = Key::Resource(601);
-pub const K_DEVELOP_SATURATION: Key = Key::Resource(602);
-pub const K_DEVELOP_SAVE_AS_VERSION: Key = Key::Resource(603);
-pub const K_DEVELOP_SDR_RENDITION: Key = Key::Resource(604);
-pub const K_DEVELOP_SELECT_A_MASK_ABOVE_TO_EDIT_ITS_ADJUSTMENTS: Key = Key::Resource(605);
-pub const K_DEVELOP_SELECT_SKY: Key = Key::Resource(606);
-pub const K_DEVELOP_SELECT_SUBJECT: Key = Key::Resource(607);
-pub const K_DEVELOP_SELECT_TO_DRAG_THIS_SHAPE_S_KNOBS_ON_THE_IMAGE_T: Key = Key::Resource(608);
-pub const K_DEVELOP_SEVERAL_FRAMES_OF_THIS_SCENE_MERGED_INTO_THEIR_O: Key = Key::Resource(609);
-pub const K_DEVELOP_SHADOW_SPLIT: Key = Key::Resource(610);
-pub const K_DEVELOP_SHADOWS: Key = Key::Resource(611);
-pub const K_DEVELOP_SHAPED_GRADIENT: Key = Key::Resource(612);
-pub const K_DEVELOP_SHAPES: Key = Key::Resource(613);
-pub const K_DEVELOP_SHAPES_COMPOSE_IN_ORDER_ONTO_THE_BASE_MASK_LINEA: Key = Key::Resource(614);
-pub const K_DEVELOP_SHARPEN_DETAIL: Key = Key::Resource(615);
-pub const K_DEVELOP_SHARPEN_MASKING: Key = Key::Resource(616);
-pub const K_DEVELOP_SHARPEN_RADIUS: Key = Key::Resource(617);
-pub const K_DEVELOP_SHARPENING: Key = Key::Resource(618);
-pub const K_DEVELOP_SHARPENS_INSIDE_THE_MASK_WHEN_POSITIVE_AND_SOFTE: Key = Key::Resource(619);
-pub const K_DEVELOP_SHARPNESS: Key = Key::Resource(620);
-pub const K_DEVELOP_SHOT_ON_A_TRIPOD_SKIP_ALIGNMENT: Key = Key::Resource(621);
-pub const K_DEVELOP_SHOW_MASK_OVERLAY: Key = Key::Resource(622);
-pub const K_DEVELOP_SHOW_MUTE_THE_COLOUR_FIELD_WITHOUT_LOSING_ITS_AM: Key = Key::Resource(623);
-pub const K_DEVELOP_SHOW_MUTE_THIS_MASK_WITHOUT_LOSING_ITS_SETTINGS: Key = Key::Resource(624);
-pub const K_DEVELOP_SHOW_ONLY_SNAPSHOTS_TAKEN_FROM_THE_VARIANT_YOU_A: Key = Key::Resource(625);
-pub const K_DEVELOP_SHRINK_THE_CROP_UNTIL_IT_LIES_INSIDE_THE_WARPED: Key = Key::Resource(626);
-pub const K_DEVELOP_SHRINK_THE_SELECTION_ONE_STEP_BAKES_A_NEW_RASTER: Key = Key::Resource(627);
-pub const K_DEVELOP_SNAPSHOT_HISTORY: Key = Key::Resource(628);
-pub const K_DEVELOP_SNAPSHOT_THIS_CARD_S_DEVELOP_ONLY_AS_A_NUMBERED: Key = Key::Resource(629);
-pub const K_DEVELOP_SOFTEN: Key = Key::Resource(630);
-pub const K_DEVELOP_SOFTEN_THE_MASK_BOUNDARY_ONE_STEP_BAKES_A_NEW_RA: Key = Key::Resource(631);
-pub const K_DEVELOP_STACK: Key = Key::Resource(632);
-pub const K_DEVELOP_STACK_WITH_OTHER_FRAMES: Key = Key::Resource(633);
-pub const K_DEVELOP_STRAIGHTEN: Key = Key::Resource(634);
-pub const K_DEVELOP_STROKES_REMOVE_FROM_THE_SELECTION_INSTEAD_OF_ADD: Key = Key::Resource(635);
-pub const K_DEVELOP_SUBTRACT: Key = Key::Resource(636);
-pub const K_DEVELOP_SUBTRACT__2: Key = Key::Resource(637);
-pub const K_DEVELOP_SWAP_WHICH_SIDE_OF_THE_ELLIPSE_THE_ADJUSTMENT_AF: Key = Key::Resource(638);
-pub const K_DEVELOP_SWATCH: Key = Key::Resource(639);
-pub const K_DEVELOP_TEMP_K: Key = Key::Resource(640);
-pub const K_DEVELOP_TEMP_SHIFT: Key = Key::Resource(641);
-pub const K_DEVELOP_TEXTURE: Key = Key::Resource(642);
-pub const K_DEVELOP_THE_CAMERA_S_OWN_FALLOFF_MAP_FOR_THIS_SHOT_APPLI: Key = Key::Resource(643);
-pub const K_DEVELOP_THE_CAMERA_S_OWN_GEOMETRIC_CORRECTION_MASKS_AND: Key = Key::Resource(644);
-pub const K_DEVELOP_THE_HUE_0_360_COLOR_TINT_PUSHES_TOWARD_ON_LIGHTR: Key = Key::Resource(645);
-pub const K_DEVELOP_THE_NEGATIVE_AI_DENOISED_INTO_ITS_OWN_MASTER_DEV: Key = Key::Resource(646);
-pub const K_DEVELOP_THIS_CARD_S_DEVELOP_IS_TUNED_OVER_AI_GENERATED_P: Key = Key::Resource(647);
-pub const K_DEVELOP_THIS_FEATURE_NEEDS_AUTOSHADE_S_PYTHON_HELPER_WHI: Key = Key::Resource(648);
-pub const K_DEVELOP_THIS_FEATURE_NEEDS_AUTOSHADE_S_PYTHON_HELPERS_WH: Key = Key::Resource(649);
-pub const K_DEVELOP_THIS_PHOTOGRAPH_WAS_EDITED_ABOVE_DIFFUSE_WHITE_E: Key = Key::Resource(650);
-pub const K_DEVELOP_TINT: Key = Key::Resource(651);
-pub const K_DEVELOP_TINT_SHIFT: Key = Key::Resource(652);
-pub const K_DEVELOP_TOLERANCE: Key = Key::Resource(653);
-pub const K_DEVELOP_TONE: Key = Key::Resource(654);
-pub const K_DEVELOP_TONE_COLOUR: Key = Key::Resource(655);
-pub const K_DEVELOP_TONE_WB: Key = Key::Resource(656);
-pub const K_DEVELOP_TRANSFORM: Key = Key::Resource(657);
-pub const K_DEVELOP_TRANSFORM_SCALE: Key = Key::Resource(658);
-pub const K_DEVELOP_UPRIGHT: Key = Key::Resource(659);
-pub const K_DEVELOP_UPRIGHT_SOLVER_BOOKKEEPING: Key = Key::Resource(660);
-pub const K_DEVELOP_VARIANTS: Key = Key::Resource(661);
-pub const K_DEVELOP_VARIANTS__2: Key = Key::Resource(662);
-pub const K_DEVELOP_VERSIONS: Key = Key::Resource(663);
-pub const K_DEVELOP_VERSIONS_EXPORT: Key = Key::Resource(664);
-pub const K_DEVELOP_VERTICAL: Key = Key::Resource(665);
-pub const K_DEVELOP_VIBRANCE: Key = Key::Resource(666);
-pub const K_DEVELOP_VIGNETTE_AMOUNT: Key = Key::Resource(667);
-pub const K_DEVELOP_VIGNETTE_FEATHER: Key = Key::Resource(668);
-pub const K_DEVELOP_VIGNETTE_HIGHLIGHTS: Key = Key::Resource(669);
-pub const K_DEVELOP_VIGNETTE_POSITIVE_BRIGHTENS_THE_CORNERS_COMPENSA: Key = Key::Resource(670);
-pub const K_DEVELOP_VIGNETTE_ROUNDNESS: Key = Key::Resource(671);
-pub const K_DEVELOP_VIGNETTE_STYLE: Key = Key::Resource(672);
-pub const K_DEVELOP_VIGNETTING: Key = Key::Resource(673);
-pub const K_DEVELOP_VIGNETTING_AMOUNT: Key = Key::Resource(674);
-pub const K_DEVELOP_WHITES: Key = Key::Resource(675);
-pub const K_DEVELOP_X_OFFSET: Key = Key::Resource(676);
-pub const K_DEVELOP_Y_OFFSET: Key = Key::Resource(677);
-pub const K_EXPORT_A_XMP_ALREADY_SITS_BESIDE_THIS_PHOTO_CLICK_AGAIN: Key = Key::Resource(678);
-pub const K_EXPORT_AI_DENOISE: Key = Key::Resource(679);
-pub const K_EXPORT_BATCH_RENDERING_PHOTOS: Key = Key::Resource(680);
-pub const K_EXPORT_CAMERA_BASE_LOOK_RE_ESTIMATED_THIS_PHOTO_WAS_SAV: Key = Key::Resource(681);
-pub const K_EXPORT_FILL_LAYER_S_NOT_PASTED_THEY_ARE_THE_SOURCE_PHOT: Key = Key::Resource(682);
-pub const K_EXPORT_LIGHTROOM_SIDECAR_DELIVERED: Key = Key::Resource(683);
-pub const K_EXPORT_NEUTRAL_RECIPE_NOTHING_TO_SAVE: Key = Key::Resource(684);
-pub const K_EXPORT_NEUTRAL_RECIPE_SAVED_EDITS_CLEARED_SAVED_FILES_R: Key = Key::Resource(685);
-pub const K_EXPORT_ORIGINAL_SIZE: Key = Key::Resource(686);
-pub const K_EXPORT_OUTPUT_SHARPENING: Key = Key::Resource(687);
-pub const K_EXPORT_PASTING_RECIPE_TO_PHOTOS: Key = Key::Resource(688);
-pub const K_EXPORT_RASTER_MASK_S_NOT_PASTED_THEIR_RASTERS_BELONG_TO: Key = Key::Resource(689);
-pub const K_EXPORT_RECIPE_SAVED_BUT_THE_LIGHTROOM_XMP_FAILED: Key = Key::Resource(690);
-pub const K_EXPORT_RECIPE_SAVED_NO_LIGHTROOM_XMP_THIS_CARD_S_LOOK_S: Key = Key::Resource(691);
-pub const K_EXPORT_RECIPE_SAVED_XMP_APPLIES_TO_RAW_ONLY: Key = Key::Resource(692);
-pub const K_EXPORT_RENDERING_AI_DENOISE_GPU_SIDECAR_CAN_TAKE_MINUTE: Key = Key::Resource(693);
-pub const K_EXPORT_RENDERING_FULL_RESOLUTION: Key = Key::Resource(694);
-pub const K_EXPORT_RENDERING_FULL_RESOLUTION_THIS_CARD_IS_ALREADY_D: Key = Key::Resource(695);
-pub const K_EXPORT_RETOUCHED_PIXELS_MASTER_LINKED_REOPENING_RESTORE: Key = Key::Resource(696);
-pub const K_EXPORT_SAVED_EDITS_CLEARED_BUT_THE_CLEAR_COULD_NOT_BE_M: Key = Key::Resource(697);
-pub const K_EXPORT_THE_COLOUR_FIELD_WAS_NOT_PASTED_ITS_CELLS_ARE_ME: Key = Key::Resource(698);
-pub const K_EXPORT_THE_LENS_BLUR_WAS_NOT_PASTED_ITS_DEPTH_MAP_WAS_M: Key = Key::Resource(699);
-pub const K_EXPORT_THE_XMP_COULD_NOT_BE_DELIVERED: Key = Key::Resource(700);
-pub const K_EXPORT_XMP_RECIPE_SAVED: Key = Key::Resource(701);
-pub const K_GALLERY_CLEAR_SELECTION: Key = Key::Resource(702);
-pub const K_GALLERY_COPY_EVERY_DEVELOP_SETTING_FROM_THE_CURRENT_PHOT: Key = Key::Resource(703);
-pub const K_GALLERY_COPY_RECIPE: Key = Key::Resource(704);
-pub const K_GALLERY_EACH_RENDERS_BY_ITS_OWN_SAVED_DEVELOP_FROM_THE_S: Key = Key::Resource(705);
-pub const K_GALLERY_EDITED: Key = Key::Resource(706);
-pub const K_GALLERY_INCLUDE_CROP_STRAIGHTEN_WHEN_PASTING: Key = Key::Resource(707);
-pub const K_GALLERY_LIBRARY: Key = Key::Resource(708);
-pub const K_GALLERY_NO_PHOTOS_IN_THIS_FOLDER_RAW_JPEG_PNG_TIFF_WOULD: Key = Key::Resource(709);
-pub const K_GALLERY_OFF_BY_DEFAULT_COMPOSITION_RARELY_TRANSFERS_BETW: Key = Key::Resource(710);
-pub const K_GALLERY_OPEN_A_FOLDER_TO_BROWSE_YOUR_PHOTOS_HERE: Key = Key::Resource(711);
-pub const K_GALLERY_PASTE_TO_SELECTED: Key = Key::Resource(712);
-pub const K_GALLERY_PHOTOS: Key = Key::Resource(713);
-pub const K_GALLERY_RECIPE_LIBRARY: Key = Key::Resource(714);
-pub const K_GALLERY_RENDER_SELECTED: Key = Key::Resource(715);
-pub const K_GALLERY_SAVE_THIS_PHOTO_S_LOOK_UNDER_A_NAME_APPLY_IT_TO: Key = Key::Resource(716);
-pub const K_GALLERY_SELECTED: Key = Key::Resource(717);
-pub const K_GALLERY_WRITES_EACH_PHOTO_S_DEVELOP_INTO_YOUR_DEVELOP_ST: Key = Key::Resource(718);
-pub const K_GRADING_DRAG_ANGLE_HUE_DISTANCE_FROM_THE_CENTRE_SATURATI: Key = Key::Resource(719);
-pub const K_GUI_16_BIT_PNG: Key = Key::Resource(720);
-pub const K_GUI_16_BIT_TIFF: Key = Key::Resource(721);
-pub const K_GUI_3_WAY: Key = Key::Resource(722);
-pub const K_GUI_8_BIT_PNG: Key = Key::Resource(723);
-pub const K_GUI_8_BIT_TIFF: Key = Key::Resource(724);
-pub const K_GUI_ADOBE_RGB_PRINT: Key = Key::Resource(725);
-pub const K_GUI_AI_BRUSH_MASKS_CANNOT_BE_IMPORTED_LIGHTROOM_RECO: Key = Key::Resource(726);
-pub const K_GUI_AI_DEVELOP_APPLIED_BUT_NOT_SAVED_THIS_PHOTO_IS_B: Key = Key::Resource(727);
-pub const K_GUI_AI_GENERATED: Key = Key::Resource(728);
-pub const K_GUI_AI_MASK_CARRIED_NOT_YET_RE_DERIVED: Key = Key::Resource(729);
-pub const K_GUI_AI_MASK_CARRIED_NOT_YET_RE_DERIVED__2: Key = Key::Resource(730);
-pub const K_GUI_AI_MASK_RE_DERIVED_LOCALLY_NOT_ADOBE_S_RASTER: Key = Key::Resource(731);
-pub const K_GUI_AI_MASK_RE_DERIVED_LOCALLY_NOT_ADOBE_S_RASTER__2: Key = Key::Resource(732);
-pub const K_GUI_AI_SEGMENTING_FIRST_RUN_AUTO_DOWNLOADS_THE_MODEL: Key = Key::Resource(733);
-pub const K_GUI_AQUA: Key = Key::Resource(734);
-pub const K_GUI_ASK_EVERY_TIME: Key = Key::Resource(735);
-pub const K_GUI_AUTO: Key = Key::Resource(736);
-pub const K_GUI_AUTO_RESPONSES_THEN_CHAT: Key = Key::Resource(737);
-pub const K_GUI_BATCH_RENDERING: Key = Key::Resource(738);
-pub const K_GUI_BEYOND_THIS_ENGINE_S_MODEL: Key = Key::Resource(739);
-pub const K_GUI_BITMAP_COMPONENTS_OMITTED: Key = Key::Resource(740);
-pub const K_GUI_BITMAP_MASK: Key = Key::Resource(741);
-pub const K_GUI_BITMAP_MASKS: Key = Key::Resource(742);
-pub const K_GUI_BLEND_MODE: Key = Key::Resource(743);
-pub const K_GUI_BLUE: Key = Key::Resource(744);
-pub const K_GUI_BRUSH: Key = Key::Resource(745);
-pub const K_GUI_BRUSH_MASK_CREATED_PULL_ITS_SLIDERS_IN_LOCAL_MAS: Key = Key::Resource(746);
-pub const K_GUI_BRUSH_MASK_DRAWN_FROM_OUR_MEASURED_MODEL: Key = Key::Resource(747);
-pub const K_GUI_BRUSH_MASK_DRAWN_FROM_OUR_MEASURED_MODEL__2: Key = Key::Resource(748);
-pub const K_GUI_BRUSH_MASK_PAINT_TO_SELECT_ERASE_REMOVES_APPLY_B: Key = Key::Resource(749);
-pub const K_GUI_BRUSH_MASKS_DRAWN_FROM_OUR_MEASURED_MODEL_NOT_AD: Key = Key::Resource(750);
-pub const K_GUI_BUILDING_THE_STYLE_LIBRARY_PHOTOS: Key = Key::Resource(751);
-pub const K_GUI_CAMERA_BASE_CURVE: Key = Key::Resource(752);
-pub const K_GUI_CARRIED_TO_LIGHTROOM_NOT_RENDERED_HERE: Key = Key::Resource(753);
-pub const K_GUI_CHAT_COMPLETIONS: Key = Key::Resource(754);
-pub const K_GUI_CHECKPOINT: Key = Key::Resource(755);
-pub const K_GUI_CLOSE: Key = Key::Resource(756);
-pub const K_GUI_COLOUR_FIELD: Key = Key::Resource(757);
-pub const K_GUI_COMFYUI_CLI: Key = Key::Resource(758);
-pub const K_GUI_COMFYUI_FOLDER: Key = Key::Resource(759);
-pub const K_GUI_COOL_BLUE: Key = Key::Resource(760);
-pub const K_GUI_CORAL: Key = Key::Resource(761);
-pub const K_GUI_COULD_NOT_CLEAR_THE_SAVED_EDITS: Key = Key::Resource(762);
-pub const K_GUI_COULD_NOT_EDIT_THIS_MASK_S_RASTER: Key = Key::Resource(763);
-pub const K_GUI_COULD_NOT_LOAD_THIS_MASK_S_RASTER_STARTING_FROM: Key = Key::Resource(764);
-pub const K_GUI_COULD_NOT_SAVE_THE_BRUSH_MASK: Key = Key::Resource(765);
-pub const K_GUI_CUSTOM: Key = Key::Resource(766);
-pub const K_GUI_DARK: Key = Key::Resource(767);
-pub const K_GUI_DECODING: Key = Key::Resource(768);
-pub const K_GUI_DELETE_V_FAILED: Key = Key::Resource(769);
-pub const K_GUI_DENOISED_NEGATIVE: Key = Key::Resource(770);
-pub const K_GUI_DESCRIBE_THE_PROVIDER_S_IMAGE_EDIT_CALL_AS_JSON: Key = Key::Resource(771);
-pub const K_GUI_DISPLAY_P3_WIDE_GAMUT_SCREENS: Key = Key::Resource(772);
-pub const K_GUI_EDITED_AI_IMAGE: Key = Key::Resource(773);
-pub const K_GUI_EMPTY_SAVED_AS_OPENAI_STANDARD: Key = Key::Resource(774);
-pub const K_GUI_EXPORT_FAILED: Key = Key::Resource(775);
-pub const K_GUI_EXPOSURE_FUSION: Key = Key::Resource(776);
-pub const K_GUI_EXTRA_SHAPES: Key = Key::Resource(777);
-pub const K_GUI_FACE: Key = Key::Resource(778);
-pub const K_GUI_FILL_LAYERS: Key = Key::Resource(779);
-pub const K_GUI_FILL_WORKFLOW: Key = Key::Resource(780);
-pub const K_GUI_FOCUS_STACK: Key = Key::Resource(781);
-pub const K_GUI_FREE: Key = Key::Resource(782);
-pub const K_GUI_FULL: Key = Key::Resource(783);
-pub const K_GUI_GOLD: Key = Key::Resource(784);
-pub const K_GUI_GREEN: Key = Key::Resource(785);
-pub const K_GUI_GUIDED: Key = Key::Resource(786);
-pub const K_GUI_GUIDED_NEEDS_THE_GUIDES_DRAWN_IN_LIGHTROOM_ONLY: Key = Key::Resource(787);
-pub const K_GUI_HDR_MERGE: Key = Key::Resource(788);
-pub const K_GUI_HIGHLIGHT_CLIP: Key = Key::Resource(789);
-pub const K_GUI_HOW_HARD_THE_MODEL_IS_ASKED_TO_THINK_HIGHER_TIER: Key = Key::Resource(790);
-pub const K_GUI_IMAGE_GEN_API: Key = Key::Resource(791);
-pub const K_GUI_IMAGE_VECTORS: Key = Key::Resource(792);
-pub const K_GUI_IMPORT_FAILED: Key = Key::Resource(793);
-pub const K_GUI_IMPORTED_LIGHTROOM_MASK_S_FEATURE_S_NOT_MODELLED: Key = Key::Resource(794);
-pub const K_GUI_IMPORTED_SAVED_DEVELOPS_FOR_PHOTO_S_FROM: Key = Key::Resource(795);
-pub const K_GUI_JPEG: Key = Key::Resource(796);
-pub const K_GUI_LAMA_MODEL: Key = Key::Resource(797);
-pub const K_GUI_LAND_REVERSE_FIT: Key = Key::Resource(798);
-pub const K_GUI_LAST_USED_FOLDER: Key = Key::Resource(799);
-pub const K_GUI_LENS_BLUR: Key = Key::Resource(800);
-pub const K_GUI_LENS_PROFILE_CORRECTION: Key = Key::Resource(801);
-pub const K_GUI_LEVEL: Key = Key::Resource(802);
-pub const K_GUI_LIGHT: Key = Key::Resource(803);
-pub const K_GUI_LIGHTROOM_SOLVED_NO_MATRIX_FOR_THIS_PHOTO_SO_AUT: Key = Key::Resource(804);
-pub const K_GUI_LOADING_THIS_VARIANT_S_RETOUCHED_MASTER_SHOWING: Key = Key::Resource(805);
-pub const K_GUI_LOCAL_POINT_CURVE_UNREADABLE: Key = Key::Resource(806);
-pub const K_GUI_LOOK_PHRASES: Key = Key::Resource(807);
-pub const K_GUI_MAGENTA: Key = Key::Resource(808);
-pub const K_GUI_MASK_RASTER_UPDATED_ITS_ADJUSTMENTS_NOW_APPLY_TO: Key = Key::Resource(809);
-pub const K_GUI_MASK_RASTERS_NOT_EMBEDDED: Key = Key::Resource(810);
-pub const K_GUI_MASTER: Key = Key::Resource(811);
-pub const K_GUI_MATCHING_SETTINGS: Key = Key::Resource(812);
-pub const K_GUI_MAXIMIZE: Key = Key::Resource(813);
-pub const K_GUI_MINIMIZE: Key = Key::Resource(814);
-pub const K_GUI_MODEL_SD15_QWEN_ZIMAGE: Key = Key::Resource(815);
-pub const K_GUI_MODELS_FOLDER: Key = Key::Resource(816);
-pub const K_GUI_MORE_AI_FEATURES_ARE_IN_THE_AI_AREA_AT_THE_TOP_O: Key = Key::Resource(817);
-pub const K_GUI_MUTED_MASKS: Key = Key::Resource(818);
-pub const K_GUI_NOISE_STACK: Key = Key::Resource(819);
-pub const K_GUI_NOTHING_PAINTED_YET_DRAG_ON_THE_IMAGE_FIRST: Key = Key::Resource(820);
-pub const K_GUI_OFF: Key = Key::Resource(821);
-pub const K_GUI_OPENAI_STANDARD_IMAGES_EDITS: Key = Key::Resource(822);
-pub const K_GUI_OR_TYPE_A_CUSTOM_ID: Key = Key::Resource(823);
-pub const K_GUI_OR_TYPE_A_TIER: Key = Key::Resource(824);
-pub const K_GUI_ORANGE: Key = Key::Resource(825);
-pub const K_GUI_ORIGINAL: Key = Key::Resource(826);
-pub const K_GUI_ORIGINAL__2: Key = Key::Resource(827);
-pub const K_GUI_OUTPUT_FOLDER: Key = Key::Resource(828);
-pub const K_GUI_PREVIEW_DEVELOP_FAILED: Key = Key::Resource(829);
-pub const K_GUI_PROFILE_DISTORTION_AMOUNT_NO_ADOBE_LENS_PROFILE: Key = Key::Resource(830);
-pub const K_GUI_PROFILE_VIGNETTING_AMOUNT_NO_ADOBE_LENS_PROFILE: Key = Key::Resource(831);
-pub const K_GUI_PROVIDER_DEFAULT: Key = Key::Resource(832);
-pub const K_GUI_PURPLE: Key = Key::Resource(833);
-pub const K_GUI_QWEN_CLIP: Key = Key::Resource(834);
-pub const K_GUI_QWEN_UNET: Key = Key::Resource(835);
-pub const K_GUI_QWEN_VAE: Key = Key::Resource(836);
-pub const K_GUI_RADIAL_ROTATION: Key = Key::Resource(837);
-pub const K_GUI_RANGE_MASK_FROM_LIGHTROOM: Key = Key::Resource(838);
-pub const K_GUI_RECOLOUR_PAST_TEMP_TINT_S_REACH: Key = Key::Resource(839);
-pub const K_GUI_RED: Key = Key::Resource(840);
-pub const K_GUI_REFINING_THE_MASK_TO_FULL_RESOLUTION_DECODING_TH: Key = Key::Resource(841);
-pub const K_GUI_REIMAGINE_WORKFLOW: Key = Key::Resource(842);
-pub const K_GUI_REJECT: Key = Key::Resource(843);
-pub const K_GUI_RENAMING_V_FAILED: Key = Key::Resource(844);
-pub const K_GUI_RENDERING_THE_MATRIX_LIGHTROOM_SOLVED_FOR_THIS_P: Key = Key::Resource(845);
-pub const K_GUI_RESPONSES_API: Key = Key::Resource(846);
-pub const K_GUI_RESTORE: Key = Key::Resource(847);
-pub const K_GUI_RESTORED_THE_CANVAS_PIXELS: Key = Key::Resource(848);
-pub const K_GUI_REVERSE_FIT: Key = Key::Resource(849);
-pub const K_GUI_ROTATION_ANGLE: Key = Key::Resource(850);
-pub const K_GUI_ROTATION_NOT_WRITTEN_TO_XMP_FRAME_SIZE_UNKNOWN: Key = Key::Resource(851);
-pub const K_GUI_ROTATION_READ_AS_0_FRAME_SIZE_UNKNOWN: Key = Key::Resource(852);
-pub const K_GUI_SAVE_POSTPONED_THIS_PHOTO_IS_BEING_CHANGED_BY_AN: Key = Key::Resource(853);
-pub const K_GUI_SDXL_INPAINT_CHECKPOINT: Key = Key::Resource(854);
-pub const K_GUI_SELECT: Key = Key::Resource(855);
-pub const K_GUI_SHADOW_CRUSH: Key = Key::Resource(856);
-pub const K_GUI_SKY: Key = Key::Resource(857);
-pub const K_GUI_SKY_REVERSE_FIT: Key = Key::Resource(858);
-pub const K_GUI_SRGB_UNIVERSAL: Key = Key::Resource(859);
-pub const K_GUI_STACKED: Key = Key::Resource(860);
-pub const K_GUI_STYLE_EXTRACTION_FAILED: Key = Key::Resource(861);
-pub const K_GUI_STYLE_PROMPT_EXTRACTED_FILLED_INTO_THE_GENERATE: Key = Key::Resource(862);
-pub const K_GUI_STYLE_PROMPT_EXTRACTED_FILLED_INTO_THE_GENERATE__2: Key = Key::Resource(863);
-pub const K_GUI_STYLE_PROMPT_EXTRACTED_FILLED_INTO_THE_GENERATE__3: Key = Key::Resource(864);
-pub const K_GUI_SUBJECT: Key = Key::Resource(865);
-pub const K_GUI_TEAL: Key = Key::Resource(866);
-pub const K_GUI_TEMPLATE_IS_VALID: Key = Key::Resource(867);
-pub const K_GUI_THE_LIGHTROOM_XMP_DOES_NOT_CARRY_RECIPE_JSON_KEE: Key = Key::Resource(868);
-pub const K_GUI_THIS_MODEL_TAKES_NO_TIER_PER_MODELS_LEAVE_BLANK: Key = Key::Resource(869);
-pub const K_GUI_TIERS_PER_MODELS: Key = Key::Resource(870);
-pub const K_GUI_UNMODELLED_SLIDER: Key = Key::Resource(871);
-pub const K_GUI_UNNAMED: Key = Key::Resource(872);
-pub const K_GUI_VARIANT_REMOVED: Key = Key::Resource(873);
-pub const K_GUI_VIOLET: Key = Key::Resource(874);
-pub const K_GUI_WARM_INK: Key = Key::Resource(875);
-pub const K_GUI_WHICH_REQUEST_SHAPE_THE_IMAGE_ROLE_SENDS_AUTO_TR: Key = Key::Resource(876);
-pub const K_GUI_YELLOW: Key = Key::Resource(877);
-pub const K_GUI_Z_IMAGE_CLIP: Key = Key::Resource(878);
-pub const K_GUI_Z_IMAGE_UNET: Key = Key::Resource(879);
-pub const K_GUI_Z_IMAGE_VAE: Key = Key::Resource(880);
-pub const K_HEADING_HOW_THIS_WORKS: Key = Key::Resource(881);
-pub const K_HISTOGRAM_CHANNEL_S_CLICK_TO_TOGGLE_CLIPPING_WARNING_J: Key = Key::Resource(882);
-pub const K_HISTOGRAM_CLEAR_THE_CURRENT_CHANNEL_S_CURVE: Key = Key::Resource(883);
-pub const K_HISTOGRAM_CLICK_TO_ADD_A_POINT_DRAG_TO_MOVE_DRAG_OUTSIDE_T: Key = Key::Resource(884);
-pub const K_HISTOGRAM_INDICATOR_CLEAN_CLICK_TO_TOGGLE_CLIPPING_WARNING: Key = Key::Resource(885);
-pub const K_LANDING_AI_DEVELOP_APPLIED: Key = Key::Resource(886);
-pub const K_LANDING_AI_DEVELOP_APPLIED_BUT_NOT_SAVED_BACKING_UP_YOUR: Key = Key::Resource(887);
-pub const K_LANDING_AI_DEVELOP_APPLIED_BUT_SAVING_THE_SIDECAR_FAILED: Key = Key::Resource(888);
-pub const K_LANDING_AI_DEVELOP_APPLIED_SAVED_PREVIOUS_SAVE_BACKED_UP: Key = Key::Resource(889);
-pub const K_LANDING_AI_DEVELOP_APPLIED_SAVED_TO_RECIPE_JSON: Key = Key::Resource(890);
-pub const K_LANDING_AI_EDIT_APPLIED_THE_AI_S_SELF_CHECK_SAID_NOT_SAV: Key = Key::Resource(891);
-pub const K_LANDING_AI_SEGMENTATION_FAILED: Key = Key::Resource(892);
-pub const K_LANDING_ANALYZE_FAILED: Key = Key::Resource(893);
-pub const K_LANDING_BASE_LOOK_S_RE_ESTIMATED_SAVED_BY_AN_EARLIER_VER: Key = Key::Resource(894);
-pub const K_LANDING_BATCH_DONE: Key = Key::Resource(895);
-pub const K_LANDING_BATCH_PASTE: Key = Key::Resource(896);
-pub const K_LANDING_BATCH_SUCCEEDED_FAILED: Key = Key::Resource(897);
-pub const K_LANDING_DEVELOP_WARNING_S: Key = Key::Resource(898);
-pub const K_LANDING_EXPORTED: Key = Key::Resource(899);
-pub const K_LANDING_MASK_REFINE_FAILED: Key = Key::Resource(900);
-pub const K_LANDING_NO_SPOTS_ON_THE_FACE_TO_HEAL_NOTHING_WAS_CHANGED: Key = Key::Resource(901);
-pub const K_LANDING_RETOUCH_FAILED: Key = Key::Resource(902);
-pub const K_LANDING_REVERSE_FIT_FAILED: Key = Key::Resource(903);
-pub const K_LANDING_REVISE: Key = Key::Resource(904);
-pub const K_LANDING_SAME_NAME_PHOTOS_KEPT_APART: Key = Key::Resource(905);
-pub const K_LANDING_SCAN_FAILED: Key = Key::Resource(906);
-pub const K_LANDING_SOME_MASKS_COULD_NOT_BE_DRAWN_SO_THEY_ARE_NOT_AP: Key = Key::Resource(907);
-pub const K_LANDING_THE_ORIGINAL_CARD_S_RETOUCH_MASTER_WAS_DELETED_T: Key = Key::Resource(908);
-pub const K_LENS_BLUR_AMOUNT: Key = Key::Resource(909);
-pub const K_LENS_CLICK_THE_PHOTO_WHATEVER_IS_AT_THAT_DISTANCE_STA: Key = Key::Resource(910);
-pub const K_LENS_ESTIMATE_DEPTH: Key = Key::Resource(911);
-pub const K_LENS_ESTIMATE_THE_DEPTH_FIRST_THEN_CLICK_THE_PHOTO_TO: Key = Key::Resource(912);
-pub const K_LENS_FOCUS_RANGE: Key = Key::Resource(913);
-pub const K_LENS_LENS_BLUR: Key = Key::Resource(914);
-pub const K_LENS_MOGE_2_ESTIMATES_HOW_FAR_AWAY_EVERY_PART_OF_THE: Key = Key::Resource(915);
-pub const K_LENS_PICK_FOCUS: Key = Key::Resource(916);
-pub const K_LENS_RE_ESTIMATE_DEPTH: Key = Key::Resource(917);
-pub const K_LENS_REMOVE_THE_LENS_BLUR: Key = Key::Resource(918);
-pub const K_LENS_RENDERED_HERE_AND_IN_EVERY_EXPORT_FROM_THIS_APP: Key = Key::Resource(919);
-pub const K_LENS_SHOW_MUTE_THE_LENS_BLUR_WITHOUT_LOSING_ITS_SETTI: Key = Key::Resource(920);
-pub const K_LENS_THIS_FEATURE_NEEDS_AUTOSHADE_S_PYTHON_HELPER_WHI: Key = Key::Resource(921);
-pub const K_LOGIC_1_PHOTO_CLICK_A_THUMBNAIL_TO_OPEN: Key = Key::Resource(922);
-pub const K_LOGIC_ACCEPT: Key = Key::Resource(923);
-pub const K_LOGIC_ADJUSTED_NEW_CARD_PAINTED_AREA_ONLY: Key = Key::Resource(924);
-pub const K_LOGIC_ADJUSTED_NEW_CARD_WHOLE_IMAGE: Key = Key::Resource(925);
-pub const K_LOGIC_ADJUSTED_NEW_CARD_WHOLE_IMAGE_DIVERGENCE_D: Key = Key::Resource(926);
-pub const K_LOGIC_ADJUSTING_THE_SELECTED_VARIANT_WITH_AI: Key = Key::Resource(927);
-pub const K_LOGIC_AI_DENOISED_A_BAKED_SOURCE_SO_SCUNET_ON_DEVELOPE: Key = Key::Resource(928);
-pub const K_LOGIC_AI_DENOISED_ON_THE_SENSOR_MOSAIC_NEW_CARD_THE_CA: Key = Key::Resource(929);
-pub const K_LOGIC_AI_ESTIMATING_DEPTH_THE_FIRST_RUN_DOWNLOADS_THE: Key = Key::Resource(930);
-pub const K_LOGIC_AI_GENERATED_VARIANT_CREATED_EDITS_ON_IT_CONTINU: Key = Key::Resource(931);
-pub const K_LOGIC_AI_MASK_ADDED_ADJUST_ITS_SLIDERS_EXPOSURE_CONTRA: Key = Key::Resource(932);
-pub const K_LOGIC_AI_MASK_REFRESHED_THE_EXISTING_MASK_NOW_USES_THE: Key = Key::Resource(933);
-pub const K_LOGIC_AI_REVIEW_MATCH_100: Key = Key::Resource(934);
-pub const K_LOGIC_AI_REVIEW_UNAVAILABLE_THE_FIT_ITSELF_ALREADY_LAN: Key = Key::Resource(935);
-pub const K_LOGIC_ALIGNED_BY_UP_TO_PX: Key = Key::Resource(936);
-pub const K_LOGIC_ANALYZING_WITH_THE_CONFIGURED_AI_SERVICE: Key = Key::Resource(937);
-pub const K_LOGIC_BUILDING_THE_REFERENCE_LIBRARY_FAILED: Key = Key::Resource(938);
-pub const K_LOGIC_CHANGED_OF_THE_PICTURE_A_LAYER_OVER_THIS_CARD_S: Key = Key::Resource(939);
-pub const K_LOGIC_CLONED_SPOT_S: Key = Key::Resource(940);
-pub const K_LOGIC_COLOR_RANGE_SAMPLED_THE_TOLERANCE_SLIDER_ADJUSTS: Key = Key::Resource(941);
-pub const K_LOGIC_COULD_NOT_READ_YOUR_REFERENCE_PHOTOS: Key = Key::Resource(942);
-pub const K_LOGIC_DEPTH_ESTIMATE_FAILED: Key = Key::Resource(943);
-pub const K_LOGIC_DEPTH_ESTIMATED_CLICK_THE_PHOTO_TO_CHOOSE_WHAT_S: Key = Key::Resource(944);
-pub const K_LOGIC_DEPTH_RE_ESTIMATED_THE_FOCUS_POINT_AND_SLIDERS_A: Key = Key::Resource(945);
-pub const K_LOGIC_DRAWN_BY: Key = Key::Resource(946);
-pub const K_LOGIC_FAITHFUL_TO_THE_FRAME_STRUCTURAL_DIVERGENCE_D: Key = Key::Resource(947);
-pub const K_LOGIC_FETCH_FAILED: Key = Key::Resource(948);
-pub const K_LOGIC_FETCHED_MODELS_CHAT_IMAGE: Key = Key::Resource(949);
-pub const K_LOGIC_FILLED_A_LAYER_OVER_THIS_CARD_S_DEVELOP_CTRL_Z_T: Key = Key::Resource(950);
-pub const K_LOGIC_FOCUS_SET_THE_BLUR_FOLLOWS_THE_DISTANCE_OF_WHAT: Key = Key::Resource(951);
-pub const K_LOGIC_FULL_SOLVE_ALL_DEVELOP_CONTROLS: Key = Key::Resource(952);
-pub const K_LOGIC_GUIDED_MASK_REFINEMENT_KEPT_ABSTAINED: Key = Key::Resource(953);
-pub const K_LOGIC_HEALED_SPOT_S: Key = Key::Resource(954);
-pub const K_LOGIC_HEALED_SPOT_S_ON_THE_FACE_SPOTS_ELSEWHERE_WERE_L: Key = Key::Resource(955);
-pub const K_LOGIC_INCLUDES_NATIVE_RANGE_CORRECTION_ADJUSTABLE_IN_T: Key = Key::Resource(956);
-pub const K_LOGIC_INCLUDES_SKY_ZONE_CORRECTION_EDITABLE_IN_THE_MAS: Key = Key::Resource(957);
-pub const K_LOGIC_INCLUDES_SPATIAL_TILE_CORRECTION_S_EDITABLE_IN_T: Key = Key::Resource(958);
-pub const K_LOGIC_IT_SUGGESTS_NOTHING_WAS_CHANGED_TICK_RETRY_ONCE: Key = Key::Resource(959);
-pub const K_LOGIC_MAKING_THE_LOOK: Key = Key::Resource(960);
-pub const K_LOGIC_MAKING_THE_PORTRAIT_LOOK: Key = Key::Resource(961);
-pub const K_LOGIC_MASK_AREA_REDRAWN_ITS_EXISTING_ADJUSTMENTS_NOW_A: Key = Key::Resource(962);
-pub const K_LOGIC_MASK_PLACED_PULL_ITS_SLIDERS_IN_LOCAL_MASKS_AT_L: Key = Key::Resource(963);
-pub const K_LOGIC_MASK_REFINED_TO_FULL_RESOLUTION_BOUNDARIES_NOW_F: Key = Key::Resource(964);
-pub const K_LOGIC_MATCHED_BY_CELL_STATISTICS_ONLY_DIFFERENCE_AT_PI: Key = Key::Resource(965);
-pub const K_LOGIC_MATCHED_PIXEL_TO_PIXEL_DIFFERENCE_AT_PIXEL_SCALE: Key = Key::Resource(966);
-pub const K_LOGIC_MODEL_LIST_DISCARDED_SETTINGS_CHANGED_WHILE_IT_W: Key = Key::Resource(967);
-pub const K_LOGIC_MOOD_ONLY_MATCH_THE_TWO_IMAGES_DIFFER_IN_CONTENT: Key = Key::Resource(968);
-pub const K_LOGIC_NO_PHOTOS_FOUND_IN_THIS_FOLDER: Key = Key::Resource(969);
-pub const K_LOGIC_NOT_PERSISTED_BACKING_UP_YOUR_EXISTING_SAVE_FAIL: Key = Key::Resource(970);
-pub const K_LOGIC_NOT_PERSISTED_SAVING_THE_DEVELOP_FAILED_CTRL_S_T: Key = Key::Resource(971);
-pub const K_LOGIC_NOT_PERSISTED_THE_DEVELOP_STORE_COULD_NOT_BE_LOC: Key = Key::Resource(972);
-pub const K_LOGIC_OF_THE_FRAME_WAS_OUTSIDE_AT_LEAST_ONE_SOURCE: Key = Key::Resource(973);
-pub const K_LOGIC_PHOTOS_CLICK_A_THUMBNAIL_TO_OPEN: Key = Key::Resource(974);
-pub const K_LOGIC_POINT_COLOR_AT_MOST_SWATCHES: Key = Key::Resource(975);
-pub const K_LOGIC_POINT_COLOR_SWATCH_ADDED_ITS_SLIDERS_ARE_IN_THE: Key = Key::Resource(976);
-pub const K_LOGIC_POINT_COLOR_THAT_SPOT_IS_ALMOST_GREY_SO_NO_SWATC: Key = Key::Resource(977);
-pub const K_LOGIC_PREVIOUS_SAVE_BACKED_UP_AS_V: Key = Key::Resource(978);
-pub const K_LOGIC_READING_YOUR_REFERENCE_PHOTOS: Key = Key::Resource(979);
-pub const K_LOGIC_RECIPE_PASTED_TO_PHOTOS_XMP_DEVELOP_STORE: Key = Key::Resource(980);
-pub const K_LOGIC_RECOVERED_EV_ABOVE_THE_FIRST_FRAME_S_WHITE_THE_S: Key = Key::Resource(981);
-pub const K_LOGIC_REFERENCE_LIBRARY_BUILT_FINISHED_PHOTOS_FROM: Key = Key::Resource(982);
-pub const K_LOGIC_REFERENCE_LIBRARY_BUILT_FINISHED_PHOTOS_FROM_WIT: Key = Key::Resource(983);
-pub const K_LOGIC_REGION_TYPE_A_DIRECTION_THEN_AI_ANALYZE_CLICK_TO: Key = Key::Resource(984);
-pub const K_LOGIC_RETRY_THE_REVIEW_ASKED_FOR_WHICH_COULD_NOT_BE_CA: Key = Key::Resource(985);
-pub const K_LOGIC_RETRY_THE_REVIEW_FOUND_NOTHING_THIS_APP_CAN_ACT: Key = Key::Resource(986);
-pub const K_LOGIC_RETRY_TRIED_ON_THE_REVIEW_S_SUGGESTION_AND_DISCA: Key = Key::Resource(987);
-pub const K_LOGIC_RETRY_TRIED_ON_THE_REVIEW_S_SUGGESTION_AND_KEPT: Key = Key::Resource(988);
-pub const K_LOGIC_REVERSE_FIT_DONE_DIFFERENCE_FROM_TARGET_LOWER_CL: Key = Key::Resource(989);
-pub const K_LOGIC_SHAPE_ADDED_TO_THIS_MASK_DRAG_ITS_KNOBS_TO_ADJUS: Key = Key::Resource(990);
-pub const K_LOGIC_SIDECAR_S_REGENERATED_RATHER_THAN_MERGED_LIGHTRO: Key = Key::Resource(991);
-pub const K_LOGIC_STACKED_FRAMES_NEW_CARD_THE_FRAME_YOU_STARTED_FR: Key = Key::Resource(992);
-pub const K_LOGIC_STRUCTURE_DIVERGED_FROM_THE_ORIGINAL_D_A_REVERSE: Key = Key::Resource(993);
-pub const K_LOGIC_SUCCEEDED_FAILED: Key = Key::Resource(994);
-pub const K_LOGIC_TEXT: Key = Key::Resource(995);
-pub const K_LOGIC_THE_AI_RESULT_TOOK_THE_SELECTION_A_BRUSH_SESSION: Key = Key::Resource(996);
-pub const K_LOGIC_THE_MASK_CHANGED_WHILE_REFINING_THE_RESULT_WAS_S: Key = Key::Resource(997);
-pub const K_LOGIC_THE_OPT_IN_RETRY_KEPT_THE_CLOSER_OF_TWO_RESULTS: Key = Key::Resource(998);
-pub const K_LOGIC_THE_REFERENCE_S_PROPORTIONS_DO_NOT_MATCH_THIS_PH: Key = Key::Resource(999);
-pub const K_LOGIC_THE_REVERSE_FIT_WAS_DISCARDED_EVERY_VERSION_OF_I: Key = Key::Resource(1000);
-pub const K_LOGIC_THIS_SOURCE_IS_A_FULL_RESOLUTION_REFINED_MASK_WO: Key = Key::Resource(1001);
-pub const K_LOGIC_UNREADABLE_ITEM_S_SKIPPED_DURING_THE_FOLDER_SCAN: Key = Key::Resource(1002);
-pub const K_LOGIC_WAS_DRAWN_BY_THE_U_2_NET_FALLBACK_NOT_THE_PINNED: Key = Key::Resource(1003);
-pub const K_LOGIC_WB_EYEDROPPER_K_TINT_FINE_TUNE_IN_THE_TONE_SECTI: Key = Key::Resource(1004);
-pub const K_LOGIC_XMP: Key = Key::Resource(1005);
-pub const K_LOGIC_XMP_PROJECTION_S_FAILED_THOSE_PASTES_ARE_SAVED: Key = Key::Resource(1006);
-pub const K_LOGIC_YOUR_REFERENCE_PHOTOS_ARE_READ_BUT_THE_LOOK_COUL: Key = Key::Resource(1007);
-pub const K_NORMAL_AI_DENOISE: Key = Key::Resource(1008);
-pub const K_NORMAL_APPLY_THIS_LOOK_TO_EVERY_PHOTO_IN_THE_FOLDER: Key = Key::Resource(1009);
-pub const K_NORMAL_ASKS_WHERE_TO_SAVE_EACH_TIME: Key = Key::Resource(1010);
-pub const K_NORMAL_BACK_TO_THE_ONE_CLICK_RESULT: Key = Key::Resource(1011);
-pub const K_NORMAL_BLACK_WHITE: Key = Key::Resource(1012);
-pub const K_NORMAL_BRIGHT_CLEAN: Key = Key::Resource(1013);
-pub const K_NORMAL_CHOSEN: Key = Key::Resource(1014);
-pub const K_NORMAL_CLEANS_THE_GRAIN_OUT_OF_THE_PHOTO_AND_THE_PREVIE: Key = Key::Resource(1015);
-pub const K_NORMAL_COOL_NIGHT: Key = Key::Resource(1016);
-pub const K_NORMAL_COOLER_TO_THE_LEFT_WARMER_TO_THE_RIGHT_0_IS_THE: Key = Key::Resource(1017);
-pub const K_NORMAL_DONE_CTRL_Z_GOES_BACK: Key = Key::Resource(1018);
-pub const K_NORMAL_FILM: Key = Key::Resource(1019);
-pub const K_NORMAL_FINE_TUNE: Key = Key::Resource(1020);
-pub const K_NORMAL_GIVES_EVERY_PHOTO_IN_THE_OPEN_FOLDER_THIS_LOOK_A: Key = Key::Resource(1021);
-pub const K_NORMAL_HIGH: Key = Key::Resource(1022);
-pub const K_NORMAL_HOW_STRONG_THE_LOOK_IS_DOUBLE_CLICK_TO_RESET: Key = Key::Resource(1023);
-pub const K_NORMAL_IT_TAKES_A_MOMENT_THE_PREVIEW_THEN_SHOWS_THE_RES: Key = Key::Resource(1024);
-pub const K_NORMAL_LOOK_STRENGTH: Key = Key::Resource(1025);
-pub const K_NORMAL_MATCH_MY_REFERENCE_PHOTOS: Key = Key::Resource(1026);
-pub const K_NORMAL_MEDIUM: Key = Key::Resource(1027);
-pub const K_NORMAL_NATURAL: Key = Key::Resource(1028);
-pub const K_NORMAL_NO_AI_KEY_SET_BUILT_IN_LOOK_USED: Key = Key::Resource(1029);
-pub const K_NORMAL_NOISE: Key = Key::Resource(1030);
-pub const K_NORMAL_ONE_CLICK_LOOK: Key = Key::Resource(1031);
-pub const K_NORMAL_OPEN_A_FOLDER_FIRST_THE_LIBRARY_ON_THE_LEFT: Key = Key::Resource(1032);
-pub const K_NORMAL_OR: Key = Key::Resource(1033);
-pub const K_NORMAL_PICK_A_FOLDER_OF_PHOTOS_WHOSE_LOOK_YOU_LIKE_THEY: Key = Key::Resource(1034);
-pub const K_NORMAL_PICK_A_LOOK_OR_MATCH_YOUR_OWN_REFERENCE_PHOTOS: Key = Key::Resource(1035);
-pub const K_NORMAL_QUALITY: Key = Key::Resource(1036);
-pub const K_NORMAL_READING_YOUR_REFERENCE_PHOTOS: Key = Key::Resource(1037);
-pub const K_NORMAL_SAVE: Key = Key::Resource(1038);
-pub const K_NORMAL_SAVE_AS_JPG: Key = Key::Resource(1039);
-pub const K_NORMAL_SAVES_THE_PHOTO_WITH_THIS_LOOK_AS_A_JPG_THE_ORIG: Key = Key::Resource(1040);
-pub const K_NORMAL_SAVES_TO_THE_APP_S_OUTPUT_FOLDER_CHANGE_IT_IN_SE: Key = Key::Resource(1041);
-pub const K_NORMAL_SAVES_TO_THE_FOLDER_YOU_LAST_SAVED_TO: Key = Key::Resource(1042);
-pub const K_NORMAL_SMALL_FILE: Key = Key::Resource(1043);
-pub const K_NORMAL_THE_AI_LOOKS_AT_THIS_PHOTO_AND_GIVES_IT_THIS_LOO: Key = Key::Resource(1044);
-pub const K_NORMAL_THE_FIRST_TIME_THE_NOISE_MODEL_IS_DOWNLOADED_ABO: Key = Key::Resource(1045);
-pub const K_NORMAL_THIS_DOWNLOAD_DOES_NOT_INCLUDE_THE_NOISE_TOOL: Key = Key::Resource(1046);
-pub const K_NORMAL_TO_MAKE_LOOKS_WITH_AI_ADD_A_SERVICE_KEY_IN_SETTI: Key = Key::Resource(1047);
-pub const K_NORMAL_VIVIDNESS: Key = Key::Resource(1048);
-pub const K_NORMAL_WARM: Key = Key::Resource(1049);
-pub const K_NORMAL_WARMTH: Key = Key::Resource(1050);
-pub const K_PERSIST_A_SAVED_DEVELOP_EXISTS_BUT_HOLDS_NO_EFFECTIVE_ED: Key = Key::Resource(1051);
-pub const K_PERSIST_AI_MASKS_RE_DERIVED_LOCALLY_NOT_ADOBE_S_RASTER: Key = Key::Resource(1052);
-pub const K_PERSIST_FACE_MASKS_OUTLINED_ON_THIS_COMPUTER: Key = Key::Resource(1053);
-pub const K_PERSIST_FINDING_THE_FACES_THE_FIRST_RUN_DOWNLOADS_THE_MO: Key = Key::Resource(1054);
-pub const K_PERSIST_RASTER_MASK_FILE_S_WERE_RE_WRITTEN_INTO_THE_CORR: Key = Key::Resource(1055);
-pub const K_PERSIST_RE_DERIVING_THE_AI_MASKS_FROM_LIGHTROOM_ON_THIS: Key = Key::Resource(1056);
-pub const K_PERSIST_THE_CURRENT_VARIANT_HOLDS_NO_EDITS_THIS_PHOTO_S: Key = Key::Resource(1057);
-pub const K_PERSIST_THE_SAVED_DEVELOP_IS_UNREADABLE_EDITS_NOT_FULLY: Key = Key::Resource(1058);
-pub const K_PERSIST_THIS_PHOTO_S_SAVED_CROP_AND_MASKS_WERE_ROTATED_T: Key = Key::Resource(1059);
-pub const K_PERSIST_THIS_PHOTO_S_SAVED_CROP_MASKS_AND_RETOUCHES_WERE: Key = Key::Resource(1060);
-pub const K_PERSIST_THIS_PHOTO_S_SAVED_GEOMETRY_COULD_NOT_BE_BROUGHT: Key = Key::Resource(1061);
-pub const K_PORTRAIT_AI_PORTRAIT_LOOK: Key = Key::Resource(1062);
-pub const K_PORTRAIT_BACKGROUND: Key = Key::Resource(1063);
-pub const K_PORTRAIT_BRIGHTEN_EYES: Key = Key::Resource(1064);
-pub const K_PORTRAIT_BRINGS_OUT_THE_DETAIL_IN_THE_EYES: Key = Key::Resource(1065);
-pub const K_PORTRAIT_COOLER_TO_THE_LEFT_WARMER_TO_THE_RIGHT_ON_THE_SK: Key = Key::Resource(1066);
-pub const K_PORTRAIT_CRISP_EYES: Key = Key::Resource(1067);
-pub const K_PORTRAIT_DARKEN_BACKGROUND: Key = Key::Resource(1068);
-pub const K_PORTRAIT_EVERYTHING_BUT_THE_PERSON_A_LITTLE_DARKER: Key = Key::Resource(1069);
-pub const K_PORTRAIT_EVERYTHING_BUT_THE_PERSON_A_LITTLE_GREYER: Key = Key::Resource(1070);
-pub const K_PORTRAIT_EYES: Key = Key::Resource(1071);
-pub const K_PORTRAIT_FADE_BACKGROUND_COLOUR: Key = Key::Resource(1072);
-pub const K_PORTRAIT_FIND_PEOPLE_AND_FACES: Key = Key::Resource(1073);
-pub const K_PORTRAIT_FIND_THE_PEOPLE_AND_FACES_FIRST_THE_FIRST_GROUP: Key = Key::Resource(1074);
-pub const K_PORTRAIT_FIND_THE_PEOPLE_FIRST_THE_SKIN_EYES_AND_BACKGROU: Key = Key::Resource(1075);
-pub const K_PORTRAIT_FINDING_THE_PEOPLE_AND_FACES: Key = Key::Resource(1076);
-pub const K_PORTRAIT_FINDS_THE_PERSON_AND_EVERY_FACE_ON_THIS_COMPUTER: Key = Key::Resource(1077);
-pub const K_PORTRAIT_FOUND_1_FACE: Key = Key::Resource(1078);
-pub const K_PORTRAIT_FOUND_FACES: Key = Key::Resource(1079);
-pub const K_PORTRAIT_HOW_DEEP_THE_SHARP_PART_OF_THE_PICTURE_IS_AROUND: Key = Key::Resource(1080);
-pub const K_PORTRAIT_KEEP_SKIN_NATURAL: Key = Key::Resource(1081);
-pub const K_PORTRAIT_KEEP_THE_PERSON_SHARP: Key = Key::Resource(1082);
-pub const K_PORTRAIT_LIFTS_THE_EYES_A_LITTLE: Key = Key::Resource(1083);
-pub const K_PORTRAIT_MEASURES_HOW_FAR_AWAY_EVERY_PART_OF_THE_PHOTO_IS: Key = Key::Resource(1084);
-pub const K_PORTRAIT_NO_FACE_FOUND_IN_THIS_PHOTO: Key = Key::Resource(1085);
-pub const K_PORTRAIT_ON_SKIN_COLOUR_CAN_BE_MADE_ONLY_A_LITTLE_RICHER: Key = Key::Resource(1086);
-pub const K_PORTRAIT_PALER_TO_THE_LEFT_RICHER_TO_THE_RIGHT_ON_THE_SKI: Key = Key::Resource(1087);
-pub const K_PORTRAIT_PEOPLE_AND_BACKGROUND: Key = Key::Resource(1088);
-pub const K_PORTRAIT_PORTRAITS: Key = Key::Resource(1089);
-pub const K_PORTRAIT_PREPARE_THE_BACKGROUND_BLUR: Key = Key::Resource(1090);
-pub const K_PORTRAIT_REMOVE_BLEMISHES: Key = Key::Resource(1091);
-pub const K_PORTRAIT_SHARP_RANGE: Key = Key::Resource(1092);
-pub const K_PORTRAIT_SKIN: Key = Key::Resource(1093);
-pub const K_PORTRAIT_SKIN_COLOUR_INTENSITY: Key = Key::Resource(1094);
-pub const K_PORTRAIT_SKIN_WARMTH: Key = Key::Resource(1095);
-pub const K_PORTRAIT_SMOOTHS_THE_SKIN_S_FINE_TEXTURE_THE_FACE_S_SHAPE: Key = Key::Resource(1096);
-pub const K_PORTRAIT_SOFTEN_SKIN: Key = Key::Resource(1097);
-pub const K_PORTRAIT_THE_AI_FINDS_SMALL_SPOTS_AND_BLEMISHES_ON_THE_FA: Key = Key::Resource(1098);
-pub const K_PORTRAIT_THE_AI_LOOKS_AT_THIS_PHOTO_AND_GIVES_IT_A_PORTRA: Key = Key::Resource(1099);
-pub const K_PORTRAIT_THE_WHOLE_PERSON_STAYS_SHARP_HOWEVER_FAR_THE_BLU: Key = Key::Resource(1100);
-pub const K_RECIPES_1_MASK: Key = Key::Resource(1101);
-pub const K_RECIPES_A_TASK_IS_RUNNING_WAIT_FOR_IT_TO_FINISH: Key = Key::Resource(1102);
-pub const K_RECIPES_ADD_A_RECIPE_JSON_OR_A_LIGHTROOM_CAMERA_RAW_XMP: Key = Key::Resource(1103);
-pub const K_RECIPES_APPLY_TO_SELECTED: Key = Key::Resource(1104);
-pub const K_RECIPES_APPLY_TO_THIS_PHOTO: Key = Key::Resource(1105);
-pub const K_RECIPES_CLEAR_FILTER: Key = Key::Resource(1106);
-pub const K_RECIPES_CLEAR_THE_FILTER_TO_SEE_THE_WHOLE_LIBRARY: Key = Key::Resource(1107);
-pub const K_RECIPES_CONFIRM_DELETE: Key = Key::Resource(1108);
-pub const K_RECIPES_CTRL_CLICK_PHOTOS_IN_THE_LIBRARY_FIRST: Key = Key::Resource(1109);
-pub const K_RECIPES_DAYS_AGO: Key = Key::Resource(1110);
-pub const K_RECIPES_DELETE: Key = Key::Resource(1111);
-pub const K_RECIPES_DELETES_THIS_RECIPE_FILE_FROM_THE_LIBRARY_PHOTOS: Key = Key::Resource(1112);
-pub const K_RECIPES_FILTER: Key = Key::Resource(1113);
-pub const K_RECIPES_IMPORT_FILE: Key = Key::Resource(1114);
-pub const K_RECIPES_MASKS: Key = Key::Resource(1115);
-pub const K_RECIPES_MASKS__2: Key = Key::Resource(1116);
-pub const K_RECIPES_MONTHS_AGO: Key = Key::Resource(1117);
-pub const K_RECIPES_NEW_RECIPE: Key = Key::Resource(1118);
-pub const K_RECIPES_NO_EDITS_THIS_RECIPE_IS_NEUTRAL: Key = Key::Resource(1119);
-pub const K_RECIPES_NO_RECIPE_MATCHES_THIS_FILTER: Key = Key::Resource(1120);
-pub const K_RECIPES_NO_RECIPES_YET: Key = Key::Resource(1121);
-pub const K_RECIPES_ON: Key = Key::Resource(1122);
-pub const K_RECIPES_OPEN_A_PHOTO_FIRST: Key = Key::Resource(1123);
-pub const K_RECIPES_OPEN_A_PHOTO_FIRST_THIS_SAVES_THE_OPEN_PHOTO_S_L: Key = Key::Resource(1124);
-pub const K_RECIPES_OPEN_A_PHOTO_TO_SEE_THIS_RECIPE_ON_IT: Key = Key::Resource(1125);
-pub const K_RECIPES_OPENS_THE_FOLDER_THAT_HOLDS_THESE_RECIPE_FILES: Key = Key::Resource(1126);
-pub const K_RECIPES_POINTS: Key = Key::Resource(1127);
-pub const K_RECIPES_RECIPE_LIBRARY: Key = Key::Resource(1128);
-pub const K_RECIPES_RECIPE_NAME: Key = Key::Resource(1129);
-pub const K_RECIPES_RENAME: Key = Key::Resource(1130);
-pub const K_RECIPES_RENAME_THIS_RECIPE_THE_FILE_MOVES_WITH_IT: Key = Key::Resource(1131);
-pub const K_RECIPES_REPLACES_WHAT_IS_ON_THE_CANVAS_CTRL_Z_UNDOES_IT: Key = Key::Resource(1132);
-pub const K_RECIPES_SAVE: Key = Key::Resource(1133);
-pub const K_RECIPES_SAVE_THIS_PHOTO_S_LOOK_OR_IMPORT_A_RECIPE_JSON_X: Key = Key::Resource(1134);
-pub const K_RECIPES_SAVED: Key = Key::Resource(1135);
-pub const K_RECIPES_SAVES_THIS_PHOTO_S_LOOK_UNDER_THE_NAME_IN_THE_FI: Key = Key::Resource(1136);
-pub const K_RECIPES_SAVES_WHAT_IS_ON_THE_CANVAS_INTO_THIS_ENTRY_KEEP: Key = Key::Resource(1137);
-pub const K_RECIPES_SHOW_LIBRARY_FOLDER: Key = Key::Resource(1138);
-pub const K_RECIPES_TEMPERATURE: Key = Key::Resource(1139);
-pub const K_RECIPES_THE_LIBRARY_FOLDER_COULD_NOT_BE_OPENED: Key = Key::Resource(1140);
-pub const K_RECIPES_TODAY: Key = Key::Resource(1141);
-pub const K_RECIPES_UNREADABLE: Key = Key::Resource(1142);
-pub const K_RECIPES_UNREADABLE__2: Key = Key::Resource(1143);
-pub const K_RECIPES_WRITE_BACK_TO_THIS_RECIPE: Key = Key::Resource(1144);
-pub const K_RECIPES_YEARS_AGO: Key = Key::Resource(1145);
-pub const K_RECIPES_YESTERDAY: Key = Key::Resource(1146);
-pub const K_RETOUCH_A_VISION_MODEL_FINDS_SMALL_DUST_SPOTS_BLEMISHES: Key = Key::Resource(1147);
-pub const K_RETOUCH_AI_AUTO_DETECTS_DUST_BLEMISHES_OR_PAINT_A_MASK_A: Key = Key::Resource(1148);
-pub const K_RETOUCH_AI_EDIT: Key = Key::Resource(1149);
-pub const K_RETOUCH_AI_HEAL_AUTO: Key = Key::Resource(1150);
-pub const K_RETOUCH_ARM_THE_STAMP_ALT_CLICK_SAMPLES_A_SOURCE_THE_BRU: Key = Key::Resource(1151);
-pub const K_RETOUCH_BRUSH_OVER_THE_AREA_THIS_TOOL_WORKS_ON_BOX_SELEC: Key = Key::Resource(1152);
-pub const K_RETOUCH_BRUSH_SIZE: Key = Key::Resource(1153);
-pub const K_RETOUCH_CLEAR_AREA: Key = Key::Resource(1154);
-pub const K_RETOUCH_CLONE_AREA: Key = Key::Resource(1155);
-pub const K_RETOUCH_CLONE_AT_FULL_RESOLUTION_SLOW_WITHOUT_IT_THE_RET: Key = Key::Resource(1156);
-pub const K_RETOUCH_CLONE_SOURCE_SAMPLED_BRUSH_THE_AREA_TO_COVER_THE: Key = Key::Resource(1157);
-pub const K_RETOUCH_CLONE_STAMP: Key = Key::Resource(1158);
-pub const K_RETOUCH_COMPOSITE_ONTO_THE_FULL_SENSOR_DEVELOP_SLOW_RAW: Key = Key::Resource(1159);
-pub const K_RETOUCH_COPY_THE_SAMPLED_SOURCE_OVER_THE_BRUSHED_AREA_VE: Key = Key::Resource(1160);
-pub const K_RETOUCH_ENTER_STAMP: Key = Key::Resource(1161);
-pub const K_RETOUCH_FILL_LAYER: Key = Key::Resource(1162);
-pub const K_RETOUCH_FLOW: Key = Key::Resource(1163);
-pub const K_RETOUCH_FULL_RES_CLONE: Key = Key::Resource(1164);
-pub const K_RETOUCH_FULL_RES_FILL: Key = Key::Resource(1165);
-pub const K_RETOUCH_FULL_RES_HEAL: Key = Key::Resource(1166);
-pub const K_RETOUCH_GENERATIVE_FILL: Key = Key::Resource(1167);
-pub const K_RETOUCH_HEAL_AREA: Key = Key::Resource(1168);
-pub const K_RETOUCH_HEAL_AT_FULL_RESOLUTION_SLOW_WITHOUT_IT_THE_RETO: Key = Key::Resource(1169);
-pub const K_RETOUCH_HEAL_PIXEL: Key = Key::Resource(1170);
-pub const K_RETOUCH_HEAL_THE_BRUSHED_AREA_FROM_SURROUNDING_REAL_PIXE: Key = Key::Resource(1171);
-pub const K_RETOUCH_HOW_MUCH_ONE_PASS_LAYS_DOWN_100_FULL_STRENGTH_AT: Key = Key::Resource(1172);
-pub const K_RETOUCH_HOW_SOFT_THE_BRUSH_EDGE_IS_0_A_HARD_EDGE_100_FAD: Key = Key::Resource(1173);
-pub const K_RETOUCH_HOW_STRONGLY_THIS_LAYER_COVERS_THE_DEVELOP_UNDER: Key = Key::Resource(1174);
-pub const K_RETOUCH_IMPORTED_REMOVAL: Key = Key::Resource(1175);
-pub const K_RETOUCH_LAYER_OPACITY: Key = Key::Resource(1176);
-pub const K_RETOUCH_LAYERS_ON_THIS_CARD: Key = Key::Resource(1177);
-pub const K_RETOUCH_LIGHTROOM_REMOVED_AREA_S_HERE_RE_SOLVED_FROM_THI: Key = Key::Resource(1178);
-pub const K_RETOUCH_OF_THEM_WERE_SYNTHESISED_BY_ADOBE_THOSE_PIXELS_A: Key = Key::Resource(1179);
-pub const K_RETOUCH_ONE_RADIUS_FOR_EVERY_BRUSH_THE_MASK_BRUSH_AND_TH: Key = Key::Resource(1180);
-pub const K_RETOUCH_PAINT_AREA: Key = Key::Resource(1181);
-pub const K_RETOUCH_PAINT_THE_SYNTHESISED_AREAS_INTO_GENERATIVE_FILL: Key = Key::Resource(1182);
-pub const K_RETOUCH_PHOTOSHOP_STYLE_CLONE_STAMP_ALT_CLICK_TO_SAMPLE: Key = Key::Resource(1183);
-pub const K_RETOUCH_REGENERATE_ONLY_THE_PAINTED_AREA_FROM_YOUR_PROMP: Key = Key::Resource(1184);
-pub const K_RETOUCH_REGENERATE_THOSE_AREAS: Key = Key::Resource(1185);
-pub const K_RETOUCH_REMOVE_FILL: Key = Key::Resource(1186);
-pub const K_RETOUCH_REMOVE_THIS_LAYER_FROM_THE_CARD_CTRL_Z_BRINGS_IT: Key = Key::Resource(1187);
-pub const K_RETOUCH_RETOUCH: Key = Key::Resource(1188);
-pub const K_RETOUCH_SEND_THIS_CARD_S_PICTURE_WITH_YOUR_WORDS_AND_NO: Key = Key::Resource(1189);
-pub const K_RETOUCH_SHOW_OR_HIDE_THIS_LAYER_A_HIDDEN_LAYER_IS_KEPT_A: Key = Key::Resource(1190);
-pub const K_RETOUCH_STAMP_ALT_CLICK_TO_SET_THE_SOURCE_BRUSH_THE_TARG: Key = Key::Resource(1191);
-pub const K_RETOUCH_THIS_PHOTO_IS_TURNED_AND_PIXEL_REPAIRS_STILL_WOR: Key = Key::Resource(1192);
-pub const K_RETOUCH_WHAT_TO_CHANGE_E_G_REMOVE_THE_WIRES_ON_THE_LEFT: Key = Key::Resource(1193);
-pub const K_RETOUCH_WIPE_THIS_TOOL_S_PAINTED_AREA_THE_OTHER_TOOLS_AR: Key = Key::Resource(1194);
-pub const K_RETOUCH_WRITE_WHAT_TO_CHANGE_AND_PRESS_AI_EDIT_THE_MODEL: Key = Key::Resource(1195);
-pub const K_SETTINGS_ACCENT_COLOUR: Key = Key::Resource(1196);
-pub const K_SETTINGS_AI_SIDECARS_CURRENTLY_USE_THE_MANAGED_ENVIRONMEN: Key = Key::Resource(1197);
-pub const K_SETTINGS_AI_SIDECARS_NEED_PYTHON_3_IS_NOT_ONE: Key = Key::Resource(1198);
-pub const K_SETTINGS_AI_SIDECARS_USE_THE_INTERPRETER_NAMED_ABOVE: Key = Key::Resource(1199);
-pub const K_SETTINGS_ANALYSIS_MODEL_USED_BY_AI_ANALYZE_AI_ADJUST_AND: Key = Key::Resource(1200);
-pub const K_SETTINGS_API_KEY: Key = Key::Resource(1201);
-pub const K_SETTINGS_API_OPENAI_COMPATIBLE: Key = Key::Resource(1202);
-pub const K_SETTINGS_API_STYLE: Key = Key::Resource(1203);
-pub const K_SETTINGS_BASE_URL: Key = Key::Resource(1204);
-pub const K_SETTINGS_BLANK_DEFAULT: Key = Key::Resource(1205);
-pub const K_SETTINGS_BRIDGE_PASSWORD: Key = Key::Resource(1206);
-pub const K_SETTINGS_BRIDGE_URL: Key = Key::Resource(1207);
-pub const K_SETTINGS_BROWSE: Key = Key::Resource(1208);
-pub const K_SETTINGS_CHAT: Key = Key::Resource(1209);
-pub const K_SETTINGS_CHAT_IMAGE: Key = Key::Resource(1210);
-pub const K_SETTINGS_COMFYUI_LOCAL_GENERATION: Key = Key::Resource(1211);
-pub const K_SETTINGS_COULD_NOT_OPEN_THE_FOLDER: Key = Key::Resource(1212);
-pub const K_SETTINGS_DELIVERY_FOLDER: Key = Key::Resource(1213);
-pub const K_SETTINGS_DETECT: Key = Key::Resource(1214);
-pub const K_SETTINGS_DEVELOP_STORE: Key = Key::Resource(1215);
-pub const K_SETTINGS_FETCH_MODELS: Key = Key::Resource(1216);
-pub const K_SETTINGS_FETCHING: Key = Key::Resource(1217);
-pub const K_SETTINGS_FOUND: Key = Key::Resource(1218);
-pub const K_SETTINGS_IMAGE_GEN_MODEL: Key = Key::Resource(1219);
-pub const K_SETTINGS_IMAGE_MODEL_LOOKS_AT_YOUR_PHOTO_AND_GENERATES_OR: Key = Key::Resource(1220);
-pub const K_SETTINGS_IMPORT_DEVELOPS_FROM_AN_OLD_OUT_FOLDER: Key = Key::Resource(1221);
-pub const K_SETTINGS_KEY_SET_BLANK_KEEPS_IT: Key = Key::Resource(1222);
-pub const K_SETTINGS_LANGUAGE: Key = Key::Resource(1223);
-pub const K_SETTINGS_LANGUAGE_THEME_APPLY_IMMEDIATELY_THE_PROVIDER_SE: Key = Key::Resource(1224);
-pub const K_SETTINGS_LIST_THE_MODELS_THIS_ENDPOINT_SERVES_GET_MODELS: Key = Key::Resource(1225);
-pub const K_SETTINGS_LIST_THE_MODELS_THIS_ENDPOINT_SERVES_GET_MODELS__2: Key = Key::Resource(1226);
-pub const K_SETTINGS_LOOK_IN_THE_STANDARD_INSTALL_LOCATIONS_FOR_A_WOR: Key = Key::Resource(1227);
-pub const K_SETTINGS_MANAGED_PYTHON: Key = Key::Resource(1228);
-pub const K_SETTINGS_MODEL: Key = Key::Resource(1229);
-pub const K_SETTINGS_NO_KEY_SET: Key = Key::Resource(1230);
-pub const K_SETTINGS_NO_MASTER_YET_THE_FOLDER_APPEARS_WITH_THE_FIRST: Key = Key::Resource(1231);
-pub const K_SETTINGS_NO_PYTHON_FOUND_IN_THE_STANDARD_INSTALL_LOCATION: Key = Key::Resource(1232);
-pub const K_SETTINGS_NOT_PREPARED: Key = Key::Resource(1233);
-pub const K_SETTINGS_NOTHING_SAVED_FOR_THIS_PHOTO_YET_THE_FOLDER_APPE: Key = Key::Resource(1234);
-pub const K_SETTINGS_OAUTH_CLAUDE_CLI: Key = Key::Resource(1235);
-pub const K_SETTINGS_OPEN_THIS_FOLDER_IN_YOUR_FILE_MANAGER: Key = Key::Resource(1236);
-pub const K_SETTINGS_PICK_THE_DELIVERY_FOLDER: Key = Key::Resource(1237);
-pub const K_SETTINGS_PIXEL_MASTERS: Key = Key::Resource(1238);
-pub const K_SETTINGS_PREPARE_PYTHON_ENVIRONMENT: Key = Key::Resource(1239);
-pub const K_SETTINGS_PROVIDER: Key = Key::Resource(1240);
-pub const K_SETTINGS_PYTHON_INTERPRETER: Key = Key::Resource(1241);
-pub const K_SETTINGS_REASONING_EFFORT: Key = Key::Resource(1242);
-pub const K_SETTINGS_RUNS_UV_TO_CREATE_A_PRIVATE_ENVIRONMENT_AND_INST: Key = Key::Resource(1243);
-pub const K_SETTINGS_SAVE_SETTINGS: Key = Key::Resource(1244);
-pub const K_SETTINGS_SAVES_MADE_BEFORE_V0_13_LIVED_IN_A_OUT_FOLDER_NE: Key = Key::Resource(1245);
-pub const K_SETTINGS_SEGMENTATION_HELPER: Key = Key::Resource(1246);
-pub const K_SETTINGS_SET_BLANK_KEEPS_IT: Key = Key::Resource(1247);
-pub const K_SETTINGS_SET_WITH_THE_AUTOSHADE_SEGMENT_SCRIPT_ENVIRONMEN: Key = Key::Resource(1248);
-pub const K_SETTINGS_SETS_BOTH_ROLES_PROPOSER_AND_VERIFIER_TO_DEEPSEE: Key = Key::Resource(1249);
-pub const K_SETTINGS_SHOW_IN_FILE_MANAGER: Key = Key::Resource(1250);
-pub const K_SETTINGS_SHOW_MASTERS_FOLDER: Key = Key::Resource(1251);
-pub const K_SETTINGS_SIGN_IN_WITH_CHATGPT_VIA_THE_LOCAL_CODEX_BRIDGE: Key = Key::Resource(1252);
-pub const K_SETTINGS_SKYMANBP_S_AS_THE_AS_STANDS_FOR_AUTOSHADE_NOT_AN: Key = Key::Resource(1253);
-pub const K_SETTINGS_TAKES_NO_IMAGES_PER_MODELS: Key = Key::Resource(1254);
-pub const K_SETTINGS_THE_AI_SIDECARS_NEED_PYTHON_3_DID_NOT_REPORT_ONE: Key = Key::Resource(1255);
-pub const K_SETTINGS_THE_AI_SIDECARS_RUN_IN_THIS_ENVIRONMENT_UNLESS_Y: Key = Key::Resource(1256);
-pub const K_SETTINGS_THE_FULL_RESOLUTION_IMAGES_AI_DENOISE_STACKING_H: Key = Key::Resource(1257);
-pub const K_SETTINGS_THE_MANAGED_PYTHON_ENVIRONMENT_IS_NOT_PREPARED_T: Key = Key::Resource(1258);
-pub const K_SETTINGS_THE_PASSWORD_SET_IN_THE_BRIDGE_S_OWN_CONFIG_API: Key = Key::Resource(1259);
-pub const K_SETTINGS_THEME: Key = Key::Resource(1260);
-pub const K_SETTINGS_TIP_GPT_IMAGE_1_5_KEEPS_THE_PHOTO_MOST_FAITHFUL: Key = Key::Resource(1261);
-pub const K_SETTINGS_USE_DEEPSEEK: Key = Key::Resource(1262);
-pub const K_SETTINGS_USES_YOUR_CHATGPT_SUBSCRIPTION_THROUGH_THE_CODEX: Key = Key::Resource(1263);
-pub const K_SETTINGS_VISION_MODEL: Key = Key::Resource(1264);
-pub const K_SETTINGS_WHERE_FINISHED_FILES_LAND_EXPORTS_AND_THE_EXTRAC: Key = Key::Resource(1265);
-pub const K_SETTINGS_WHERE_SAVED_DEVELOPS_LIVE_RECIPES_LIGHTROOM_XMP: Key = Key::Resource(1266);
-pub const K_SETTINGS_WHICH_PYTHON_RUNS_THE_AI_SIDECARS_SEGMENTATION_D: Key = Key::Resource(1267);
-pub const K_RATIONALE_FIT_SUMMARY_WITH_CURVE: Key = Key::Resource(1268);
-pub const K_RATIONALE_FIT_SUMMARY_NO_CURVE: Key = Key::Resource(1269);
-pub const K_RATIONALE_FIT_SUMMARY_ATMOSPHERE: Key = Key::Resource(1270);
-pub const K_RATIONALE_FIT_NOTE_PAIRING_PIXEL: Key = Key::Resource(1271);
-pub const K_RATIONALE_FIT_NOTE_PAIRING_CELL: Key = Key::Resource(1272);
-pub const K_RATIONALE_FIT_NOTE_MODE_MARGIN: Key = Key::Resource(1273);
-pub const K_RATIONALE_FIT_NOTE_WB_CELLS_REFUSED: Key = Key::Resource(1274);
-pub const K_RATIONALE_FIT_NOTE_WB_CELLS_VOUCHED: Key = Key::Resource(1275);
-pub const K_RATIONALE_FIT_NOTE_WB_CELLS_VOUCHED_AT_SHARE: Key = Key::Resource(1276);
-pub const K_RATIONALE_FIT_NOTE_FAR: Key = Key::Resource(1277);
-pub const K_RATIONALE_FIT_NOTE_SAT_PEGGED: Key = Key::Resource(1278);
-pub const K_RATIONALE_FIT_NOTE_ATMOSPHERE_SAT_PEGGED: Key = Key::Resource(1279);
-pub const K_RATIONALE_FIT_NOTE_ATMOSPHERE_CONFIDENCE: Key = Key::Resource(1280);
-pub const K_RATIONALE_FIT_NOTE_ATMOSPHERE_POPULATION_EVIDENCE: Key = Key::Resource(1281);
-pub const K_RATIONALE_FIT_NOTE_WB_CLAMPED: Key = Key::Resource(1282);
-pub const K_RATIONALE_FIT_NOTE_WB_WITHHELD_FOREIGN_HUE: Key = Key::Resource(1283);
-pub const K_RATIONALE_FIT_NOTE_WB_WITHHELD_ROTATION: Key = Key::Resource(1284);
-pub const K_RATIONALE_FIT_NOTE_WB_SEARCH_BOUND: Key = Key::Resource(1285);
-pub const K_RATIONALE_FIT_NOTE_CAST_ADMITTED_BY_STRENGTH: Key = Key::Resource(1286);
-pub const K_RATIONALE_FIT_NOTE_CAST_ADMITTED: Key = Key::Resource(1287);
-pub const K_RATIONALE_FIT_NOTE_CAST_ADMITTED_FOREIGN: Key = Key::Resource(1288);
-pub const K_RATIONALE_FIT_NOTE_CAST_ADMITTED_FOREIGN_NA: Key = Key::Resource(1289);
-pub const K_RATIONALE_FIT_NOTE_CAST_ADMITTED_FAN: Key = Key::Resource(1290);
-pub const K_RATIONALE_FIT_NOTE_CAST_ADMITTED_FAN_NA: Key = Key::Resource(1291);
-pub const K_RATIONALE_FIT_NOTE_CAST_HUE_FANNED: Key = Key::Resource(1292);
-pub const K_RATIONALE_FIT_NOTE_CAST_PROJECTED: Key = Key::Resource(1293);
-pub const K_RATIONALE_FIT_NOTE_CAST_PROJECTED_FAN: Key = Key::Resource(1294);
-pub const K_RATIONALE_FIT_NOTE_CAST_PROJECTED_FAN_NA: Key = Key::Resource(1295);
-pub const K_RATIONALE_FIT_NOTE_DELIVERED_FAN: Key = Key::Resource(1296);
-pub const K_RATIONALE_FIT_NOTE_DELIVERED_FAN_UNCAUSED: Key = Key::Resource(1297);
-pub const K_RATIONALE_FIT_NOTE_CAST_HANDED_TO_WB: Key = Key::Resource(1298);
-pub const K_RATIONALE_FIT_NOTE_GLOBAL_CAST: Key = Key::Resource(1299);
-pub const K_RATIONALE_FIT_NOTE_VETO_DISCLOSED: Key = Key::Resource(1300);
-pub const K_RATIONALE_FIT_NOTE_STRENGTH: Key = Key::Resource(1301);
-pub const K_RATIONALE_FIT_DEGENERATE: Key = Key::Resource(1302);
-pub const K_RATIONALE_FIT_NOTE_TONE_WITHHELD_HARM: Key = Key::Resource(1303);
-pub const K_RATIONALE_FIT_NOTE_CURVE_WITHHELD_HARM: Key = Key::Resource(1304);
-pub const K_RATIONALE_FIT_NOTE_REGRESSED: Key = Key::Resource(1305);
-pub const K_RATIONALE_FIT_NOTE_SAT_REDUCED: Key = Key::Resource(1306);
-pub const K_RATIONALE_FIT_NOTE_REHUE_BLOCKED: Key = Key::Resource(1307);
-pub const K_RATIONALE_FIT_NOTE_CAST_REJECTED: Key = Key::Resource(1308);
-pub const K_RATIONALE_FIT_NOTE_JOINT: Key = Key::Resource(1309);
-pub const K_RATIONALE_FIT_NOTE_JOINT_NONE: Key = Key::Resource(1310);
-pub const K_RATIONALE_FIT_NOTE_JOINT_MISS: Key = Key::Resource(1311);
-pub const K_RATIONALE_FIT_NOTE_JOINT_REFUSED: Key = Key::Resource(1312);
-pub const K_RATIONALE_FIT_NOTE_JOINT_REGRESSED: Key = Key::Resource(1313);
-pub const K_RATIONALE_FIT_NOTE_EVIDENCE_CONTRADICTED: Key = Key::Resource(1314);
-pub const K_RATIONALE_FIT_NOTE_EVIDENCE_UNMEASURABLE: Key = Key::Resource(1315);
-pub const K_RATIONALE_FIT_NOTE_UNREPRESENTED: Key = Key::Resource(1316);
-pub const K_RATIONALE_FIT_NOTE_ATMOSPHERE_UNREPRESENTED: Key = Key::Resource(1317);
-pub const K_RATIONALE_FIT_NOTE_DEEP_ADOPTED: Key = Key::Resource(1318);
-pub const K_RATIONALE_FIT_NOTE_NOT_SAME_FRAME: Key = Key::Resource(1319);
-pub const K_RATIONALE_FIT_SUMMARY_WITH_CURVE_PAIRED: Key = Key::Resource(1320);
-pub const K_RATIONALE_FIT_SUMMARY_NO_CURVE_PAIRED: Key = Key::Resource(1321);
-pub const K_RATIONALE_FIT_NOTE_ROBUST_REJECTED: Key = Key::Resource(1322);
-pub const K_RATIONALE_ZONE_ROBUST_REJECTED: Key = Key::Resource(1323);
-pub const K_RATIONALE_FIT_NOTE_VOUCHED_CONVERGENCE: Key = Key::Resource(1324);
-pub const K_RATIONALE_FIT_NOTE_CAST_CELLS_VOUCHED: Key = Key::Resource(1325);
-pub const K_RATIONALE_FIT_NOTE_EVIDENCE_WITHHELD: Key = Key::Resource(1326);
-pub const K_RATIONALE_FIT_NOTE_DETAIL: Key = Key::Resource(1327);
-pub const K_RATIONALE_FIT_NOTE_DETAIL_WITHHELD: Key = Key::Resource(1328);
-pub const K_RATIONALE_FIT_NOTE_HSL_BANDS: Key = Key::Resource(1329);
-pub const K_RATIONALE_FIT_NOTE_HSL_BANDS_VOUCHED: Key = Key::Resource(1330);
-pub const K_RATIONALE_FIT_NOTE_COLOR_GRADE: Key = Key::Resource(1331);
-pub const K_RATIONALE_FIT_NOTE_COLOR_GRADE_HELD: Key = Key::Resource(1332);
-pub const K_RATIONALE_FIT_NOTE_HSL_WITHDRAWN_ERROR: Key = Key::Resource(1333);
-pub const K_RATIONALE_FIT_NOTE_HSL_WITHDRAWN_BLIND: Key = Key::Resource(1334);
-pub const K_RATIONALE_FIT_ATMOSPHERE_REFERENCE_POPULATION: Key = Key::Resource(1335);
-pub const K_RATIONALE_FIT_ATMOSPHERE_REFERENCE_UNPAIRED: Key = Key::Resource(1336);
-pub const K_RATIONALE_FIT_ATMOSPHERE_REFERENCE_EXCLUDED: Key = Key::Resource(1337);
-pub const K_RATIONALE_FIT_ATMOSPHERE_REFERENCE_SHARED: Key = Key::Resource(1338);
-pub const K_RATIONALE_FIT_ATMOSPHERE_REFERENCE_THIN: Key = Key::Resource(1339);
-pub const K_RATIONALE_FIT_ATMOSPHERE_REFERENCE_UNMEASURED: Key = Key::Resource(1340);
-pub const K_RATIONALE_FIT_CORRESPONDENCE: Key = Key::Resource(1341);
-pub const K_RATIONALE_FIT_CORRESPONDENCE_UNAVAILABLE: Key = Key::Resource(1342);
-pub const K_RATIONALE_ZONED_UNAVAILABLE: Key = Key::Resource(1343);
-pub const K_RATIONALE_ZONED_NO_PARTITION: Key = Key::Resource(1344);
-pub const K_RATIONALE_ZONE_TOO_SMALL: Key = Key::Resource(1345);
-pub const K_RATIONALE_ZONE_MODE_FULL: Key = Key::Resource(1346);
-pub const K_RATIONALE_ZONE_MODE_ATMOSPHERE: Key = Key::Resource(1347);
-pub const K_RATIONALE_ZONE_QUALITY_PASSED: Key = Key::Resource(1348);
-pub const K_RATIONALE_ZONE_QUALITY_TEXTURE_FAILED: Key = Key::Resource(1349);
-pub const K_RATIONALE_ZONE_QUALITY_CLIPPING_FAILED: Key = Key::Resource(1350);
-pub const K_RATIONALE_ZONE_COLOUR_WITHHELD_BY_QUALITY: Key = Key::Resource(1351);
-pub const K_RATIONALE_ZONE_EVIDENCE_WITHHELD_COLOUR: Key = Key::Resource(1352);
-pub const K_RATIONALE_ZONE_EVIDENCE_WITHHELD_TONE: Key = Key::Resource(1353);
-pub const K_RATIONALE_ZONE_EVIDENCE_WITHHELD_COLOUR_CELLS: Key = Key::Resource(1354);
-pub const K_RATIONALE_ZONE_EVIDENCE_WITHHELD_TONE_CELLS: Key = Key::Resource(1355);
-pub const K_RATIONALE_ZONE_COLOUR_VOUCHED_BY_CELLS: Key = Key::Resource(1356);
-pub const K_RATIONALE_ZONE_TONE_VOUCHED_BY_CELLS: Key = Key::Resource(1357);
-pub const K_RATIONALE_ZONE_COLOUR_VOUCHED_BY_PIXELS: Key = Key::Resource(1358);
-pub const K_RATIONALE_ZONE_TINTED: Key = Key::Resource(1359);
-pub const K_RATIONALE_ZONE_COLOUR_VOUCHED_AT_SHARE: Key = Key::Resource(1360);
-pub const K_RATIONALE_ZONE_TONE_VOUCHED_AT_SHARE: Key = Key::Resource(1361);
-pub const K_RATIONALE_TILE_MASK_CARRIER: Key = Key::Resource(1362);
-pub const K_RATIONALE_ZONE_SUBZONES_ATTACHED: Key = Key::Resource(1363);
-pub const K_RATIONALE_ZONE_SUBZONES_NOT_EARNED: Key = Key::Resource(1364);
-pub const K_RATIONALE_ZONE_SUBZONES_REGRESSED: Key = Key::Resource(1365);
-pub const K_RATIONALE_ZONE_PAIRING_SCALE: Key = Key::Resource(1366);
-pub const K_RATIONALE_ZONE_TONE_PAIRING_DILUTED: Key = Key::Resource(1367);
-pub const K_RATIONALE_DETAIL_ATTACHED: Key = Key::Resource(1368);
-pub const K_RATIONALE_DETAIL_UNPAIRED: Key = Key::Resource(1369);
-pub const K_RATIONALE_DETAIL_ALREADY_MATCHED: Key = Key::Resource(1370);
-pub const K_RATIONALE_DETAIL_NOT_ON_STRUCTURE: Key = Key::Resource(1371);
-pub const K_RATIONALE_DETAIL_NO_STRUCTURE: Key = Key::Resource(1372);
-pub const K_RATIONALE_DETAIL_REFUSED_QUALITY: Key = Key::Resource(1373);
-pub const K_RATIONALE_DETAIL_REFUSED_ENERGY: Key = Key::Resource(1374);
-pub const K_RATIONALE_DETAIL_REFUSED_FRAME: Key = Key::Resource(1375);
-pub const K_RATIONALE_DETAIL_REFUSED_REACH: Key = Key::Resource(1376);
-pub const K_RATIONALE_ZONE_SHARE_NO_CORRECTION: Key = Key::Resource(1377);
-pub const K_RATIONALE_ZONE_BOUNDARY_PASSED: Key = Key::Resource(1378);
-pub const K_RATIONALE_ZONE_BOUNDARY_INERT: Key = Key::Resource(1379);
-pub const K_RATIONALE_ZONE_SHRUNK_REFUSED: Key = Key::Resource(1380);
-pub const K_RATIONALE_ZONE_BOUNDARY_DROPPED: Key = Key::Resource(1381);
-pub const K_RATIONALE_ZONE_ATTACHED: Key = Key::Resource(1382);
-pub const K_RATIONALE_ZONE_ATTACHED_AI: Key = Key::Resource(1383);
-pub const K_RATIONALE_ZONE_SHARE_MISMATCH: Key = Key::Resource(1384);
-pub const K_RATIONALE_ZONE_DROPPED: Key = Key::Resource(1385);
-pub const K_RATIONALE_ZONE_ATMOSPHERE_DROPPED: Key = Key::Resource(1386);
-pub const K_RATIONALE_ZONE_STRICTLY_BETTER: Key = Key::Resource(1387);
-pub const K_RATIONALE_ZONE_DISTRIBUTION_MATCHED: Key = Key::Resource(1388);
-pub const K_RATIONALE_FIT_RESIDUAL_PRE_CALIBRATION: Key = Key::Resource(1389);
-pub const K_RATIONALE_TARGET_GEOMETRY_CORRECTED: Key = Key::Resource(1390);
-pub const K_RATIONALE_TARGET_GEOMETRY_AS_SHOT: Key = Key::Resource(1391);
-pub const K_RATIONALE_TARGET_GEOMETRY_AMBIGUOUS: Key = Key::Resource(1392);
-pub const K_RATIONALE_ZONE_ALREADY_MATCHED: Key = Key::Resource(1393);
-pub const K_RATIONALE_ZONE_NO_MOVEMENT_SURVIVED: Key = Key::Resource(1394);
-pub const K_RATIONALE_ZONE_CONFIDENCE: Key = Key::Resource(1395);
-pub const K_RATIONALE_REGION_FRAME_REFUSED: Key = Key::Resource(1396);
-pub const K_RATIONALE_SEMANTIC_REGIONS_UNAVAILABLE: Key = Key::Resource(1397);
-pub const K_RATIONALE_SEMANTIC_REGIONS_NONE: Key = Key::Resource(1398);
-pub const K_RATIONALE_REGION_BOUNDARY_REFUSED: Key = Key::Resource(1399);
-pub const K_RATIONALE_TILE_ELIGIBLE: Key = Key::Resource(1400);
-pub const K_RATIONALE_TILE_ATTACHED: Key = Key::Resource(1401);
-pub const K_RATIONALE_TILE_ABSTAINED: Key = Key::Resource(1402);
-pub const K_RATIONALE_TILE_SWEEP: Key = Key::Resource(1403);
-pub const K_RATIONALE_TILE_DEPTH_CAP: Key = Key::Resource(1404);
-pub const K_RATIONALE_TILE_BOUNDARY_PASSED: Key = Key::Resource(1405);
-pub const K_RATIONALE_TILE_BOUNDARY_REFUSED: Key = Key::Resource(1406);
-pub const K_RATIONALE_MASK_REFINEMENT_KEPT: Key = Key::Resource(1407);
-pub const K_RATIONALE_MASK_REFINEMENT_ABSTAINED: Key = Key::Resource(1408);
-pub const K_RATIONALE_MASK_FEATHER_WIDENED: Key = Key::Resource(1409);
-pub const K_RATIONALE_MASK_EDGE_MATTED: Key = Key::Resource(1410);
-pub const K_RATIONALE_MASK_EDGE_MATTE_ABSTAINED: Key = Key::Resource(1411);
-pub const K_RATIONALE_MASK_HOLES_FILLED: Key = Key::Resource(1412);
-pub const K_RATIONALE_MASK_FEATHER_ABSTAINED: Key = Key::Resource(1413);
-pub const K_RATIONALE_RANGE_ATTACHED: Key = Key::Resource(1414);
-pub const K_RATIONALE_RANGE_ABSTAINED: Key = Key::Resource(1415);
-pub const K_RATIONALE_RANGE_MERGED: Key = Key::Resource(1416);
-pub const K_RATIONALE_RANGE_BOUNDARY_PASSED: Key = Key::Resource(1417);
-pub const K_RATIONALE_RANGE_BOUNDARY_REFUSED: Key = Key::Resource(1418);
-pub const K_RATIONALE_RANGE_BOUNDARY_INERT: Key = Key::Resource(1419);
-pub const K_RATIONALE_RANGE_FRAME_REFUSED: Key = Key::Resource(1420);
-pub const K_RATIONALE_RANGE_CONFIDENCE: Key = Key::Resource(1421);
-pub const K_RATIONALE_COLOUR_RANGE_PROPOSED: Key = Key::Resource(1422);
-pub const K_RATIONALE_COLOUR_RANGE_ATTACHED: Key = Key::Resource(1423);
-pub const K_RATIONALE_COLOUR_RANGE_ABSTAINED: Key = Key::Resource(1424);
-pub const K_RATIONALE_LOCAL_CEILING: Key = Key::Resource(1425);
-pub const K_RATIONALE_LOCAL_SHAPE: Key = Key::Resource(1426);
-pub const K_RATIONALE_LOCAL_BAND_SKIPPED: Key = Key::Resource(1427);
-pub const K_RATIONALE_LOCAL_REALIZED: Key = Key::Resource(1428);
-pub const K_RATIONALE_LOCAL_STOP: Key = Key::Resource(1429);
-pub const K_RATIONALE_FIELD_ATTACHED: Key = Key::Resource(1430);
-pub const K_RATIONALE_FIELD_CELLS_ADMITTED: Key = Key::Resource(1431);
-pub const K_RATIONALE_FIELD_LAYOUT_ADMITTED: Key = Key::Resource(1432);
-pub const K_RATIONALE_FIELD_WITHHELD: Key = Key::Resource(1433);
-pub const K_RATIONALE_FIELD_UNSOLVED: Key = Key::Resource(1434);
-pub const K_RATIONALE_FIELD_ZONE_REGRESSED: Key = Key::Resource(1435);
-pub const K_RATIONALE_FIELD_ZONE_PINNED: Key = Key::Resource(1436);
-pub const K_RATIONALE_FIELD_REGRESSED: Key = Key::Resource(1437);
-pub const K_RATIONALE_FIELD_MASK_PROPOSED: Key = Key::Resource(1438);
-pub const K_RATIONALE_FIELD_MASK_ATTACHED: Key = Key::Resource(1439);
-pub const K_RATIONALE_FIELD_MASK_REFUSED: Key = Key::Resource(1440);
-pub const K_RATIONALE_ZONE_TONE_UNSUPPORTED: Key = Key::Resource(1441);
-pub const K_RATIONALE_FIELD_MASK_WITHHELD: Key = Key::Resource(1442);
-pub const K_RATIONALE_FIELD_MASK_NONE: Key = Key::Resource(1443);
-pub const K_RATIONALE_REVISION_FAILED: Key = Key::Resource(1444);
-pub const K_RATIONALE_REVISION_VERIFY_FAILED: Key = Key::Resource(1445);
-pub const K_RATIONALE_STYLE_UNAVAILABLE: Key = Key::Resource(1446);
-pub const K_RATIONALE_STYLE_NO_REFERENCE: Key = Key::Resource(1447);
-pub const K_RATIONALE_STYLE_NEIGHBOURS: Key = Key::Resource(1448);
-pub const K_RATIONALE_STYLE_REF_IMAGE: Key = Key::Resource(1449);
-pub const K_RATIONALE_STYLE_REF_IMAGE_FAILED: Key = Key::Resource(1450);
-pub const K_RATIONALE_ADVISOR_NOTE_DIRECTION_ADHERENCE: Key = Key::Resource(1451);
-pub const K_RATIONALE_MASKS_NOT_PRESERVED: Key = Key::Resource(1452);
-pub const K_RATIONALE_AI_MASKS_SEGMENTED: Key = Key::Resource(1453);
-pub const K_RATIONALE_AI_MASK_NOT_CUT: Key = Key::Resource(1454);
-pub const K_RATIONALE_FACE_MASKS_OUTLINED: Key = Key::Resource(1455);
-pub const K_RATIONALE_FACE_MASK_LEFT_OUT: Key = Key::Resource(1456);
-pub const K_RATIONALE_PROPOSAL_LIMITS_DISCARDED: Key = Key::Resource(1457);
-pub const K_RATIONALE_HSL_AXIS_LENGTH_REPAIRED: Key = Key::Resource(1458);
-pub const K_RATIONALE_JUDGE_SCORE: Key = Key::Resource(1459);
-pub const K_RATIONALE_JUDGE_ADOPTED: Key = Key::Resource(1460);
-pub const K_RATIONALE_JUDGE_KEPT: Key = Key::Resource(1461);
-pub const K_RATIONALE_JUDGE_UNCHANGED: Key = Key::Resource(1462);
-pub const K_RATIONALE_JUDGE_ROUND_FAILED: Key = Key::Resource(1463);
-pub const K_RATIONALE_JUDGE_REJUDGE_FAILED: Key = Key::Resource(1464);
-pub const K_RATIONALE_JUDGE_UNAVAILABLE: Key = Key::Resource(1465);
-pub const K_RATIONALE_JUDGE_ROUND: Key = Key::Resource(1466);
-pub const K_RATIONALE_THINK_SCENE: Key = Key::Resource(1467);
-pub const K_RATIONALE_THINK_LOOK: Key = Key::Resource(1468);
-pub const K_RATIONALE_THINK_CRITIQUE: Key = Key::Resource(1469);
-pub const K_RATIONALE_PIXEL_TOOLS: Key = Key::Resource(1470);
-pub const K_RATIONALE_HEURISTIC_UNAVAILABLE: Key = Key::Resource(1471);
-pub const K_RATIONALE_HEURISTIC_NO_KEY: Key = Key::Resource(1472);
-pub const K_RATIONALE_HEAL_DETECT_FAILED: Key = Key::Resource(1473);
-pub const K_RATIONALE_HEAL_NOTE_SEP: Key = Key::Resource(1474);
-pub const K_RATIONALE_HEAL_SKIPPED_NO_DONOR: Key = Key::Resource(1475);
-pub const K_RATIONALE_HEAL_BUDGET: Key = Key::Resource(1476);
-pub const K_VALUE_LUMA_RANGES: Key = Key::Resource(1477);
-pub const K_VALUE_HUE_BANDS: Key = Key::Resource(1478);
-pub const K_VALUE_BITMAP_CARRIER: Key = Key::Resource(1479);
-pub const K_VALUE_FOUR_GRADIENTS: Key = Key::Resource(1480);
-pub const K_VALUE_UNMEASURED: Key = Key::Resource(1481);
-pub const K_VALUE_UNMEASURED_HARD_MASK: Key = Key::Resource(1482);
-pub const K_VALUE_NATIVE_TRIAL_GATED: Key = Key::Resource(1483);
-pub const K_VALUE_BAND_ESTIMATOR: Key = Key::Resource(1484);
-pub const K_VALUE_BOUNDARY_BUDGET: Key = Key::Resource(1485);
-pub const K_VALUE_DELTA_E_MARGIN: Key = Key::Resource(1486);
-pub const K_VALUE_ZONE_DO_NO_HARM: Key = Key::Resource(1487);
-pub const K_VALUE_FRAME_DO_NO_HARM: Key = Key::Resource(1488);
-pub const K_VALUE_BOUNDARY_REGRESSION: Key = Key::Resource(1489);
-pub const K_VALUE_RAMP_STEEPER: Key = Key::Resource(1490);
-pub const K_UPDATE_CHECK_UPDATES: Key = Key::Resource(1491);
-pub const K_UPDATE_CHECK_NOT_CHECKED_YET: Key = Key::Resource(1492);
-pub const K_UPDATE_CHECK_CHECKING: Key = Key::Resource(1493);
-pub const K_UPDATE_CHECK_UP_TO_DATE: Key = Key::Resource(1494);
-pub const K_UPDATE_CHECK_NEWER_AVAILABLE: Key = Key::Resource(1495);
-pub const K_UPDATE_CHECK_FAILED_OFFLINE: Key = Key::Resource(1496);
-pub const K_UPDATE_CHECK_FAILED_REFUSED: Key = Key::Resource(1497);
-pub const K_UPDATE_CHECK_FAILED_UNREADABLE: Key = Key::Resource(1498);
-pub const K_UPDATE_CHECK_CHECK_NOW: Key = Key::Resource(1499);
-pub const K_UPDATE_CHECK_OPEN_DOWNLOAD_PAGE: Key = Key::Resource(1500);
-pub const K_UPDATE_CHECK_SKIP_THIS_VERSION: Key = Key::Resource(1501);
-pub const K_UPDATE_CHECK_SKIPPED_NOTE: Key = Key::Resource(1502);
-pub const K_UPDATE_CHECK_CHECK_AUTOMATICALLY: Key = Key::Resource(1503);
-pub const K_UPDATE_CHECK_AUTO_HELP: Key = Key::Resource(1504);
-pub const K_UPDATE_CHECK_ENV_OFF_NOTE: Key = Key::Resource(1505);
-pub const K_UPDATE_CHECK_TOAST_AVAILABLE: Key = Key::Resource(1506);
+pub const K_AI_FIT_LEVEL_LIGHT: Key = Key::Resource(118);
+pub const K_AI_FIT_LEVEL_STANDARD: Key = Key::Resource(119);
+pub const K_AI_FIT_LEVEL_STRONG: Key = Key::Resource(120);
+pub const K_AI_FIT_LEVEL_FULL: Key = Key::Resource(121);
+pub const K_AI_FIT_LEVEL_REVIEWED: Key = Key::Resource(122);
+pub const K_AI_FIT_LEVEL_CUSTOM: Key = Key::Resource(123);
+pub const K_AI_A_LOCAL_MODEL_QWEN3_VL_2B_4_3_GB_DOWNLOADED_ONCE: Key = Key::Resource(124);
+pub const K_AI_ADHERENCE: Key = Key::Resource(125);
+pub const K_AI_ADJUST: Key = Key::Resource(126);
+pub const K_AI_ADJUST_GENERATED_IMAGE_PAID_API: Key = Key::Resource(127);
+pub const K_AI_ADJUST_THE_SELECTED_CARD_S_DEVELOP_AS_YOU_ASK_TH: Key = Key::Resource(128);
+pub const K_AI_ADJUST_THE_SELECTED_VARIANT_PAID_API: Key = Key::Resource(129);
+pub const K_AI_AFTER_GENERATING_THE_STRUCTURAL_DIVERGENCE_D_VS: Key = Key::Resource(130);
+pub const K_AI_AFTER_GENERATING_USE_REVERSE_FIT_RECIPE_TO_TURN: Key = Key::Resource(131);
+pub const K_AI_AFTER_THE_FIT_SHOW_THE_TARGET_AND_THE_FITTED_REN: Key = Key::Resource(132);
+pub const K_AI_AFTER_THE_GLOBAL_FIT_TRIES_EXTRA_LOCAL_MASKS_WHE: Key = Key::Resource(133);
+pub const K_AI_AI_ADJUST: Key = Key::Resource(134);
+pub const K_AI_AI_ANALYSIS_AUTO_DEVELOP: Key = Key::Resource(135);
+pub const K_AI_AI_ANALYSIS_FULL_TEXT: Key = Key::Resource(136);
+pub const K_AI_AI_ANALYZE: Key = Key::Resource(137);
+pub const K_AI_AI_GENERATION_REVERSE_FIT: Key = Key::Resource(138);
+pub const K_AI_AI_PROPOSES_A_RECIPE_FROM_SCRATCH_THE_CONFIGURED: Key = Key::Resource(139);
+pub const K_AI_AI_REVIEW: Key = Key::Resource(140);
+pub const K_AI_ALSO_SHOW_THE_MODEL_THE_REFERENCE_PHOTOS: Key = Key::Resource(141);
+pub const K_AI_ANALYSIS_PAID_API: Key = Key::Resource(142);
+pub const K_AI_ASK_AFTER_EACH_AI_GENERATION: Key = Key::Resource(143);
+pub const K_AI_AUTO_RETRY_ONCE_IF_THE_RESULT_DIVERGES: Key = Key::Resource(144);
+pub const K_AI_BUILD_A_REFERENCE_LIBRARY_FIRST_THERE_IS_NO_REFE: Key = Key::Resource(145);
+pub const K_AI_BUILD_REBUILD: Key = Key::Resource(146);
+pub const K_AI_BUILDING: Key = Key::Resource(147);
+pub const K_AI_BUILT_BUT_NOT_SEARCHED_THE_SWITCH_ABOVE_IS_OFF: Key = Key::Resource(148);
+pub const K_AI_BUILT_D_AGO: Key = Key::Resource(149);
+pub const K_AI_BUILT_H_AGO: Key = Key::Resource(150);
+pub const K_AI_CHANGE_THE_GENERATED_PICTURE_WITH_THE_PROMPT_THE: Key = Key::Resource(151);
+pub const K_AI_CHOOSE_A_FOLDER_OF_FINISHED_PHOTOS_WHOSE_LOOK_YO: Key = Key::Resource(152);
+pub const K_AI_CHOOSE_REFERENCE: Key = Key::Resource(153);
+pub const K_AI_CLEAR: Key = Key::Resource(154);
+pub const K_AI_COMPARE_THE_ORIGINAL_GENERATED_IMAGES_AND_HAVE_T: Key = Key::Resource(155);
+pub const K_AI_DEEP_THINKING: Key = Key::Resource(156);
+pub const K_AI_DEEP_THINKING_ITS_WORKING: Key = Key::Resource(157);
+pub const K_AI_DIRECTION: Key = Key::Resource(158);
+pub const K_AI_E_G_DARKEN_THE_SKY_A_LITTLE_WARM_THE_FACES_MORE: Key = Key::Resource(159);
+pub const K_AI_E_G_WARMER_AND_MOODIER_LIFT_THE_SHADOWS: Key = Key::Resource(160);
+pub const K_AI_EACH_ANALYSIS_MEASURES_THIS_PHOTO_WITH_A_LOCAL_M: Key = Key::Resource(161);
+pub const K_AI_EXTRACT_STYLE: Key = Key::Resource(162);
+pub const K_AI_FINISHED_PHOTOS_FROM_WITH_LOOK_PHRASES: Key = Key::Resource(163);
+pub const K_AI_FIT_LOCAL_AREAS_TOO: Key = Key::Resource(164);
+pub const K_AI_FORGET_THIS_REFERENCE_AND_GO_BACK_TO_REVERSE_FIT: Key = Key::Resource(165);
+pub const K_AI_GENERATE_IMAGE: Key = Key::Resource(166);
+pub const K_AI_GENERATE_WHOLE_IMAGE_PAID_API: Key = Key::Resource(167);
+pub const K_AI_GPT_IMAGE_RENDER_QUALITY_HIGHER_LOOKS_BETTER_AND: Key = Key::Resource(168);
+pub const K_AI_GUIDED_BY: Key = Key::Resource(169);
+pub const K_AI_GUIDED_BY_THE_DIRECTION_THE_ANALYSIS_READS_NO_LI: Key = Key::Resource(170);
+pub const K_AI_HIGH: Key = Key::Resource(171);
+pub const K_AI_HOW_BOLD_THE_AI_S_EDIT_IS_A_DIFFERENT_AXIS_FROM: Key = Key::Resource(172);
+pub const K_AI_HOW_CLOSELY_THE_AI_FOLLOWS_YOUR_DIRECTION_DISABL: Key = Key::Resource(173);
+pub const K_AI_HOW_FAR_AI_PROPOSALS_FOLLOW_THE_LOOKS_IN_YOUR_RE: Key = Key::Resource(174);
+pub const K_AI_HOW_FAR_THE_FIT_MAY_MOVE_SLIDERS_ON_WEAK_EVIDENC: Key = Key::Resource(175);
+pub const K_AI_ITS_OWN_CRITIQUE_AGAINST_YOUR_STRENGTH_TARGET: Key = Key::Resource(176);
+pub const K_AI_LIBRARY_FILE: Key = Key::Resource(177);
+pub const K_AI_LOW: Key = Key::Resource(178);
+pub const K_AI_MAKE_THE_AI_SHOW_ITS_WORK_AND_LET_IT_ITERATE_THE: Key = Key::Resource(179);
+pub const K_AI_MATCH_A_LOOK_REVERSE_FIT_LOCAL: Key = Key::Resource(180);
+pub const K_AI_MEASURE_EVERY_FINISHED_PHOTO_IN_THAT_FOLDER_LOCA: Key = Key::Resource(181);
+pub const K_AI_MEDIUM: Key = Key::Resource(182);
+pub const K_AI_NO_LIBRARY: Key = Key::Resource(183);
+pub const K_AI_NO_RAW_FOLDER_REFERENCES_GO_WITHOUT_SETTINGS: Key = Key::Resource(184);
+pub const K_AI_NO_REFERENCE_LIBRARY_YET_THE_STYLE_SLIDER_ABOVE: Key = Key::Resource(185);
+pub const K_AI_OPT_IN_TO_SEMANTIC_REGIONS_BEYOND_THE_HISTORICAL: Key = Key::Resource(186);
+pub const K_AI_OPTIONAL_THE_FOLDER_YOUR_RAWS_LIVE_IN_ON_THE_NEX: Key = Key::Resource(187);
+pub const K_AI_PAINTED_AREA_ONLY: Key = Key::Resource(188);
+pub const K_AI_PHOTOS: Key = Key::Resource(189);
+pub const K_AI_PICK_A_FOLDER_FIRST: Key = Key::Resource(190);
+pub const K_AI_PICK_A_REFERENCE_BELOW_OR_GENERATE_AN_IMAGE_AND: Key = Key::Resource(191);
+pub const K_AI_PICK_FOLDER: Key = Key::Resource(192);
+pub const K_AI_PIXEL_LEVEL_AI_TOOLS_STAY_AT_THEIR_TOOLS_SELECT: Key = Key::Resource(193);
+pub const K_AI_PIXEL_TOOLS_IT_SUGGESTS_NOTHING_WAS_RUN: Key = Key::Resource(194);
+pub const K_AI_RAW_FOLDER: Key = Key::Resource(195);
+pub const K_AI_READING_THE_REFERENCE_LIBRARY: Key = Key::Resource(196);
+pub const K_AI_REFERENCE_LIBRARY: Key = Key::Resource(197);
+pub const K_AI_REFERENCE_LIBRARY_LOCAL: Key = Key::Resource(198);
+pub const K_AI_REPAINT_THE_WHOLE_IMAGE_WITH_GPT_IMAGE_STYLED_BY: Key = Key::Resource(199);
+pub const K_AI_RETRY_ONCE: Key = Key::Resource(200);
+pub const K_AI_RETRY_ONCE_RUNS_THE_AI_REVIEW_BEFORE_SAVING_IF_T: Key = Key::Resource(201);
+pub const K_AI_REVERSE_FIT_READS_THE_AI_GENERATED_CARD_S_PIXELS: Key = Key::Resource(202);
+pub const K_AI_REVERSE_FIT_RECIPE: Key = Key::Resource(203);
+pub const K_AI_REVERSE_FIT_STRENGTH: Key = Key::Resource(204);
+pub const K_AI_REVERSE_FIT_TOWARD_ANY_FINISHED_VERSION_OF_THIS: Key = Key::Resource(205);
+pub const K_AI_SEARCH_THE_LIBRARY_WHEN_ANALYSING: Key = Key::Resource(206);
+pub const K_AI_SELECT_A_AI_GENERATED_CARD_OR_ITS_EDIT_FIRST: Key = Key::Resource(207);
+pub const K_AI_STATISTICAL_FIT_REVERSE_THE_FRESHLY_GENERATED_LO: Key = Key::Resource(208);
+pub const K_AI_STOP_LOOKING_FOR_RAW_SETTINGS: Key = Key::Resource(209);
+pub const K_AI_STRENGTH: Key = Key::Resource(210);
+pub const K_AI_STYLE: Key = Key::Resource(211);
+pub const K_AI_STYLE_IS_AT_0_THE_ANALYSIS_READS_NO_LIBRARY: Key = Key::Resource(212);
+pub const K_AI_STYLE_TO_REPAINT_TOWARD_E_G_GOLDEN_HOUR_GLOW_MOO: Key = Key::Resource(213);
+pub const K_AI_TEXT: Key = Key::Resource(214);
+pub const K_AI_THE_AI_FOLLOWS_THE_DIRECTION_YOU_TYPE_THE_REFERE: Key = Key::Resource(215);
+pub const K_AI_THE_AI_FOLLOWS_THE_FINISHED_PHOTOS_IN_YOUR_REFER: Key = Key::Resource(216);
+pub const K_AI_THE_CANCELLED_AI_CALL_IS_STILL_RUNNING_AND_STILL: Key = Key::Resource(217);
+pub const K_AI_THE_LOOK_IT_AIMED_FOR: Key = Key::Resource(218);
+pub const K_AI_THE_NEGATIVE_THE_REVERSE_FIT_STARTS_FROM_THE_ORI: Key = Key::Resource(219);
+pub const K_AI_THE_REFERENCE_LIBRARY_COULD_NOT_BE_READ_REBUILD: Key = Key::Resource(220);
+pub const K_AI_THIS_SLIDER_DOES_NOTHING_UNTIL_A_REFERENCE_LIBRA: Key = Key::Resource(221);
+pub const K_AI_TURN_ON_AI_REVIEW_FIRST_RETRY_ONCE_REPEATS_THAT: Key = Key::Resource(222);
+pub const K_AI_TYPE_WHAT_TO_CHANGE_ON_THE_SELECTED_CARD_THE_AI: Key = Key::Resource(223);
+pub const K_AI_UP_TO_FOUR_SEMANTIC_REGIONS: Key = Key::Resource(224);
+pub const K_AI_USES_THE_REVERSE_FIT_STRENGTH_DIAL_ABOVE_AS_ITS: Key = Key::Resource(225);
+pub const K_AI_VIEW_FULL_TEXT: Key = Key::Resource(226);
+pub const K_AI_WHAT_IT_SAW: Key = Key::Resource(227);
+pub const K_AI_WHAT_TO_CHANGE_E_G_MAKE_THE_SKY_BLUER_REMOVE_THE: Key = Key::Resource(228);
+pub const K_AI_WHEN_AI_GENERATE_LANDS_A_NEW_CARD_ASK_WHETHER_TO: Key = Key::Resource(229);
+pub const K_AI_WHOLE_IMAGE_PAINT_AN_AREA_TO_LIMIT_IT: Key = Key::Resource(230);
+pub const K_AI_WILL_UPLOAD_UP_TO_3_MORE_IMAGES_PER_ANALYSIS_CAL: Key = Key::Resource(231);
+pub const K_AI_WITH_RAW_SETTINGS: Key = Key::Resource(232);
+pub const K_AI_WRITE_LOOK_PHRASES_LOCAL_MODEL: Key = Key::Resource(233);
+pub const K_APP_A_QUARTER_TURN_ANTICLOCKWISE_THE_CROP_AND_EVERY: Key = Key::Resource(234);
+pub const K_APP_A_QUARTER_TURN_CLOCKWISE_THE_CROP_AND_EVERY_MASK: Key = Key::Resource(235);
+pub const K_APP_A_SYSTEM_FONT_WAS_FOUND_BUT_NOT_LOADED_FILE_NAME: Key = Key::Resource(236);
+pub const K_APP_ADD_MOVE_DELETE_POINT: Key = Key::Resource(237);
+pub const K_APP_AI_AUTO_EDIT_RAW_PROCESSING: Key = Key::Resource(238);
+pub const K_APP_ALT_CLICK: Key = Key::Resource(239);
+pub const K_APP_AN_OPERATION_IS_STILL_RUNNING_WAIT_FOR_IT_TO_FIN: Key = Key::Resource(240);
+pub const K_APP_B_HOLD: Key = Key::Resource(241);
+pub const K_APP_BACK_TO_THIS_PHOTO_S_FRESH_OPEN_LOOK_SLIDERS_NEU: Key = Key::Resource(242);
+pub const K_APP_BATCH: Key = Key::Resource(243);
+pub const K_APP_BEFORE_AFTER_SIDE_BY_SIDE: Key = Key::Resource(244);
+pub const K_APP_BEFORE_AFTER_TOGGLE: Key = Key::Resource(245);
+pub const K_APP_BEFORE_SOURCE: Key = Key::Resource(246);
+pub const K_APP_BRUSH_SIZE_PAINT_CLONE_ARMED: Key = Key::Resource(247);
+pub const K_APP_BUSY_UNDO_AND_REDO_UNLOCK_WHEN_THE_CURRENT_TASK: Key = Key::Resource(248);
+pub const K_APP_BUSY_WAIT_FOR_THE_CURRENT_TASK_TO_FINISH_BEFORE: Key = Key::Resource(249);
+pub const K_APP_CANCEL: Key = Key::Resource(250);
+pub const K_APP_CLICK_A_THUMBNAIL_IN_THE_LIBRARY_OR_PRESS_CTRL_O: Key = Key::Resource(251);
+pub const K_APP_COMMIT_THE_CROP_EXIT_THE_TOOL: Key = Key::Resource(252);
+pub const K_APP_COMPARE: Key = Key::Resource(253);
+pub const K_APP_COMPARE_ORIGINAL: Key = Key::Resource(254);
+pub const K_APP_COPY_RECIPE_PASTE_TO_SELECTED: Key = Key::Resource(255);
+pub const K_APP_CTRL_O_OR_DRAG_A_FILE_INTO_THE_WINDOW: Key = Key::Resource(256);
+pub const K_APP_CTRL_S_SAVE_THIS_PHOTO_S_DEVELOP_RECIPE_A_LIGHTR: Key = Key::Resource(257);
+pub const K_APP_CTRL_SHIFT_E_OR_CTRL_E_FULL_RESOLUTION_RENDER_TO: Key = Key::Resource(258);
+pub const K_APP_CTRL_Y_REDO_THE_UNDONE_EDIT: Key = Key::Resource(259);
+pub const K_APP_CTRL_Z_UNDO_THE_LAST_EDIT: Key = Key::Resource(260);
+pub const K_APP_CURVE_CLICK_DRAG_DRAG_OUT: Key = Key::Resource(261);
+pub const K_APP_DOUBLE_CLICK_CANVAS: Key = Key::Resource(262);
+pub const K_APP_DRAG_A_MASK_HANDLE: Key = Key::Resource(263);
+pub const K_APP_DRAG_ON_THE_IMAGE_TO_DRAW_A_LINEAR_GRADIENT_STAR: Key = Key::Resource(264);
+pub const K_APP_DRAG_ON_THE_IMAGE_TO_DRAW_A_RADIAL_ELLIPTICAL_AR: Key = Key::Resource(265);
+pub const K_APP_DRAG_WHEN_ZOOMED: Key = Key::Resource(266);
+pub const K_APP_DROP_TO_OPEN: Key = Key::Resource(267);
+pub const K_APP_ENTER_EXIT_CROP: Key = Key::Resource(268);
+pub const K_APP_EVERY_SHORTCUT_ABOVE_SHIPS_FREE_NO_CREATIVE_TIER: Key = Key::Resource(269);
+pub const K_APP_EXIT_TOOL_CLOSE_THIS_WINDOW: Key = Key::Resource(270);
+pub const K_APP_EXITED_THE_CURRENT_TOOL_ESC: Key = Key::Resource(271);
+pub const K_APP_EXPORT: Key = Key::Resource(272);
+pub const K_APP_EXPORT_TO: Key = Key::Resource(273);
+pub const K_APP_EXPORT_TO_A_ONE_OFF_PATH: Key = Key::Resource(274);
+pub const K_APP_EXPORT_TO_THE_DESTINATION_DESTINATION_SETTINGS_I: Key = Key::Resource(275);
+pub const K_APP_FIT_1_1: Key = Key::Resource(276);
+pub const K_APP_FUN_FACT_THIS_EMPTY_STATE_FINISHED_LOADING_WHILE: Key = Key::Resource(277);
+pub const K_APP_HIDE_SHOW_THE_SIDE_PANELS: Key = Key::Resource(278);
+pub const K_APP_HOVER_A_SLIDER: Key = Key::Resource(279);
+pub const K_APP_KEYBOARD_SHORTCUTS_F1: Key = Key::Resource(280);
+pub const K_APP_LINEAR_RADIAL_GRADIENT: Key = Key::Resource(281);
+pub const K_APP_LOCK_TO_HORIZONTAL_VERTICAL: Key = Key::Resource(282);
+pub const K_APP_NO_PHOTO_OPEN: Key = Key::Resource(283);
+pub const K_APP_NUDGE_ITS_VALUE_SHIFT_10: Key = Key::Resource(284);
+pub const K_APP_OPEN_FOLDER: Key = Key::Resource(285);
+pub const K_APP_OPEN_PHOTO: Key = Key::Resource(286);
+pub const K_APP_OPEN_PHOTO__2: Key = Key::Resource(287);
+pub const K_APP_OPEN_PHOTO_CTRL_O: Key = Key::Resource(288);
+pub const K_APP_OPENED_THE_FIRST_FOLDER_MORE_DROPPED_ITEM_S_IGNO: Key = Key::Resource(289);
+pub const K_APP_OPENED_THE_FIRST_PHOTO_MORE_IGNORED_DROP_THEIR_F: Key = Key::Resource(290);
+pub const K_APP_OR_DRAG_A_RAW_IMAGE_STRAIGHT_INTO_THE_WINDOW_DRA: Key = Key::Resource(291);
+pub const K_APP_PAINT_MASK_BRUSH: Key = Key::Resource(292);
+pub const K_APP_PAN: Key = Key::Resource(293);
+pub const K_APP_PAN_CTRL_DRAG_BOX_SELECT: Key = Key::Resource(294);
+pub const K_APP_PICK_A_PATH_FOR_THIS_EXPORT_ONLY_THE_DESTINATION: Key = Key::Resource(295);
+pub const K_APP_RECIPE_COPIED_CTRL_CLICK_TO_PICK_SEVERAL_THEN_PA: Key = Key::Resource(296);
+pub const K_APP_REDO: Key = Key::Resource(297);
+pub const K_APP_RESET: Key = Key::Resource(298);
+pub const K_APP_RESET_TO_ITS_DEFAULT: Key = Key::Resource(299);
+pub const K_APP_RESHAPE_MOVE_THE_SELECTED_MASK: Key = Key::Resource(300);
+pub const K_APP_RETOUCH_STAMP: Key = Key::Resource(301);
+pub const K_APP_ROTATION_IS_OFF_WHILE_THIS_PHOTO_CARRIES_RENDERE: Key = Key::Resource(302);
+pub const K_APP_SAMPLE_CLONE_SOURCE: Key = Key::Resource(303);
+pub const K_APP_SAVE_DEVELOP: Key = Key::Resource(304);
+pub const K_APP_SAVE_DEVELOP_RECIPE_XMP_FOR_RAW: Key = Key::Resource(305);
+pub const K_APP_SCROLL: Key = Key::Resource(306);
+pub const K_APP_SETTINGS: Key = Key::Resource(307);
+pub const K_APP_SETTINGS_AI_PROVIDER_MODEL_API_KEY: Key = Key::Resource(308);
+pub const K_APP_SHIFT_WHILE_DRAWING_A_GRADIENT: Key = Key::Resource(309);
+pub const K_APP_SHORTCUTS: Key = Key::Resource(310);
+pub const K_APP_SIDE_BY_SIDE_SINGLE_VIEW: Key = Key::Resource(311);
+pub const K_APP_SINGLE: Key = Key::Resource(312);
+pub const K_APP_SLIDER_DOUBLE_CLICK_RIGHT_CLICK: Key = Key::Resource(313);
+pub const K_APP_SPACE_DRAG_MIDDLE_DRAG: Key = Key::Resource(314);
+pub const K_APP_STEP_THROUGH_THE_LIBRARY: Key = Key::Resource(315);
+pub const K_APP_STEP_THROUGH_THE_LIBRARY_OUTSIDE_THE_CONTROLS_PA: Key = Key::Resource(316);
+pub const K_APP_STOP_WAITING_THE_APP_UNBLOCKS_NOW_AND_THE_LATE_R: Key = Key::Resource(317);
+pub const K_APP_THE_EDIT_FILLS_THE_CANVAS_HOLD_B_TO_QUICKLY_COMP: Key = Key::Resource(318);
+pub const K_APP_THIS_CARD_DIFFERS_FROM_ITS_SAVED_DEVELOP_CTRL_S: Key = Key::Resource(319);
+pub const K_APP_THIS_CHEAT_SHEET: Key = Key::Resource(320);
+pub const K_APP_TOGGLE_CLIPPING_WARNING: Key = Key::Resource(321);
+pub const K_APP_TOGGLE_MASK_OVERLAY_CROP_CYCLE_GRID: Key = Key::Resource(322);
+pub const K_APP_TURN_LEFT: Key = Key::Resource(323);
+pub const K_APP_TURN_RIGHT: Key = Key::Resource(324);
+pub const K_APP_UNDO: Key = Key::Resource(325);
+pub const K_APP_UNDO_REDO: Key = Key::Resource(326);
+pub const K_APP_UNSAVED: Key = Key::Resource(327);
+pub const K_APP_UNSUPPORTED_FILE_TYPE: Key = Key::Resource(328);
+pub const K_APP_UNSUPPORTED_FILE_TYPE_MORE_DROPPED_ITEM_S_IGNORE: Key = Key::Resource(329);
+pub const K_APP_WB_EYEDROPPER: Key = Key::Resource(330);
+pub const K_APP_WB_EYEDROPPER_CLICK_A_SPOT_THAT_SHOULD_BE_NEUTRA: Key = Key::Resource(331);
+pub const K_APP_ZOOM_IN_OUT_FIT_1_1: Key = Key::Resource(332);
+pub const K_APP_ZOOM_TOWARD_CURSOR: Key = Key::Resource(333);
+pub const K_CANVAS_1280PX_FLUID: Key = Key::Resource(334);
+pub const K_CANVAS_4096PX_INSPECT: Key = Key::Resource(335);
+pub const K_CANVAS_A_LIGHTROOM_SIDECAR_SITS_BESIDE_THIS_PHOTO_BUT_C: Key = Key::Resource(336);
+pub const K_CANVAS_A_SECOND_SAVED_DEVELOP_EXISTS_AT_AN_OLDER_SPELLI: Key = Key::Resource(337);
+pub const K_CANVAS_AFTER_DRAG_A_BOX_LOCAL_AI_SCROLL_TO_ZOOM_SPACE_M: Key = Key::Resource(338);
+pub const K_CANVAS_BEFORE_SOURCE_PRESS_AGAIN_OR_ESC_TO_RETURN_TO_ED: Key = Key::Resource(339);
+pub const K_CANVAS_BEFORE_SOURCE_RELEASE_B_TO_RETURN_TO_EDITING: Key = Key::Resource(340);
+pub const K_CANVAS_BRUSH_PAINT_THE_AREA_TO_ADJUST_ESC_TO_EXIT: Key = Key::Resource(341);
+pub const K_CANVAS_BRUSH_PAINT_THE_AREA_TO_CLONE_OVER_ESC_TO_EXIT: Key = Key::Resource(342);
+pub const K_CANVAS_BRUSH_PAINT_THE_AREA_TO_HEAL_ESC_TO_EXIT: Key = Key::Resource(343);
+pub const K_CANVAS_BRUSH_PAINT_THE_AREA_TO_REMOVE_OR_FILL_ESC_TO_EX: Key = Key::Resource(344);
+pub const K_CANVAS_BUSY_THE_PREVIEW_RESOLUTION_SWITCH_WAS_NOT_APPLI: Key = Key::Resource(345);
+pub const K_CANVAS_CLIPPING_WARNING_J_RED_HIGHLIGHT_CLIP_BLUE_SHADO: Key = Key::Resource(346);
+pub const K_CANVAS_COLOR_RANGE_CLICK_THE_COLOR_TO_PICK_IN_THE_IMAGE: Key = Key::Resource(347);
+pub const K_CANVAS_COULD_NOT_OPEN: Key = Key::Resource(348);
+pub const K_CANVAS_CROP_DRAG_CORNERS_EDGES_TO_RESIZE_INSIDE_TO_MOVE: Key = Key::Resource(349);
+pub const K_CANVAS_EDITS_SAVED_UNDER_AN_OLDER_SPELLING_OF_THIS_PHOT: Key = Key::Resource(350);
+pub const K_CANVAS_FIT: Key = Key::Resource(351);
+pub const K_CANVAS_FIT_THE_WHOLE_IMAGE_TO_THE_CANVAS_DOUBLE_CLICK_T: Key = Key::Resource(352);
+pub const K_CANVAS_LINEAR_GRADIENT_DRAG_FROM_THE_FULLY_APPLIED_SIDE: Key = Key::Resource(353);
+pub const K_CANVAS_MANUAL: Key = Key::Resource(354);
+pub const K_CANVAS_MASK_BRUSH_PAINT_TO_SELECT_ERASE_REMOVES_APPLY_B: Key = Key::Resource(355);
+pub const K_CANVAS_MORE: Key = Key::Resource(356);
+pub const K_CANVAS_POINT_COLOR_EYEDROPPER_CLICK_THE_COLOUR_TO_ADJUS: Key = Key::Resource(357);
+pub const K_CANVAS_PREPARING_PREVIEW: Key = Key::Resource(358);
+pub const K_CANVAS_PREVIEW_PIXELS_1_1_DOUBLE_CLICK_THE_IMAGE_TO_TOG: Key = Key::Resource(359);
+pub const K_CANVAS_PREVIEW_RESOLUTION_KEPT_A_GENERATED_VARIANT_S_PI: Key = Key::Resource(360);
+pub const K_CANVAS_PREVIEW_RESOLUTION_KEPT_THIS_CANVAS_S_RETOUCH_MA: Key = Key::Resource(361);
+pub const K_CANVAS_PREVIEW_RESOLUTION_KEPT_THIS_RETOUCHED_CANVAS_HA: Key = Key::Resource(362);
+pub const K_CANVAS_PREVIEW_RESOLUTION_PX_RE_DECODED: Key = Key::Resource(363);
+pub const K_CANVAS_RADIAL_GRADIENT_DRAG_TO_DRAW_AN_ELLIPTICAL_AREA: Key = Key::Resource(364);
+pub const K_CANVAS_READY_ADJUST_SLIDERS_OR_RUN_AI_ANALYZE: Key = Key::Resource(365);
+pub const K_CANVAS_READY_RESTORED_SAVED_EDITS_RESET_RETURNS_TO_NEUT: Key = Key::Resource(366);
+pub const K_CANVAS_READY_RESTORED_THIS_SESSION_S_UNSAVED_EDITS_NOT: Key = Key::Resource(367);
+pub const K_CANVAS_RECIPE_LIMITS_DISCARDED_MASK_S_COMPONENT_S_CURVE: Key = Key::Resource(368);
+pub const K_CANVAS_RECIPE_LIMITS_DISCARDED_MASK_S_COMPONENT_S_CURVE__2: Key = Key::Resource(369);
+pub const K_CANVAS_RESTORED_PIXELS_STAY_AT_PX_THEIR_OWN_BAKE: Key = Key::Resource(370);
+pub const K_CANVAS_SAVED_BEFORE_THIS_VERSION_S_STARTING_LOOK_RENDER: Key = Key::Resource(371);
+pub const K_CANVAS_STAMP_ALT_CLICK_TO_SET_THE_SOURCE_DRAG_TO_BRUSH: Key = Key::Resource(372);
+pub const K_CANVAS_THE_CANVAS_COULD_NOT_BE_DEVELOPED_UNDER_THIS_PHO: Key = Key::Resource(373);
+pub const K_CANVAS_THE_CANVAS_PIXELS_STAY_AT_PX_THEIR_OWN_BAKE_EDIT: Key = Key::Resource(374);
+pub const K_CANVAS_THE_SAVED_RETOUCH_MASTER_COULD_NOT_BE_LOADED_OPE: Key = Key::Resource(375);
+pub const K_CANVAS_THIS_LIGHTROOM_SIDECAR_CARRIES_GLOBAL_SETTING_S: Key = Key::Resource(376);
+pub const K_CANVAS_THIS_PHOTO_S_AI_IMAGE_AND_THE_EDITS_OVER_IT_NOW: Key = Key::Resource(377);
+pub const K_CANVAS_THIS_PHOTO_S_VARIANT_LIST_VARIANTS_JSON_IN_ITS_D: Key = Key::Resource(378);
+pub const K_CANVAS_THIS_RAW_CARRIES_AN_EMBEDDED_XMP_DEVELOP_THAT_CO: Key = Key::Resource(379);
+pub const K_CANVAS_THIS_VARIANT_S_SAVED_MASTER_COULD_NOT_BE_LOADED: Key = Key::Resource(380);
+pub const K_CANVAS_WB_EYEDROPPER_CLICK_A_SPOT_THAT_SHOULD_BE_NEUTRA: Key = Key::Resource(381);
+pub const K_CANVAS_WORKING_PREVIEW_RESOLUTION_1280_IS_SMOOTHEST_ON: Key = Key::Resource(382);
+pub const K_CANVAS_XMP_NUMERIC_SETTING_S_UNREADABLE_RESTORED_AS_NEU: Key = Key::Resource(383);
+pub const K_DEVELOP_100_EXACTLY_WHAT_THE_PROFILE_SAYS_0_SWITCHES_THA: Key = Key::Resource(384);
+pub const K_DEVELOP_A_GENERATED_IMAGE_STAYS_AS_GENERATED_THE_FIRST_E: Key = Key::Resource(385);
+pub const K_DEVELOP_A_GENERATED_VARIANT_S_LOOK_LIVES_IN_ITS_PIXELS_T: Key = Key::Resource(386);
+pub const K_DEVELOP_A_HUE_WINDOW_CORRECTS_NOTHING_UNTIL_ITS_AMOUNT_I: Key = Key::Resource(387);
+pub const K_DEVELOP_A_RELATIVE_GREEN_MAGENTA_SHIFT_100_INSIDE_THE_MA: Key = Key::Resource(388);
+pub const K_DEVELOP_A_RELATIVE_WARM_COOL_SHIFT_100_AROUND_A_FIXED_55: Key = Key::Resource(389);
+pub const K_DEVELOP_A_SAVE_DIALOG_OPENS_ON_EVERY_EXPORT: Key = Key::Resource(390);
+pub const K_DEVELOP_A_SMOOTH_LOCAL_COLOUR_TONE_FIELD_THE_REVERSE_FIT: Key = Key::Resource(391);
+pub const K_DEVELOP_A_XMP_ALREADY_SITS_BESIDE_THIS_PHOTO_LIGHTROOM_S: Key = Key::Resource(392);
+pub const K_DEVELOP_ADD: Key = Key::Resource(393);
+pub const K_DEVELOP_ADD__2: Key = Key::Resource(394);
+pub const K_DEVELOP_AI: Key = Key::Resource(395);
+pub const K_DEVELOP_AI_DENOISE_BEFORE_DEVELOPING_AT_THE_EXPORT_DENOI: Key = Key::Resource(396);
+pub const K_DEVELOP_AI_DENOISE_NOW: Key = Key::Resource(397);
+pub const K_DEVELOP_AI_DENOISE_ON_EXPORT: Key = Key::Resource(398);
+pub const K_DEVELOP_AI_DENOISE_STRENGTH: Key = Key::Resource(399);
+pub const K_DEVELOP_ALIGNMENT_IS_THE_EXPENSIVE_HALF_OF_A_STACK_AND_O: Key = Key::Resource(400);
+pub const K_DEVELOP_ALL_REGIONS: Key = Key::Resource(401);
+pub const K_DEVELOP_AMOUNT: Key = Key::Resource(402);
+pub const K_DEVELOP_ANGLE: Key = Key::Resource(403);
+pub const K_DEVELOP_APPLIED_BY_EXPORT_IN_THE_TOOLBAR_CTRL_SHIFT_E_OR: Key = Key::Resource(404);
+pub const K_DEVELOP_APPLY: Key = Key::Resource(405);
+pub const K_DEVELOP_AS_SHOT_K_TINT: Key = Key::Resource(406);
+pub const K_DEVELOP_ASPECT: Key = Key::Resource(407);
+pub const K_DEVELOP_AUTO_ARCHIVED: Key = Key::Resource(408);
+pub const K_DEVELOP_AUTO_LATERAL_CA: Key = Key::Resource(409);
+pub const K_DEVELOP_B_W_MIX: Key = Key::Resource(410);
+pub const K_DEVELOP_BALANCE: Key = Key::Resource(411);
+pub const K_DEVELOP_BIREFNET_SALIENT_SUBJECT_SEGMENTATION_BITMAP_MAS: Key = Key::Resource(412);
+pub const K_DEVELOP_BITMAP: Key = Key::Resource(413);
+pub const K_DEVELOP_BITMAP_RASTER_UNREADABLE_THIS_MASK_CURRENTLY_HAS: Key = Key::Resource(414);
+pub const K_DEVELOP_BLACK_WHITE: Key = Key::Resource(415);
+pub const K_DEVELOP_BLACKS: Key = Key::Resource(416);
+pub const K_DEVELOP_BLEND: Key = Key::Resource(417);
+pub const K_DEVELOP_BLENDING: Key = Key::Resource(418);
+pub const K_DEVELOP_BLUE_PRIMARY: Key = Key::Resource(419);
+pub const K_DEVELOP_BLUE_YELLOW: Key = Key::Resource(420);
+pub const K_DEVELOP_BRIGHTNESS: Key = Key::Resource(421);
+pub const K_DEVELOP_BRUSH: Key = Key::Resource(422);
+pub const K_DEVELOP_BRUSH__2: Key = Key::Resource(423);
+pub const K_DEVELOP_BRUSH_EDIT_THIS_MASK_PAINT_ADDS_ERASE_REMOVES_AP: Key = Key::Resource(424);
+pub const K_DEVELOP_CALIBRATION: Key = Key::Resource(425);
+pub const K_DEVELOP_CAMERA_PROFILE: Key = Key::Resource(426);
+pub const K_DEVELOP_CARRIED_THROUGH_TO_THE_SIDECAR_UNCHANGED_AUTOSHA: Key = Key::Resource(427);
+pub const K_DEVELOP_CARRIES_REVERSE_FIT_RECOLOUR_WRITTEN_TO_XMP_AS_T: Key = Key::Resource(428);
+pub const K_DEVELOP_CHROMATIC_ABERRATION: Key = Key::Resource(429);
+pub const K_DEVELOP_CHROMATIC_ABERRATION_MANUAL: Key = Key::Resource(430);
+pub const K_DEVELOP_CLARITY: Key = Key::Resource(431);
+pub const K_DEVELOP_CLEAR: Key = Key::Resource(432);
+pub const K_DEVELOP_CLEAR_CROP: Key = Key::Resource(433);
+pub const K_DEVELOP_CLICK_A_COLOUR_IN_THE_IMAGE_TO_ADD_A_SWATCH_ITS: Key = Key::Resource(434);
+pub const K_DEVELOP_CLICK_A_SPOT_IN_THE_IMAGE_THAT_SHOULD_BE_NEUTRAL: Key = Key::Resource(435);
+pub const K_DEVELOP_CLICK_AGAIN_TO_DELETE_THIS_VARIANT_IT_CANNOT_BE: Key = Key::Resource(436);
+pub const K_DEVELOP_CLICK_IN_IMAGE: Key = Key::Resource(437);
+pub const K_DEVELOP_CLICK_THE_COLOR_TO_PICK_IN_THE_IMAGE_THE_SAME_CO: Key = Key::Resource(438);
+pub const K_DEVELOP_CLICK_TO_SWITCH_TO_THIS_VARIANT_LOSSLESS: Key = Key::Resource(439);
+pub const K_DEVELOP_CLICK_TO_SWITCH_TO_THIS_VARIANT_LOSSLESS_CTRL_S: Key = Key::Resource(440);
+pub const K_DEVELOP_COLOR: Key = Key::Resource(441);
+pub const K_DEVELOP_COLOR_GRADING: Key = Key::Resource(442);
+pub const K_DEVELOP_COLOR_MIXER_HSL: Key = Key::Resource(443);
+pub const K_DEVELOP_COLOR_RANGE: Key = Key::Resource(444);
+pub const K_DEVELOP_COLOR_RANGE_CLICK_THE_COLOR_TO_PICK_IN_THE_IMAGE: Key = Key::Resource(445);
+pub const K_DEVELOP_COLOR_TINT: Key = Key::Resource(446);
+pub const K_DEVELOP_COLOR_TINT_HUE: Key = Key::Resource(447);
+pub const K_DEVELOP_COLOUR_FIELD: Key = Key::Resource(448);
+pub const K_DEVELOP_COLOUR_NOISE_DETAIL: Key = Key::Resource(449);
+pub const K_DEVELOP_COLOUR_NOISE_REDUCTION: Key = Key::Resource(450);
+pub const K_DEVELOP_COLOUR_NOISE_SMOOTHNESS: Key = Key::Resource(451);
+pub const K_DEVELOP_COLOUR_SPACE: Key = Key::Resource(452);
+pub const K_DEVELOP_CONSTRAIN_CROP: Key = Key::Resource(453);
+pub const K_DEVELOP_CONTRACT: Key = Key::Resource(454);
+pub const K_DEVELOP_CONTRAST: Key = Key::Resource(455);
+pub const K_DEVELOP_COPY_THIS_PHOTO_S_STORED_LIGHTROOM_ACR_SIDECAR_I: Key = Key::Resource(456);
+pub const K_DEVELOP_COPY_THIS_VARIANT_S_DEVELOP_ONTO_THE_ORIGINAL_CA: Key = Key::Resource(457);
+pub const K_DEVELOP_CREATIVE_PROFILE: Key = Key::Resource(458);
+pub const K_DEVELOP_CROP: Key = Key::Resource(459);
+pub const K_DEVELOP_CURRENT: Key = Key::Resource(460);
+pub const K_DEVELOP_CURVE: Key = Key::Resource(461);
+pub const K_DEVELOP_CURVES: Key = Key::Resource(462);
+pub const K_DEVELOP_CUSTOM_WHITE_BALANCE_OFF_AS_SHOT: Key = Key::Resource(463);
+pub const K_DEVELOP_DARKS: Key = Key::Resource(464);
+pub const K_DEVELOP_DEFRINGE: Key = Key::Resource(465);
+pub const K_DEVELOP_DEHAZE: Key = Key::Resource(466);
+pub const K_DEVELOP_DELETE_THIS_MASK_ITS_STACK_ORDER_SHIFTS_THE_ONES: Key = Key::Resource(467);
+pub const K_DEVELOP_DELETE_THIS_SNAPSHOT_ITS_FROZEN_MASK_RASTERS_GO: Key = Key::Resource(468);
+pub const K_DEVELOP_DELETE_THIS_VARIANT: Key = Key::Resource(469);
+pub const K_DEVELOP_DENOISE_THIS_CARD_S_PIXELS_AT_FULL_RESOLUTION_A: Key = Key::Resource(470);
+pub const K_DEVELOP_DESTINATION: Key = Key::Resource(471);
+pub const K_DEVELOP_DETAIL: Key = Key::Resource(472);
+pub const K_DEVELOP_DETAIL_AI_DENOISE_STRENGTH_INDEPENDENT_OF_THE_EX: Key = Key::Resource(473);
+pub const K_DEVELOP_DETAIL_LENS: Key = Key::Resource(474);
+pub const K_DEVELOP_DEVELOP: Key = Key::Resource(475);
+pub const K_DEVELOP_DEVELOP_OVER_AI_PIXELS_NO_XMP: Key = Key::Resource(476);
+pub const K_DEVELOP_DISTORTION: Key = Key::Resource(477);
+pub const K_DEVELOP_DISTORTION_AMOUNT: Key = Key::Resource(478);
+pub const K_DEVELOP_DONE: Key = Key::Resource(479);
+pub const K_DEVELOP_DOUBLE_CLICK_RIGHT_CLICK_RESETS_HOVER_NUDGES_SHI: Key = Key::Resource(480);
+pub const K_DEVELOP_DRAG_ON_THE_IMAGE_START_FULLY_APPLIED_SIDE_END_U: Key = Key::Resource(481);
+pub const K_DEVELOP_DRAG_ON_THE_IMAGE_THE_NEW_SHAPE_COMPOSES_ONTO_TH: Key = Key::Resource(482);
+pub const K_DEVELOP_DRAG_ON_THE_IMAGE_TO_ADD_A_LINEAR_SHAPE_TO_THIS: Key = Key::Resource(483);
+pub const K_DEVELOP_DRAG_ON_THE_IMAGE_TO_ADD_AN_ELLIPTICAL_SHAPE_TO: Key = Key::Resource(484);
+pub const K_DEVELOP_DRAG_ON_THE_IMAGE_TO_DRAW_AN_ELLIPTICAL_AREA: Key = Key::Resource(485);
+pub const K_DEVELOP_DRAG_TO_REORDER: Key = Key::Resource(486);
+pub const K_DEVELOP_DROP_THIS_MASK_S_PER_CHANNEL_RECOLOUR_GAINS_ONE: Key = Key::Resource(487);
+pub const K_DEVELOP_DUPLICATE_THIS_MASK_BITMAP_RASTERS_ARE_COPIED_SO: Key = Key::Resource(488);
+pub const K_DEVELOP_EDGE_FEATHER: Key = Key::Resource(489);
+pub const K_DEVELOP_EDIT_RASTER: Key = Key::Resource(490);
+pub const K_DEVELOP_EFFECTS: Key = Key::Resource(491);
+pub const K_DEVELOP_ENGINE_ONLY: Key = Key::Resource(492);
+pub const K_DEVELOP_ENTER_CROP: Key = Key::Resource(493);
+pub const K_DEVELOP_ERASE: Key = Key::Resource(494);
+pub const K_DEVELOP_EXPAND: Key = Key::Resource(495);
+pub const K_DEVELOP_EXPORT_AI_DENOISE_STRENGTH_INDEPENDENT_OF_THE_DE: Key = Key::Resource(496);
+pub const K_DEVELOP_EXPORT_DENOISE_STRENGTH: Key = Key::Resource(497);
+pub const K_DEVELOP_EXPORT_XMP_BESIDE_THE_PHOTO: Key = Key::Resource(498);
+pub const K_DEVELOP_EXPOSURE: Key = Key::Resource(499);
+pub const K_DEVELOP_EYEDROPPER: Key = Key::Resource(500);
+pub const K_DEVELOP_FEATHER: Key = Key::Resource(501);
+pub const K_DEVELOP_FLIP: Key = Key::Resource(502);
+pub const K_DEVELOP_FORMAT: Key = Key::Resource(503);
+pub const K_DEVELOP_FROM: Key = Key::Resource(504);
+pub const K_DEVELOP_FULL_RES_REFINE: Key = Key::Resource(505);
+pub const K_DEVELOP_GLOBAL: Key = Key::Resource(506);
+pub const K_DEVELOP_GRAIN: Key = Key::Resource(507);
+pub const K_DEVELOP_GRAIN_AMOUNT: Key = Key::Resource(508);
+pub const K_DEVELOP_GRAIN_ROUGHNESS: Key = Key::Resource(509);
+pub const K_DEVELOP_GRAIN_SIZE: Key = Key::Resource(510);
+pub const K_DEVELOP_GREEN_AMOUNT: Key = Key::Resource(511);
+pub const K_DEVELOP_GREEN_HUE_HIGH: Key = Key::Resource(512);
+pub const K_DEVELOP_GREEN_HUE_LOW: Key = Key::Resource(513);
+pub const K_DEVELOP_GREEN_PRIMARY: Key = Key::Resource(514);
+pub const K_DEVELOP_GROW_THE_SELECTION_ONE_STEP_BAKES_A_NEW_RASTER: Key = Key::Resource(515);
+pub const K_DEVELOP_HDR_EDIT_MODE: Key = Key::Resource(516);
+pub const K_DEVELOP_HDR_MERGE_AN_EXPOSURE_BRACKET_INTO_ONE_FRAME_HOL: Key = Key::Resource(517);
+pub const K_DEVELOP_HDR_SDR: Key = Key::Resource(518);
+pub const K_DEVELOP_HEADROOM_STOPS: Key = Key::Resource(519);
+pub const K_DEVELOP_HIDDEN_SAVED_FROM_ANOTHER_VARIANT: Key = Key::Resource(520);
+pub const K_DEVELOP_HIGHLIGHT_SPLIT: Key = Key::Resource(521);
+pub const K_DEVELOP_HIGHLIGHTS: Key = Key::Resource(522);
+pub const K_DEVELOP_HORIZONTAL: Key = Key::Resource(523);
+pub const K_DEVELOP_HUE: Key = Key::Resource(524);
+pub const K_DEVELOP_HUE_SHIFT: Key = Key::Resource(525);
+pub const K_DEVELOP_INTERSECT: Key = Key::Resource(526);
+pub const K_DEVELOP_INTERSECT__2: Key = Key::Resource(527);
+pub const K_DEVELOP_INVERT: Key = Key::Resource(528);
+pub const K_DEVELOP_ITS_BAKED_TONE_CURVE_AND_SLIDERS_DO_NOT_RENDER: Key = Key::Resource(529);
+pub const K_DEVELOP_ITS_CREATIVE_COLOUR_TABLE_RENDERS_ITS_BAKED_TONE: Key = Key::Resource(530);
+pub const K_DEVELOP_JPEG_QUALITY: Key = Key::Resource(531);
+pub const K_DEVELOP_LENS: Key = Key::Resource(532);
+pub const K_DEVELOP_LENS_VIGNETTING: Key = Key::Resource(533);
+pub const K_DEVELOP_LIGHTROOM_S_MASK_COLOR_SWATCH_SHIFTS_EVERY_COLOU: Key = Key::Resource(534);
+pub const K_DEVELOP_LIGHTROOM_STYLE_LOCAL_ADJUSTMENTS_ADD_A_GRADIENT: Key = Key::Resource(535);
+pub const K_DEVELOP_LIGHTS: Key = Key::Resource(536);
+pub const K_DEVELOP_LIKE_LR_VIRTUAL_COPIES_STORE_MULTIPLE_PARAMETER: Key = Key::Resource(537);
+pub const K_DEVELOP_LINEAR: Key = Key::Resource(538);
+pub const K_DEVELOP_LINEAR__2: Key = Key::Resource(539);
+pub const K_DEVELOP_LOAD: Key = Key::Resource(540);
+pub const K_DEVELOP_LOCAL_MASKS: Key = Key::Resource(541);
+pub const K_DEVELOP_LOCAL_PIXEL: Key = Key::Resource(542);
+pub const K_DEVELOP_LONG_EDGE: Key = Key::Resource(543);
+pub const K_DEVELOP_LUM_HIGH: Key = Key::Resource(544);
+pub const K_DEVELOP_LUM_LOW: Key = Key::Resource(545);
+pub const K_DEVELOP_LUMINANCE: Key = Key::Resource(546);
+pub const K_DEVELOP_LUMINANCE_RANGE: Key = Key::Resource(547);
+pub const K_DEVELOP_MASK: Key = Key::Resource(548);
+pub const K_DEVELOP_MEASURES_THIS_FRAME_S_OWN_RED_BLUE_MISALIGNMENT: Key = Key::Resource(549);
+pub const K_DEVELOP_MERGE_SEVERAL_FRAMES_OF_ONE_SCENE_INTO_A_NEW_NEG: Key = Key::Resource(550);
+pub const K_DEVELOP_MIDPOINT: Key = Key::Resource(551);
+pub const K_DEVELOP_MIDTONE_SPLIT: Key = Key::Resource(552);
+pub const K_DEVELOP_MIDTONES: Key = Key::Resource(553);
+pub const K_DEVELOP_MOVE_DOWN_RENDERS_LATER: Key = Key::Resource(554);
+pub const K_DEVELOP_MOVE_UP_RENDERS_EARLIER: Key = Key::Resource(555);
+pub const K_DEVELOP_NAME: Key = Key::Resource(556);
+pub const K_DEVELOP_NAME__2: Key = Key::Resource(557);
+pub const K_DEVELOP_NAME_THIS_SNAPSHOT: Key = Key::Resource(558);
+pub const K_DEVELOP_NAME_THIS_VARIANT: Key = Key::Resource(559);
+pub const K_DEVELOP_NEITHER_ITS_CREATIVE_COLOUR_TABLE_NOR_ITS_BAKED: Key = Key::Resource(560);
+pub const K_DEVELOP_NO_IN_CAMERA_LENS_CORRECTION_DATA_IN_THIS_FILE: Key = Key::Resource(561);
+pub const K_DEVELOP_NO_MASKS_YET_DRAW_ONE_WITH_THE_TOOLS_ABOVE_AI_AN: Key = Key::Resource(562);
+pub const K_DEVELOP_NOISE_CONTRAST: Key = Key::Resource(563);
+pub const K_DEVELOP_NOISE_DETAIL: Key = Key::Resource(564);
+pub const K_DEVELOP_NOISE_REDUCTION: Key = Key::Resource(565);
+pub const K_DEVELOP_NONE: Key = Key::Resource(566);
+pub const K_DEVELOP_ON_BAKED_PIXELS: Key = Key::Resource(567);
+pub const K_DEVELOP_ONCE_IN_R_DRAG_CORNER_EDGE_HANDLES_TO_RESIZE_DRA: Key = Key::Resource(568);
+pub const K_DEVELOP_ONE_PROJECTIVE_MAP_AFTER_THE_LENS_CORRECTION_AND: Key = Key::Resource(569);
+pub const K_DEVELOP_ONE_VIEW_SWITCH_SHARED_BY_EVERY_MASK_SHORTCUT_O: Key = Key::Resource(570);
+pub const K_DEVELOP_ONEFORMER_ADE20K_SKY_SEGMENTATION_BITMAP_MASK_PY: Key = Key::Resource(571);
+pub const K_DEVELOP_ONLY_THIS_VARIANT: Key = Key::Resource(572);
+pub const K_DEVELOP_ORDERED_BOUNDS: Key = Key::Resource(573);
+pub const K_DEVELOP_OVERWRITE_THE_XMP_ALREADY_THERE: Key = Key::Resource(574);
+pub const K_DEVELOP_PAINT_A_FREE_FORM_MASK_DRAG_THE_BRUSH_SIZE_SLIDE: Key = Key::Resource(575);
+pub const K_DEVELOP_PARAMETRIC_CURVE: Key = Key::Resource(576);
+pub const K_DEVELOP_PER_CHANNEL_RADIUS_CORRECTION_REMOVES_RED_BLUE_C: Key = Key::Resource(577);
+pub const K_DEVELOP_PICK_A_COLOR: Key = Key::Resource(578);
+pub const K_DEVELOP_PICK_THE_OTHER_FRAMES_OF_THIS_SCENE_THEY_MUST_BE: Key = Key::Resource(579);
+pub const K_DEVELOP_PIXEL_STATE_NO_XMP: Key = Key::Resource(580);
+pub const K_DEVELOP_POINT_COLOR: Key = Key::Resource(581);
+pub const K_DEVELOP_POINT_COLOR_EYEDROPPER_CLICK_THE_COLOUR_TO_ADJUS: Key = Key::Resource(582);
+pub const K_DEVELOP_POST_CROP_VIGNETTING: Key = Key::Resource(583);
+pub const K_DEVELOP_PRESENCE: Key = Key::Resource(584);
+pub const K_DEVELOP_PROFILE_CORRECTION_STRENGTH: Key = Key::Resource(585);
+pub const K_DEVELOP_PROFILE_CORRECTIONS_FROM_CAMERA_METADATA: Key = Key::Resource(586);
+pub const K_DEVELOP_PURPLE_AMOUNT: Key = Key::Resource(587);
+pub const K_DEVELOP_PURPLE_HUE_HIGH: Key = Key::Resource(588);
+pub const K_DEVELOP_PURPLE_HUE_LOW: Key = Key::Resource(589);
+pub const K_DEVELOP_RADIAL: Key = Key::Resource(590);
+pub const K_DEVELOP_RADIAL__2: Key = Key::Resource(591);
+pub const K_DEVELOP_RANGE: Key = Key::Resource(592);
+pub const K_DEVELOP_RANGE_MASK: Key = Key::Resource(593);
+pub const K_DEVELOP_RAW_ONLY_A_BAKED_PNG_TIFF_HAS_NO_LIGHTROOM_SIDEC: Key = Key::Resource(594);
+pub const K_DEVELOP_RE_CUT_THIS_MASK_AGAINST_THE_FULL_RESOLUTION_SOU: Key = Key::Resource(595);
+pub const K_DEVELOP_RE_DRAG_THIS_MASK_S_AREA_ON_THE_IMAGE: Key = Key::Resource(596);
+pub const K_DEVELOP_RED_CYAN: Key = Key::Resource(597);
+pub const K_DEVELOP_RED_PRIMARY: Key = Key::Resource(598);
+pub const K_DEVELOP_REDRAW: Key = Key::Resource(599);
+pub const K_DEVELOP_REMOVE_SWATCH: Key = Key::Resource(600);
+pub const K_DEVELOP_REMOVE_THE_COLOUR_FIELD: Key = Key::Resource(601);
+pub const K_DEVELOP_RENDERS_ONLY_IN_HDR_MODE: Key = Key::Resource(602);
+pub const K_DEVELOP_REPLACE_CURRENT_PARAMETERS_ONE_CTRL_Z_TO_UNDO: Key = Key::Resource(603);
+pub const K_DEVELOP_RESET_ALL: Key = Key::Resource(604);
+pub const K_DEVELOP_ROTATE: Key = Key::Resource(605);
+pub const K_DEVELOP_ROTATES_EVERY_COLOUR_INSIDE_THE_MASK_100_30_UNLI: Key = Key::Resource(606);
+pub const K_DEVELOP_SAMPLE: Key = Key::Resource(607);
+pub const K_DEVELOP_SATURATION: Key = Key::Resource(608);
+pub const K_DEVELOP_SAVE_AS_VERSION: Key = Key::Resource(609);
+pub const K_DEVELOP_SDR_RENDITION: Key = Key::Resource(610);
+pub const K_DEVELOP_SELECT_A_MASK_ABOVE_TO_EDIT_ITS_ADJUSTMENTS: Key = Key::Resource(611);
+pub const K_DEVELOP_SELECT_SKY: Key = Key::Resource(612);
+pub const K_DEVELOP_SELECT_SUBJECT: Key = Key::Resource(613);
+pub const K_DEVELOP_SELECT_TO_DRAG_THIS_SHAPE_S_KNOBS_ON_THE_IMAGE_T: Key = Key::Resource(614);
+pub const K_DEVELOP_SEVERAL_FRAMES_OF_THIS_SCENE_MERGED_INTO_THEIR_O: Key = Key::Resource(615);
+pub const K_DEVELOP_SHADOW_SPLIT: Key = Key::Resource(616);
+pub const K_DEVELOP_SHADOWS: Key = Key::Resource(617);
+pub const K_DEVELOP_SHAPED_GRADIENT: Key = Key::Resource(618);
+pub const K_DEVELOP_SHAPES: Key = Key::Resource(619);
+pub const K_DEVELOP_SHAPES_COMPOSE_IN_ORDER_ONTO_THE_BASE_MASK_LINEA: Key = Key::Resource(620);
+pub const K_DEVELOP_SHARPEN_DETAIL: Key = Key::Resource(621);
+pub const K_DEVELOP_SHARPEN_MASKING: Key = Key::Resource(622);
+pub const K_DEVELOP_SHARPEN_RADIUS: Key = Key::Resource(623);
+pub const K_DEVELOP_SHARPENING: Key = Key::Resource(624);
+pub const K_DEVELOP_SHARPENS_INSIDE_THE_MASK_WHEN_POSITIVE_AND_SOFTE: Key = Key::Resource(625);
+pub const K_DEVELOP_SHARPNESS: Key = Key::Resource(626);
+pub const K_DEVELOP_SHOT_ON_A_TRIPOD_SKIP_ALIGNMENT: Key = Key::Resource(627);
+pub const K_DEVELOP_SHOW_MASK_OVERLAY: Key = Key::Resource(628);
+pub const K_DEVELOP_SHOW_MUTE_THE_COLOUR_FIELD_WITHOUT_LOSING_ITS_AM: Key = Key::Resource(629);
+pub const K_DEVELOP_SHOW_MUTE_THIS_MASK_WITHOUT_LOSING_ITS_SETTINGS: Key = Key::Resource(630);
+pub const K_DEVELOP_SHOW_ONLY_SNAPSHOTS_TAKEN_FROM_THE_VARIANT_YOU_A: Key = Key::Resource(631);
+pub const K_DEVELOP_SHRINK_THE_CROP_UNTIL_IT_LIES_INSIDE_THE_WARPED: Key = Key::Resource(632);
+pub const K_DEVELOP_SHRINK_THE_SELECTION_ONE_STEP_BAKES_A_NEW_RASTER: Key = Key::Resource(633);
+pub const K_DEVELOP_SNAPSHOT_HISTORY: Key = Key::Resource(634);
+pub const K_DEVELOP_SNAPSHOT_THIS_CARD_S_DEVELOP_ONLY_AS_A_NUMBERED: Key = Key::Resource(635);
+pub const K_DEVELOP_SOFTEN: Key = Key::Resource(636);
+pub const K_DEVELOP_SOFTEN_THE_MASK_BOUNDARY_ONE_STEP_BAKES_A_NEW_RA: Key = Key::Resource(637);
+pub const K_DEVELOP_STACK: Key = Key::Resource(638);
+pub const K_DEVELOP_STACK_WITH_OTHER_FRAMES: Key = Key::Resource(639);
+pub const K_DEVELOP_STRAIGHTEN: Key = Key::Resource(640);
+pub const K_DEVELOP_STROKES_REMOVE_FROM_THE_SELECTION_INSTEAD_OF_ADD: Key = Key::Resource(641);
+pub const K_DEVELOP_SUBTRACT: Key = Key::Resource(642);
+pub const K_DEVELOP_SUBTRACT__2: Key = Key::Resource(643);
+pub const K_DEVELOP_SWAP_WHICH_SIDE_OF_THE_ELLIPSE_THE_ADJUSTMENT_AF: Key = Key::Resource(644);
+pub const K_DEVELOP_SWATCH: Key = Key::Resource(645);
+pub const K_DEVELOP_TEMP_K: Key = Key::Resource(646);
+pub const K_DEVELOP_TEMP_SHIFT: Key = Key::Resource(647);
+pub const K_DEVELOP_TEXTURE: Key = Key::Resource(648);
+pub const K_DEVELOP_THE_CAMERA_S_OWN_FALLOFF_MAP_FOR_THIS_SHOT_APPLI: Key = Key::Resource(649);
+pub const K_DEVELOP_THE_CAMERA_S_OWN_GEOMETRIC_CORRECTION_MASKS_AND: Key = Key::Resource(650);
+pub const K_DEVELOP_THE_HUE_0_360_COLOR_TINT_PUSHES_TOWARD_ON_LIGHTR: Key = Key::Resource(651);
+pub const K_DEVELOP_THE_NEGATIVE_AI_DENOISED_INTO_ITS_OWN_MASTER_DEV: Key = Key::Resource(652);
+pub const K_DEVELOP_THIS_CARD_S_DEVELOP_IS_TUNED_OVER_AI_GENERATED_P: Key = Key::Resource(653);
+pub const K_DEVELOP_THIS_FEATURE_NEEDS_AUTOSHADE_S_PYTHON_HELPER_WHI: Key = Key::Resource(654);
+pub const K_DEVELOP_THIS_FEATURE_NEEDS_AUTOSHADE_S_PYTHON_HELPERS_WH: Key = Key::Resource(655);
+pub const K_DEVELOP_THIS_PHOTOGRAPH_WAS_EDITED_ABOVE_DIFFUSE_WHITE_E: Key = Key::Resource(656);
+pub const K_DEVELOP_TINT: Key = Key::Resource(657);
+pub const K_DEVELOP_TINT_SHIFT: Key = Key::Resource(658);
+pub const K_DEVELOP_TOLERANCE: Key = Key::Resource(659);
+pub const K_DEVELOP_TONE: Key = Key::Resource(660);
+pub const K_DEVELOP_TONE_COLOUR: Key = Key::Resource(661);
+pub const K_DEVELOP_TONE_WB: Key = Key::Resource(662);
+pub const K_DEVELOP_TRANSFORM: Key = Key::Resource(663);
+pub const K_DEVELOP_TRANSFORM_SCALE: Key = Key::Resource(664);
+pub const K_DEVELOP_UPRIGHT: Key = Key::Resource(665);
+pub const K_DEVELOP_UPRIGHT_SOLVER_BOOKKEEPING: Key = Key::Resource(666);
+pub const K_DEVELOP_VARIANTS: Key = Key::Resource(667);
+pub const K_DEVELOP_VARIANTS__2: Key = Key::Resource(668);
+pub const K_DEVELOP_VERSIONS: Key = Key::Resource(669);
+pub const K_DEVELOP_VERSIONS_EXPORT: Key = Key::Resource(670);
+pub const K_DEVELOP_VERTICAL: Key = Key::Resource(671);
+pub const K_DEVELOP_VIBRANCE: Key = Key::Resource(672);
+pub const K_DEVELOP_VIGNETTE_AMOUNT: Key = Key::Resource(673);
+pub const K_DEVELOP_VIGNETTE_FEATHER: Key = Key::Resource(674);
+pub const K_DEVELOP_VIGNETTE_HIGHLIGHTS: Key = Key::Resource(675);
+pub const K_DEVELOP_VIGNETTE_POSITIVE_BRIGHTENS_THE_CORNERS_COMPENSA: Key = Key::Resource(676);
+pub const K_DEVELOP_VIGNETTE_ROUNDNESS: Key = Key::Resource(677);
+pub const K_DEVELOP_VIGNETTE_STYLE: Key = Key::Resource(678);
+pub const K_DEVELOP_VIGNETTING: Key = Key::Resource(679);
+pub const K_DEVELOP_VIGNETTING_AMOUNT: Key = Key::Resource(680);
+pub const K_DEVELOP_WHITES: Key = Key::Resource(681);
+pub const K_DEVELOP_X_OFFSET: Key = Key::Resource(682);
+pub const K_DEVELOP_Y_OFFSET: Key = Key::Resource(683);
+pub const K_EXPORT_A_XMP_ALREADY_SITS_BESIDE_THIS_PHOTO_CLICK_AGAIN: Key = Key::Resource(684);
+pub const K_EXPORT_AI_DENOISE: Key = Key::Resource(685);
+pub const K_EXPORT_BATCH_RENDERING_PHOTOS: Key = Key::Resource(686);
+pub const K_EXPORT_CAMERA_BASE_LOOK_RE_ESTIMATED_THIS_PHOTO_WAS_SAV: Key = Key::Resource(687);
+pub const K_EXPORT_FILL_LAYER_S_NOT_PASTED_THEY_ARE_THE_SOURCE_PHOT: Key = Key::Resource(688);
+pub const K_EXPORT_LIGHTROOM_SIDECAR_DELIVERED: Key = Key::Resource(689);
+pub const K_EXPORT_NEUTRAL_RECIPE_NOTHING_TO_SAVE: Key = Key::Resource(690);
+pub const K_EXPORT_NEUTRAL_RECIPE_SAVED_EDITS_CLEARED_SAVED_FILES_R: Key = Key::Resource(691);
+pub const K_EXPORT_ORIGINAL_SIZE: Key = Key::Resource(692);
+pub const K_EXPORT_OUTPUT_SHARPENING: Key = Key::Resource(693);
+pub const K_EXPORT_PASTING_RECIPE_TO_PHOTOS: Key = Key::Resource(694);
+pub const K_EXPORT_RASTER_MASK_S_NOT_PASTED_THEIR_RASTERS_BELONG_TO: Key = Key::Resource(695);
+pub const K_EXPORT_RECIPE_SAVED_BUT_THE_LIGHTROOM_XMP_FAILED: Key = Key::Resource(696);
+pub const K_EXPORT_RECIPE_SAVED_NO_LIGHTROOM_XMP_THIS_CARD_S_LOOK_S: Key = Key::Resource(697);
+pub const K_EXPORT_RECIPE_SAVED_XMP_APPLIES_TO_RAW_ONLY: Key = Key::Resource(698);
+pub const K_EXPORT_RENDERING_AI_DENOISE_GPU_SIDECAR_CAN_TAKE_MINUTE: Key = Key::Resource(699);
+pub const K_EXPORT_RENDERING_FULL_RESOLUTION: Key = Key::Resource(700);
+pub const K_EXPORT_RENDERING_FULL_RESOLUTION_THIS_CARD_IS_ALREADY_D: Key = Key::Resource(701);
+pub const K_EXPORT_RETOUCHED_PIXELS_MASTER_LINKED_REOPENING_RESTORE: Key = Key::Resource(702);
+pub const K_EXPORT_SAVED_EDITS_CLEARED_BUT_THE_CLEAR_COULD_NOT_BE_M: Key = Key::Resource(703);
+pub const K_EXPORT_THE_COLOUR_FIELD_WAS_NOT_PASTED_ITS_CELLS_ARE_ME: Key = Key::Resource(704);
+pub const K_EXPORT_THE_LENS_BLUR_WAS_NOT_PASTED_ITS_DEPTH_MAP_WAS_M: Key = Key::Resource(705);
+pub const K_EXPORT_THE_XMP_COULD_NOT_BE_DELIVERED: Key = Key::Resource(706);
+pub const K_EXPORT_XMP_RECIPE_SAVED: Key = Key::Resource(707);
+pub const K_GALLERY_CLEAR_SELECTION: Key = Key::Resource(708);
+pub const K_GALLERY_COPY_EVERY_DEVELOP_SETTING_FROM_THE_CURRENT_PHOT: Key = Key::Resource(709);
+pub const K_GALLERY_COPY_RECIPE: Key = Key::Resource(710);
+pub const K_GALLERY_EACH_RENDERS_BY_ITS_OWN_SAVED_DEVELOP_FROM_THE_S: Key = Key::Resource(711);
+pub const K_GALLERY_EDITED: Key = Key::Resource(712);
+pub const K_GALLERY_INCLUDE_CROP_STRAIGHTEN_WHEN_PASTING: Key = Key::Resource(713);
+pub const K_GALLERY_LIBRARY: Key = Key::Resource(714);
+pub const K_GALLERY_NO_PHOTOS_IN_THIS_FOLDER_RAW_JPEG_PNG_TIFF_WOULD: Key = Key::Resource(715);
+pub const K_GALLERY_OFF_BY_DEFAULT_COMPOSITION_RARELY_TRANSFERS_BETW: Key = Key::Resource(716);
+pub const K_GALLERY_OPEN_A_FOLDER_TO_BROWSE_YOUR_PHOTOS_HERE: Key = Key::Resource(717);
+pub const K_GALLERY_PASTE_TO_SELECTED: Key = Key::Resource(718);
+pub const K_GALLERY_PHOTOS: Key = Key::Resource(719);
+pub const K_GALLERY_RECIPE_LIBRARY: Key = Key::Resource(720);
+pub const K_GALLERY_RENDER_SELECTED: Key = Key::Resource(721);
+pub const K_GALLERY_SAVE_THIS_PHOTO_S_LOOK_UNDER_A_NAME_APPLY_IT_TO: Key = Key::Resource(722);
+pub const K_GALLERY_SELECTED: Key = Key::Resource(723);
+pub const K_GALLERY_WRITES_EACH_PHOTO_S_DEVELOP_INTO_YOUR_DEVELOP_ST: Key = Key::Resource(724);
+pub const K_GRADING_DRAG_ANGLE_HUE_DISTANCE_FROM_THE_CENTRE_SATURATI: Key = Key::Resource(725);
+pub const K_GUI_16_BIT_PNG: Key = Key::Resource(726);
+pub const K_GUI_16_BIT_TIFF: Key = Key::Resource(727);
+pub const K_GUI_3_WAY: Key = Key::Resource(728);
+pub const K_GUI_8_BIT_PNG: Key = Key::Resource(729);
+pub const K_GUI_8_BIT_TIFF: Key = Key::Resource(730);
+pub const K_GUI_ADOBE_RGB_PRINT: Key = Key::Resource(731);
+pub const K_GUI_AI_BRUSH_MASKS_CANNOT_BE_IMPORTED_LIGHTROOM_RECO: Key = Key::Resource(732);
+pub const K_GUI_AI_DEVELOP_APPLIED_BUT_NOT_SAVED_THIS_PHOTO_IS_B: Key = Key::Resource(733);
+pub const K_GUI_AI_GENERATED: Key = Key::Resource(734);
+pub const K_GUI_AI_MASK_CARRIED_NOT_YET_RE_DERIVED: Key = Key::Resource(735);
+pub const K_GUI_AI_MASK_CARRIED_NOT_YET_RE_DERIVED__2: Key = Key::Resource(736);
+pub const K_GUI_AI_MASK_RE_DERIVED_LOCALLY_NOT_ADOBE_S_RASTER: Key = Key::Resource(737);
+pub const K_GUI_AI_MASK_RE_DERIVED_LOCALLY_NOT_ADOBE_S_RASTER__2: Key = Key::Resource(738);
+pub const K_GUI_AI_SEGMENTING_FIRST_RUN_AUTO_DOWNLOADS_THE_MODEL: Key = Key::Resource(739);
+pub const K_GUI_AQUA: Key = Key::Resource(740);
+pub const K_GUI_ASK_EVERY_TIME: Key = Key::Resource(741);
+pub const K_GUI_AUTO: Key = Key::Resource(742);
+pub const K_GUI_AUTO_RESPONSES_THEN_CHAT: Key = Key::Resource(743);
+pub const K_GUI_BATCH_RENDERING: Key = Key::Resource(744);
+pub const K_GUI_BEYOND_THIS_ENGINE_S_MODEL: Key = Key::Resource(745);
+pub const K_GUI_BITMAP_COMPONENTS_OMITTED: Key = Key::Resource(746);
+pub const K_GUI_BITMAP_MASK: Key = Key::Resource(747);
+pub const K_GUI_BITMAP_MASKS: Key = Key::Resource(748);
+pub const K_GUI_BLEND_MODE: Key = Key::Resource(749);
+pub const K_GUI_BLUE: Key = Key::Resource(750);
+pub const K_GUI_BRUSH: Key = Key::Resource(751);
+pub const K_GUI_BRUSH_MASK_CREATED_PULL_ITS_SLIDERS_IN_LOCAL_MAS: Key = Key::Resource(752);
+pub const K_GUI_BRUSH_MASK_DRAWN_FROM_OUR_MEASURED_MODEL: Key = Key::Resource(753);
+pub const K_GUI_BRUSH_MASK_DRAWN_FROM_OUR_MEASURED_MODEL__2: Key = Key::Resource(754);
+pub const K_GUI_BRUSH_MASK_PAINT_TO_SELECT_ERASE_REMOVES_APPLY_B: Key = Key::Resource(755);
+pub const K_GUI_BRUSH_MASKS_DRAWN_FROM_OUR_MEASURED_MODEL_NOT_AD: Key = Key::Resource(756);
+pub const K_GUI_BUILDING_THE_STYLE_LIBRARY_PHOTOS: Key = Key::Resource(757);
+pub const K_GUI_CAMERA_BASE_CURVE: Key = Key::Resource(758);
+pub const K_GUI_CARRIED_TO_LIGHTROOM_NOT_RENDERED_HERE: Key = Key::Resource(759);
+pub const K_GUI_CHAT_COMPLETIONS: Key = Key::Resource(760);
+pub const K_GUI_CHECKPOINT: Key = Key::Resource(761);
+pub const K_GUI_CLOSE: Key = Key::Resource(762);
+pub const K_GUI_COLOUR_FIELD: Key = Key::Resource(763);
+pub const K_GUI_COMFYUI_CLI: Key = Key::Resource(764);
+pub const K_GUI_COMFYUI_FOLDER: Key = Key::Resource(765);
+pub const K_GUI_COOL_BLUE: Key = Key::Resource(766);
+pub const K_GUI_CORAL: Key = Key::Resource(767);
+pub const K_GUI_COULD_NOT_CLEAR_THE_SAVED_EDITS: Key = Key::Resource(768);
+pub const K_GUI_COULD_NOT_EDIT_THIS_MASK_S_RASTER: Key = Key::Resource(769);
+pub const K_GUI_COULD_NOT_LOAD_THIS_MASK_S_RASTER_STARTING_FROM: Key = Key::Resource(770);
+pub const K_GUI_COULD_NOT_SAVE_THE_BRUSH_MASK: Key = Key::Resource(771);
+pub const K_GUI_CUSTOM: Key = Key::Resource(772);
+pub const K_GUI_DARK: Key = Key::Resource(773);
+pub const K_GUI_DECODING: Key = Key::Resource(774);
+pub const K_GUI_DELETE_V_FAILED: Key = Key::Resource(775);
+pub const K_GUI_DENOISED_NEGATIVE: Key = Key::Resource(776);
+pub const K_GUI_DESCRIBE_THE_PROVIDER_S_IMAGE_EDIT_CALL_AS_JSON: Key = Key::Resource(777);
+pub const K_GUI_DISPLAY_P3_WIDE_GAMUT_SCREENS: Key = Key::Resource(778);
+pub const K_GUI_EDITED_AI_IMAGE: Key = Key::Resource(779);
+pub const K_GUI_EMPTY_SAVED_AS_OPENAI_STANDARD: Key = Key::Resource(780);
+pub const K_GUI_EXPORT_FAILED: Key = Key::Resource(781);
+pub const K_GUI_EXPOSURE_FUSION: Key = Key::Resource(782);
+pub const K_GUI_EXTRA_SHAPES: Key = Key::Resource(783);
+pub const K_GUI_FACE: Key = Key::Resource(784);
+pub const K_GUI_FILL_LAYERS: Key = Key::Resource(785);
+pub const K_GUI_FILL_WORKFLOW: Key = Key::Resource(786);
+pub const K_GUI_FOCUS_STACK: Key = Key::Resource(787);
+pub const K_GUI_FREE: Key = Key::Resource(788);
+pub const K_GUI_FULL: Key = Key::Resource(789);
+pub const K_GUI_GOLD: Key = Key::Resource(790);
+pub const K_GUI_GREEN: Key = Key::Resource(791);
+pub const K_GUI_GUIDED: Key = Key::Resource(792);
+pub const K_GUI_GUIDED_NEEDS_THE_GUIDES_DRAWN_IN_LIGHTROOM_ONLY: Key = Key::Resource(793);
+pub const K_GUI_HDR_MERGE: Key = Key::Resource(794);
+pub const K_GUI_HIGHLIGHT_CLIP: Key = Key::Resource(795);
+pub const K_GUI_HOW_HARD_THE_MODEL_IS_ASKED_TO_THINK_HIGHER_TIER: Key = Key::Resource(796);
+pub const K_GUI_IMAGE_GEN_API: Key = Key::Resource(797);
+pub const K_GUI_IMAGE_VECTORS: Key = Key::Resource(798);
+pub const K_GUI_IMPORT_FAILED: Key = Key::Resource(799);
+pub const K_GUI_IMPORTED_LIGHTROOM_MASK_S_FEATURE_S_NOT_MODELLED: Key = Key::Resource(800);
+pub const K_GUI_IMPORTED_SAVED_DEVELOPS_FOR_PHOTO_S_FROM: Key = Key::Resource(801);
+pub const K_GUI_JPEG: Key = Key::Resource(802);
+pub const K_GUI_LAMA_MODEL: Key = Key::Resource(803);
+pub const K_GUI_LAND_REVERSE_FIT: Key = Key::Resource(804);
+pub const K_GUI_LAST_USED_FOLDER: Key = Key::Resource(805);
+pub const K_GUI_LENS_BLUR: Key = Key::Resource(806);
+pub const K_GUI_LENS_PROFILE_CORRECTION: Key = Key::Resource(807);
+pub const K_GUI_LEVEL: Key = Key::Resource(808);
+pub const K_GUI_LIGHT: Key = Key::Resource(809);
+pub const K_GUI_LIGHTROOM_SOLVED_NO_MATRIX_FOR_THIS_PHOTO_SO_AUT: Key = Key::Resource(810);
+pub const K_GUI_LOADING_THIS_VARIANT_S_RETOUCHED_MASTER_SHOWING: Key = Key::Resource(811);
+pub const K_GUI_LOCAL_POINT_CURVE_UNREADABLE: Key = Key::Resource(812);
+pub const K_GUI_LOOK_PHRASES: Key = Key::Resource(813);
+pub const K_GUI_MAGENTA: Key = Key::Resource(814);
+pub const K_GUI_MASK_RASTER_UPDATED_ITS_ADJUSTMENTS_NOW_APPLY_TO: Key = Key::Resource(815);
+pub const K_GUI_MASK_RASTERS_NOT_EMBEDDED: Key = Key::Resource(816);
+pub const K_GUI_MASTER: Key = Key::Resource(817);
+pub const K_GUI_MATCHING_SETTINGS: Key = Key::Resource(818);
+pub const K_GUI_MAXIMIZE: Key = Key::Resource(819);
+pub const K_GUI_MINIMIZE: Key = Key::Resource(820);
+pub const K_GUI_MODEL_SD15_QWEN_ZIMAGE: Key = Key::Resource(821);
+pub const K_GUI_MODELS_FOLDER: Key = Key::Resource(822);
+pub const K_GUI_MORE_AI_FEATURES_ARE_IN_THE_AI_AREA_AT_THE_TOP_O: Key = Key::Resource(823);
+pub const K_GUI_MUTED_MASKS: Key = Key::Resource(824);
+pub const K_GUI_NOISE_STACK: Key = Key::Resource(825);
+pub const K_GUI_NOTHING_PAINTED_YET_DRAG_ON_THE_IMAGE_FIRST: Key = Key::Resource(826);
+pub const K_GUI_OFF: Key = Key::Resource(827);
+pub const K_GUI_OPENAI_STANDARD_IMAGES_EDITS: Key = Key::Resource(828);
+pub const K_GUI_OR_TYPE_A_CUSTOM_ID: Key = Key::Resource(829);
+pub const K_GUI_OR_TYPE_A_TIER: Key = Key::Resource(830);
+pub const K_GUI_ORANGE: Key = Key::Resource(831);
+pub const K_GUI_ORIGINAL: Key = Key::Resource(832);
+pub const K_GUI_ORIGINAL__2: Key = Key::Resource(833);
+pub const K_GUI_OUTPUT_FOLDER: Key = Key::Resource(834);
+pub const K_GUI_PREVIEW_DEVELOP_FAILED: Key = Key::Resource(835);
+pub const K_GUI_PROFILE_DISTORTION_AMOUNT_NO_ADOBE_LENS_PROFILE: Key = Key::Resource(836);
+pub const K_GUI_PROFILE_VIGNETTING_AMOUNT_NO_ADOBE_LENS_PROFILE: Key = Key::Resource(837);
+pub const K_GUI_PROVIDER_DEFAULT: Key = Key::Resource(838);
+pub const K_GUI_PURPLE: Key = Key::Resource(839);
+pub const K_GUI_QWEN_CLIP: Key = Key::Resource(840);
+pub const K_GUI_QWEN_UNET: Key = Key::Resource(841);
+pub const K_GUI_QWEN_VAE: Key = Key::Resource(842);
+pub const K_GUI_RADIAL_ROTATION: Key = Key::Resource(843);
+pub const K_GUI_RANGE_MASK_FROM_LIGHTROOM: Key = Key::Resource(844);
+pub const K_GUI_RECOLOUR_PAST_TEMP_TINT_S_REACH: Key = Key::Resource(845);
+pub const K_GUI_RED: Key = Key::Resource(846);
+pub const K_GUI_REFINING_THE_MASK_TO_FULL_RESOLUTION_DECODING_TH: Key = Key::Resource(847);
+pub const K_GUI_REIMAGINE_WORKFLOW: Key = Key::Resource(848);
+pub const K_GUI_REJECT: Key = Key::Resource(849);
+pub const K_GUI_RENAMING_V_FAILED: Key = Key::Resource(850);
+pub const K_GUI_RENDERING_THE_MATRIX_LIGHTROOM_SOLVED_FOR_THIS_P: Key = Key::Resource(851);
+pub const K_GUI_RESPONSES_API: Key = Key::Resource(852);
+pub const K_GUI_RESTORE: Key = Key::Resource(853);
+pub const K_GUI_RESTORED_THE_CANVAS_PIXELS: Key = Key::Resource(854);
+pub const K_GUI_REVERSE_FIT: Key = Key::Resource(855);
+pub const K_GUI_ROTATION_ANGLE: Key = Key::Resource(856);
+pub const K_GUI_ROTATION_NOT_WRITTEN_TO_XMP_FRAME_SIZE_UNKNOWN: Key = Key::Resource(857);
+pub const K_GUI_ROTATION_READ_AS_0_FRAME_SIZE_UNKNOWN: Key = Key::Resource(858);
+pub const K_GUI_SAVE_POSTPONED_THIS_PHOTO_IS_BEING_CHANGED_BY_AN: Key = Key::Resource(859);
+pub const K_GUI_SDXL_INPAINT_CHECKPOINT: Key = Key::Resource(860);
+pub const K_GUI_SELECT: Key = Key::Resource(861);
+pub const K_GUI_SHADOW_CRUSH: Key = Key::Resource(862);
+pub const K_GUI_SKY: Key = Key::Resource(863);
+pub const K_GUI_SKY_REVERSE_FIT: Key = Key::Resource(864);
+pub const K_GUI_SRGB_UNIVERSAL: Key = Key::Resource(865);
+pub const K_GUI_STACKED: Key = Key::Resource(866);
+pub const K_GUI_STYLE_EXTRACTION_FAILED: Key = Key::Resource(867);
+pub const K_GUI_STYLE_PROMPT_EXTRACTED_FILLED_INTO_THE_GENERATE: Key = Key::Resource(868);
+pub const K_GUI_STYLE_PROMPT_EXTRACTED_FILLED_INTO_THE_GENERATE__2: Key = Key::Resource(869);
+pub const K_GUI_STYLE_PROMPT_EXTRACTED_FILLED_INTO_THE_GENERATE__3: Key = Key::Resource(870);
+pub const K_GUI_SUBJECT: Key = Key::Resource(871);
+pub const K_GUI_TEAL: Key = Key::Resource(872);
+pub const K_GUI_TEMPLATE_IS_VALID: Key = Key::Resource(873);
+pub const K_GUI_THE_LIGHTROOM_XMP_DOES_NOT_CARRY_RECIPE_JSON_KEE: Key = Key::Resource(874);
+pub const K_GUI_THIS_MODEL_TAKES_NO_TIER_PER_MODELS_LEAVE_BLANK: Key = Key::Resource(875);
+pub const K_GUI_TIERS_PER_MODELS: Key = Key::Resource(876);
+pub const K_GUI_UNMODELLED_SLIDER: Key = Key::Resource(877);
+pub const K_GUI_UNNAMED: Key = Key::Resource(878);
+pub const K_GUI_VARIANT_REMOVED: Key = Key::Resource(879);
+pub const K_GUI_VIOLET: Key = Key::Resource(880);
+pub const K_GUI_WARM_INK: Key = Key::Resource(881);
+pub const K_GUI_WHICH_REQUEST_SHAPE_THE_IMAGE_ROLE_SENDS_AUTO_TR: Key = Key::Resource(882);
+pub const K_GUI_YELLOW: Key = Key::Resource(883);
+pub const K_GUI_Z_IMAGE_CLIP: Key = Key::Resource(884);
+pub const K_GUI_Z_IMAGE_UNET: Key = Key::Resource(885);
+pub const K_GUI_Z_IMAGE_VAE: Key = Key::Resource(886);
+pub const K_HEADING_HOW_THIS_WORKS: Key = Key::Resource(887);
+pub const K_HISTOGRAM_CHANNEL_S_CLICK_TO_TOGGLE_CLIPPING_WARNING_J: Key = Key::Resource(888);
+pub const K_HISTOGRAM_CLEAR_THE_CURRENT_CHANNEL_S_CURVE: Key = Key::Resource(889);
+pub const K_HISTOGRAM_CLICK_TO_ADD_A_POINT_DRAG_TO_MOVE_DRAG_OUTSIDE_T: Key = Key::Resource(890);
+pub const K_HISTOGRAM_INDICATOR_CLEAN_CLICK_TO_TOGGLE_CLIPPING_WARNING: Key = Key::Resource(891);
+pub const K_LANDING_AI_DEVELOP_APPLIED: Key = Key::Resource(892);
+pub const K_LANDING_AI_DEVELOP_APPLIED_BUT_NOT_SAVED_BACKING_UP_YOUR: Key = Key::Resource(893);
+pub const K_LANDING_AI_DEVELOP_APPLIED_BUT_SAVING_THE_SIDECAR_FAILED: Key = Key::Resource(894);
+pub const K_LANDING_AI_DEVELOP_APPLIED_SAVED_PREVIOUS_SAVE_BACKED_UP: Key = Key::Resource(895);
+pub const K_LANDING_AI_DEVELOP_APPLIED_SAVED_TO_RECIPE_JSON: Key = Key::Resource(896);
+pub const K_LANDING_AI_EDIT_APPLIED_THE_AI_S_SELF_CHECK_SAID_NOT_SAV: Key = Key::Resource(897);
+pub const K_LANDING_AI_SEGMENTATION_FAILED: Key = Key::Resource(898);
+pub const K_LANDING_ANALYZE_FAILED: Key = Key::Resource(899);
+pub const K_LANDING_BASE_LOOK_S_RE_ESTIMATED_SAVED_BY_AN_EARLIER_VER: Key = Key::Resource(900);
+pub const K_LANDING_BATCH_DONE: Key = Key::Resource(901);
+pub const K_LANDING_BATCH_PASTE: Key = Key::Resource(902);
+pub const K_LANDING_BATCH_SUCCEEDED_FAILED: Key = Key::Resource(903);
+pub const K_LANDING_DEVELOP_WARNING_S: Key = Key::Resource(904);
+pub const K_LANDING_EXPORTED: Key = Key::Resource(905);
+pub const K_LANDING_MASK_REFINE_FAILED: Key = Key::Resource(906);
+pub const K_LANDING_NO_SPOTS_ON_THE_FACE_TO_HEAL_NOTHING_WAS_CHANGED: Key = Key::Resource(907);
+pub const K_LANDING_RETOUCH_FAILED: Key = Key::Resource(908);
+pub const K_LANDING_REVERSE_FIT_FAILED: Key = Key::Resource(909);
+pub const K_LANDING_REVISE: Key = Key::Resource(910);
+pub const K_LANDING_SAME_NAME_PHOTOS_KEPT_APART: Key = Key::Resource(911);
+pub const K_LANDING_SCAN_FAILED: Key = Key::Resource(912);
+pub const K_LANDING_SOME_MASKS_COULD_NOT_BE_DRAWN_SO_THEY_ARE_NOT_AP: Key = Key::Resource(913);
+pub const K_LANDING_THE_ORIGINAL_CARD_S_RETOUCH_MASTER_WAS_DELETED_T: Key = Key::Resource(914);
+pub const K_LENS_BLUR_AMOUNT: Key = Key::Resource(915);
+pub const K_LENS_CLICK_THE_PHOTO_WHATEVER_IS_AT_THAT_DISTANCE_STA: Key = Key::Resource(916);
+pub const K_LENS_ESTIMATE_DEPTH: Key = Key::Resource(917);
+pub const K_LENS_ESTIMATE_THE_DEPTH_FIRST_THEN_CLICK_THE_PHOTO_TO: Key = Key::Resource(918);
+pub const K_LENS_FOCUS_RANGE: Key = Key::Resource(919);
+pub const K_LENS_LENS_BLUR: Key = Key::Resource(920);
+pub const K_LENS_MOGE_2_ESTIMATES_HOW_FAR_AWAY_EVERY_PART_OF_THE: Key = Key::Resource(921);
+pub const K_LENS_PICK_FOCUS: Key = Key::Resource(922);
+pub const K_LENS_RE_ESTIMATE_DEPTH: Key = Key::Resource(923);
+pub const K_LENS_REMOVE_THE_LENS_BLUR: Key = Key::Resource(924);
+pub const K_LENS_RENDERED_HERE_AND_IN_EVERY_EXPORT_FROM_THIS_APP: Key = Key::Resource(925);
+pub const K_LENS_SHOW_MUTE_THE_LENS_BLUR_WITHOUT_LOSING_ITS_SETTI: Key = Key::Resource(926);
+pub const K_LENS_THIS_FEATURE_NEEDS_AUTOSHADE_S_PYTHON_HELPER_WHI: Key = Key::Resource(927);
+pub const K_LOGIC_1_PHOTO_CLICK_A_THUMBNAIL_TO_OPEN: Key = Key::Resource(928);
+pub const K_LOGIC_ACCEPT: Key = Key::Resource(929);
+pub const K_LOGIC_ADJUSTED_NEW_CARD_PAINTED_AREA_ONLY: Key = Key::Resource(930);
+pub const K_LOGIC_ADJUSTED_NEW_CARD_WHOLE_IMAGE: Key = Key::Resource(931);
+pub const K_LOGIC_ADJUSTED_NEW_CARD_WHOLE_IMAGE_DIVERGENCE_D: Key = Key::Resource(932);
+pub const K_LOGIC_ADJUSTING_THE_SELECTED_VARIANT_WITH_AI: Key = Key::Resource(933);
+pub const K_LOGIC_AI_DENOISED_A_BAKED_SOURCE_SO_SCUNET_ON_DEVELOPE: Key = Key::Resource(934);
+pub const K_LOGIC_AI_DENOISED_ON_THE_SENSOR_MOSAIC_NEW_CARD_THE_CA: Key = Key::Resource(935);
+pub const K_LOGIC_AI_ESTIMATING_DEPTH_THE_FIRST_RUN_DOWNLOADS_THE: Key = Key::Resource(936);
+pub const K_LOGIC_AI_GENERATED_VARIANT_CREATED_EDITS_ON_IT_CONTINU: Key = Key::Resource(937);
+pub const K_LOGIC_AI_MASK_ADDED_ADJUST_ITS_SLIDERS_EXPOSURE_CONTRA: Key = Key::Resource(938);
+pub const K_LOGIC_AI_MASK_REFRESHED_THE_EXISTING_MASK_NOW_USES_THE: Key = Key::Resource(939);
+pub const K_LOGIC_AI_REVIEW_MATCH_100: Key = Key::Resource(940);
+pub const K_LOGIC_AI_REVIEW_UNAVAILABLE_THE_FIT_ITSELF_ALREADY_LAN: Key = Key::Resource(941);
+pub const K_LOGIC_ALIGNED_BY_UP_TO_PX: Key = Key::Resource(942);
+pub const K_LOGIC_ANALYZING_WITH_THE_CONFIGURED_AI_SERVICE: Key = Key::Resource(943);
+pub const K_LOGIC_BUILDING_THE_REFERENCE_LIBRARY_FAILED: Key = Key::Resource(944);
+pub const K_LOGIC_CHANGED_OF_THE_PICTURE_A_LAYER_OVER_THIS_CARD_S: Key = Key::Resource(945);
+pub const K_LOGIC_CLONED_SPOT_S: Key = Key::Resource(946);
+pub const K_LOGIC_COLOR_RANGE_SAMPLED_THE_TOLERANCE_SLIDER_ADJUSTS: Key = Key::Resource(947);
+pub const K_LOGIC_COULD_NOT_READ_YOUR_REFERENCE_PHOTOS: Key = Key::Resource(948);
+pub const K_LOGIC_DEPTH_ESTIMATE_FAILED: Key = Key::Resource(949);
+pub const K_LOGIC_DEPTH_ESTIMATED_CLICK_THE_PHOTO_TO_CHOOSE_WHAT_S: Key = Key::Resource(950);
+pub const K_LOGIC_DEPTH_RE_ESTIMATED_THE_FOCUS_POINT_AND_SLIDERS_A: Key = Key::Resource(951);
+pub const K_LOGIC_DRAWN_BY: Key = Key::Resource(952);
+pub const K_LOGIC_FAITHFUL_TO_THE_FRAME_STRUCTURAL_DIVERGENCE_D: Key = Key::Resource(953);
+pub const K_LOGIC_FETCH_FAILED: Key = Key::Resource(954);
+pub const K_LOGIC_FETCHED_MODELS_CHAT_IMAGE: Key = Key::Resource(955);
+pub const K_LOGIC_FILLED_A_LAYER_OVER_THIS_CARD_S_DEVELOP_CTRL_Z_T: Key = Key::Resource(956);
+pub const K_LOGIC_FOCUS_SET_THE_BLUR_FOLLOWS_THE_DISTANCE_OF_WHAT: Key = Key::Resource(957);
+pub const K_LOGIC_FULL_SOLVE_ALL_DEVELOP_CONTROLS: Key = Key::Resource(958);
+pub const K_LOGIC_GUIDED_MASK_REFINEMENT_KEPT_ABSTAINED: Key = Key::Resource(959);
+pub const K_LOGIC_HEALED_SPOT_S: Key = Key::Resource(960);
+pub const K_LOGIC_HEALED_SPOT_S_ON_THE_FACE_SPOTS_ELSEWHERE_WERE_L: Key = Key::Resource(961);
+pub const K_LOGIC_INCLUDES_NATIVE_RANGE_CORRECTION_ADJUSTABLE_IN_T: Key = Key::Resource(962);
+pub const K_LOGIC_INCLUDES_SKY_ZONE_CORRECTION_EDITABLE_IN_THE_MAS: Key = Key::Resource(963);
+pub const K_LOGIC_INCLUDES_SPATIAL_TILE_CORRECTION_S_EDITABLE_IN_T: Key = Key::Resource(964);
+pub const K_LOGIC_IT_SUGGESTS_NOTHING_WAS_CHANGED_TICK_RETRY_ONCE: Key = Key::Resource(965);
+pub const K_LOGIC_MAKING_THE_LOOK: Key = Key::Resource(966);
+pub const K_LOGIC_MAKING_THE_PORTRAIT_LOOK: Key = Key::Resource(967);
+pub const K_LOGIC_MASK_AREA_REDRAWN_ITS_EXISTING_ADJUSTMENTS_NOW_A: Key = Key::Resource(968);
+pub const K_LOGIC_MASK_PLACED_PULL_ITS_SLIDERS_IN_LOCAL_MASKS_AT_L: Key = Key::Resource(969);
+pub const K_LOGIC_MASK_REFINED_TO_FULL_RESOLUTION_BOUNDARIES_NOW_F: Key = Key::Resource(970);
+pub const K_LOGIC_MATCHED_BY_CELL_STATISTICS_ONLY_DIFFERENCE_AT_PI: Key = Key::Resource(971);
+pub const K_LOGIC_MATCHED_PIXEL_TO_PIXEL_DIFFERENCE_AT_PIXEL_SCALE: Key = Key::Resource(972);
+pub const K_LOGIC_MODEL_LIST_DISCARDED_SETTINGS_CHANGED_WHILE_IT_W: Key = Key::Resource(973);
+pub const K_LOGIC_MOOD_ONLY_MATCH_THE_TWO_IMAGES_DIFFER_IN_CONTENT: Key = Key::Resource(974);
+pub const K_LOGIC_NO_PHOTOS_FOUND_IN_THIS_FOLDER: Key = Key::Resource(975);
+pub const K_LOGIC_NOT_PERSISTED_BACKING_UP_YOUR_EXISTING_SAVE_FAIL: Key = Key::Resource(976);
+pub const K_LOGIC_NOT_PERSISTED_SAVING_THE_DEVELOP_FAILED_CTRL_S_T: Key = Key::Resource(977);
+pub const K_LOGIC_NOT_PERSISTED_THE_DEVELOP_STORE_COULD_NOT_BE_LOC: Key = Key::Resource(978);
+pub const K_LOGIC_OF_THE_FRAME_WAS_OUTSIDE_AT_LEAST_ONE_SOURCE: Key = Key::Resource(979);
+pub const K_LOGIC_PHOTOS_CLICK_A_THUMBNAIL_TO_OPEN: Key = Key::Resource(980);
+pub const K_LOGIC_POINT_COLOR_AT_MOST_SWATCHES: Key = Key::Resource(981);
+pub const K_LOGIC_POINT_COLOR_SWATCH_ADDED_ITS_SLIDERS_ARE_IN_THE: Key = Key::Resource(982);
+pub const K_LOGIC_POINT_COLOR_THAT_SPOT_IS_ALMOST_GREY_SO_NO_SWATC: Key = Key::Resource(983);
+pub const K_LOGIC_PREVIOUS_SAVE_BACKED_UP_AS_V: Key = Key::Resource(984);
+pub const K_LOGIC_READING_YOUR_REFERENCE_PHOTOS: Key = Key::Resource(985);
+pub const K_LOGIC_RECIPE_PASTED_TO_PHOTOS_XMP_DEVELOP_STORE: Key = Key::Resource(986);
+pub const K_LOGIC_RECOVERED_EV_ABOVE_THE_FIRST_FRAME_S_WHITE_THE_S: Key = Key::Resource(987);
+pub const K_LOGIC_REFERENCE_LIBRARY_BUILT_FINISHED_PHOTOS_FROM: Key = Key::Resource(988);
+pub const K_LOGIC_REFERENCE_LIBRARY_BUILT_FINISHED_PHOTOS_FROM_WIT: Key = Key::Resource(989);
+pub const K_LOGIC_REGION_TYPE_A_DIRECTION_THEN_AI_ANALYZE_CLICK_TO: Key = Key::Resource(990);
+pub const K_LOGIC_RETRY_THE_REVIEW_ASKED_FOR_WHICH_COULD_NOT_BE_CA: Key = Key::Resource(991);
+pub const K_LOGIC_RETRY_THE_REVIEW_FOUND_NOTHING_THIS_APP_CAN_ACT: Key = Key::Resource(992);
+pub const K_LOGIC_RETRY_TRIED_ON_THE_REVIEW_S_SUGGESTION_AND_DISCA: Key = Key::Resource(993);
+pub const K_LOGIC_RETRY_TRIED_ON_THE_REVIEW_S_SUGGESTION_AND_KEPT: Key = Key::Resource(994);
+pub const K_LOGIC_REVERSE_FIT_DONE_DIFFERENCE_FROM_TARGET_LOWER_CL: Key = Key::Resource(995);
+pub const K_LOGIC_SHAPE_ADDED_TO_THIS_MASK_DRAG_ITS_KNOBS_TO_ADJUS: Key = Key::Resource(996);
+pub const K_LOGIC_SIDECAR_S_REGENERATED_RATHER_THAN_MERGED_LIGHTRO: Key = Key::Resource(997);
+pub const K_LOGIC_STACKED_FRAMES_NEW_CARD_THE_FRAME_YOU_STARTED_FR: Key = Key::Resource(998);
+pub const K_LOGIC_STRUCTURE_DIVERGED_FROM_THE_ORIGINAL_D_A_REVERSE: Key = Key::Resource(999);
+pub const K_LOGIC_SUCCEEDED_FAILED: Key = Key::Resource(1000);
+pub const K_LOGIC_TEXT: Key = Key::Resource(1001);
+pub const K_LOGIC_THE_AI_RESULT_TOOK_THE_SELECTION_A_BRUSH_SESSION: Key = Key::Resource(1002);
+pub const K_LOGIC_THE_MASK_CHANGED_WHILE_REFINING_THE_RESULT_WAS_S: Key = Key::Resource(1003);
+pub const K_LOGIC_THE_OPT_IN_RETRY_KEPT_THE_CLOSER_OF_TWO_RESULTS: Key = Key::Resource(1004);
+pub const K_LOGIC_THE_REFERENCE_S_PROPORTIONS_DO_NOT_MATCH_THIS_PH: Key = Key::Resource(1005);
+pub const K_LOGIC_THE_REVERSE_FIT_WAS_DISCARDED_EVERY_VERSION_OF_I: Key = Key::Resource(1006);
+pub const K_LOGIC_THIS_SOURCE_IS_A_FULL_RESOLUTION_REFINED_MASK_WO: Key = Key::Resource(1007);
+pub const K_LOGIC_UNREADABLE_ITEM_S_SKIPPED_DURING_THE_FOLDER_SCAN: Key = Key::Resource(1008);
+pub const K_LOGIC_WAS_DRAWN_BY_THE_U_2_NET_FALLBACK_NOT_THE_PINNED: Key = Key::Resource(1009);
+pub const K_LOGIC_WB_EYEDROPPER_K_TINT_FINE_TUNE_IN_THE_TONE_SECTI: Key = Key::Resource(1010);
+pub const K_LOGIC_XMP: Key = Key::Resource(1011);
+pub const K_LOGIC_XMP_PROJECTION_S_FAILED_THOSE_PASTES_ARE_SAVED: Key = Key::Resource(1012);
+pub const K_LOGIC_YOUR_REFERENCE_PHOTOS_ARE_READ_BUT_THE_LOOK_COUL: Key = Key::Resource(1013);
+pub const K_NORMAL_AI_DENOISE: Key = Key::Resource(1014);
+pub const K_NORMAL_APPLY_THIS_LOOK_TO_EVERY_PHOTO_IN_THE_FOLDER: Key = Key::Resource(1015);
+pub const K_NORMAL_ASKS_WHERE_TO_SAVE_EACH_TIME: Key = Key::Resource(1016);
+pub const K_NORMAL_BACK_TO_THE_ONE_CLICK_RESULT: Key = Key::Resource(1017);
+pub const K_NORMAL_BLACK_WHITE: Key = Key::Resource(1018);
+pub const K_NORMAL_BRIGHT_CLEAN: Key = Key::Resource(1019);
+pub const K_NORMAL_CHOSEN: Key = Key::Resource(1020);
+pub const K_NORMAL_CLEANS_THE_GRAIN_OUT_OF_THE_PHOTO_AND_THE_PREVIE: Key = Key::Resource(1021);
+pub const K_NORMAL_COOL_NIGHT: Key = Key::Resource(1022);
+pub const K_NORMAL_COOLER_TO_THE_LEFT_WARMER_TO_THE_RIGHT_0_IS_THE: Key = Key::Resource(1023);
+pub const K_NORMAL_DONE_CTRL_Z_GOES_BACK: Key = Key::Resource(1024);
+pub const K_NORMAL_FILM: Key = Key::Resource(1025);
+pub const K_NORMAL_FINE_TUNE: Key = Key::Resource(1026);
+pub const K_NORMAL_GIVES_EVERY_PHOTO_IN_THE_OPEN_FOLDER_THIS_LOOK_A: Key = Key::Resource(1027);
+pub const K_NORMAL_HIGH: Key = Key::Resource(1028);
+pub const K_NORMAL_HOW_STRONG_THE_LOOK_IS_DOUBLE_CLICK_TO_RESET: Key = Key::Resource(1029);
+pub const K_NORMAL_IT_TAKES_A_MOMENT_THE_PREVIEW_THEN_SHOWS_THE_RES: Key = Key::Resource(1030);
+pub const K_NORMAL_LOOK_STRENGTH: Key = Key::Resource(1031);
+pub const K_NORMAL_MATCH_MY_REFERENCE_PHOTOS: Key = Key::Resource(1032);
+pub const K_NORMAL_MEDIUM: Key = Key::Resource(1033);
+pub const K_NORMAL_NATURAL: Key = Key::Resource(1034);
+pub const K_NORMAL_NO_AI_KEY_SET_BUILT_IN_LOOK_USED: Key = Key::Resource(1035);
+pub const K_NORMAL_NOISE: Key = Key::Resource(1036);
+pub const K_NORMAL_ONE_CLICK_LOOK: Key = Key::Resource(1037);
+pub const K_NORMAL_OPEN_A_FOLDER_FIRST_THE_LIBRARY_ON_THE_LEFT: Key = Key::Resource(1038);
+pub const K_NORMAL_OR: Key = Key::Resource(1039);
+pub const K_NORMAL_PICK_A_FOLDER_OF_PHOTOS_WHOSE_LOOK_YOU_LIKE_THEY: Key = Key::Resource(1040);
+pub const K_NORMAL_PICK_A_LOOK_OR_MATCH_YOUR_OWN_REFERENCE_PHOTOS: Key = Key::Resource(1041);
+pub const K_NORMAL_QUALITY: Key = Key::Resource(1042);
+pub const K_NORMAL_READING_YOUR_REFERENCE_PHOTOS: Key = Key::Resource(1043);
+pub const K_NORMAL_SAVE: Key = Key::Resource(1044);
+pub const K_NORMAL_SAVE_AS_JPG: Key = Key::Resource(1045);
+pub const K_NORMAL_SAVES_THE_PHOTO_WITH_THIS_LOOK_AS_A_JPG_THE_ORIG: Key = Key::Resource(1046);
+pub const K_NORMAL_SAVES_TO_THE_APP_S_OUTPUT_FOLDER_CHANGE_IT_IN_SE: Key = Key::Resource(1047);
+pub const K_NORMAL_SAVES_TO_THE_FOLDER_YOU_LAST_SAVED_TO: Key = Key::Resource(1048);
+pub const K_NORMAL_SMALL_FILE: Key = Key::Resource(1049);
+pub const K_NORMAL_THE_AI_LOOKS_AT_THIS_PHOTO_AND_GIVES_IT_THIS_LOO: Key = Key::Resource(1050);
+pub const K_NORMAL_THE_FIRST_TIME_THE_NOISE_MODEL_IS_DOWNLOADED_ABO: Key = Key::Resource(1051);
+pub const K_NORMAL_THIS_DOWNLOAD_DOES_NOT_INCLUDE_THE_NOISE_TOOL: Key = Key::Resource(1052);
+pub const K_NORMAL_TO_MAKE_LOOKS_WITH_AI_ADD_A_SERVICE_KEY_IN_SETTI: Key = Key::Resource(1053);
+pub const K_NORMAL_VIVIDNESS: Key = Key::Resource(1054);
+pub const K_NORMAL_WARM: Key = Key::Resource(1055);
+pub const K_NORMAL_WARMTH: Key = Key::Resource(1056);
+pub const K_PERSIST_A_SAVED_DEVELOP_EXISTS_BUT_HOLDS_NO_EFFECTIVE_ED: Key = Key::Resource(1057);
+pub const K_PERSIST_AI_MASKS_RE_DERIVED_LOCALLY_NOT_ADOBE_S_RASTER: Key = Key::Resource(1058);
+pub const K_PERSIST_FACE_MASKS_OUTLINED_ON_THIS_COMPUTER: Key = Key::Resource(1059);
+pub const K_PERSIST_FINDING_THE_FACES_THE_FIRST_RUN_DOWNLOADS_THE_MO: Key = Key::Resource(1060);
+pub const K_PERSIST_RASTER_MASK_FILE_S_WERE_RE_WRITTEN_INTO_THE_CORR: Key = Key::Resource(1061);
+pub const K_PERSIST_RE_DERIVING_THE_AI_MASKS_FROM_LIGHTROOM_ON_THIS: Key = Key::Resource(1062);
+pub const K_PERSIST_THE_CURRENT_VARIANT_HOLDS_NO_EDITS_THIS_PHOTO_S: Key = Key::Resource(1063);
+pub const K_PERSIST_THE_SAVED_DEVELOP_IS_UNREADABLE_EDITS_NOT_FULLY: Key = Key::Resource(1064);
+pub const K_PERSIST_THIS_PHOTO_S_SAVED_CROP_AND_MASKS_WERE_ROTATED_T: Key = Key::Resource(1065);
+pub const K_PERSIST_THIS_PHOTO_S_SAVED_CROP_MASKS_AND_RETOUCHES_WERE: Key = Key::Resource(1066);
+pub const K_PERSIST_THIS_PHOTO_S_SAVED_GEOMETRY_COULD_NOT_BE_BROUGHT: Key = Key::Resource(1067);
+pub const K_PORTRAIT_AI_PORTRAIT_LOOK: Key = Key::Resource(1068);
+pub const K_PORTRAIT_BACKGROUND: Key = Key::Resource(1069);
+pub const K_PORTRAIT_BRIGHTEN_EYES: Key = Key::Resource(1070);
+pub const K_PORTRAIT_BRINGS_OUT_THE_DETAIL_IN_THE_EYES: Key = Key::Resource(1071);
+pub const K_PORTRAIT_COOLER_TO_THE_LEFT_WARMER_TO_THE_RIGHT_ON_THE_SK: Key = Key::Resource(1072);
+pub const K_PORTRAIT_CRISP_EYES: Key = Key::Resource(1073);
+pub const K_PORTRAIT_DARKEN_BACKGROUND: Key = Key::Resource(1074);
+pub const K_PORTRAIT_EVERYTHING_BUT_THE_PERSON_A_LITTLE_DARKER: Key = Key::Resource(1075);
+pub const K_PORTRAIT_EVERYTHING_BUT_THE_PERSON_A_LITTLE_GREYER: Key = Key::Resource(1076);
+pub const K_PORTRAIT_EYES: Key = Key::Resource(1077);
+pub const K_PORTRAIT_FADE_BACKGROUND_COLOUR: Key = Key::Resource(1078);
+pub const K_PORTRAIT_FIND_PEOPLE_AND_FACES: Key = Key::Resource(1079);
+pub const K_PORTRAIT_FIND_THE_PEOPLE_AND_FACES_FIRST_THE_FIRST_GROUP: Key = Key::Resource(1080);
+pub const K_PORTRAIT_FIND_THE_PEOPLE_FIRST_THE_SKIN_EYES_AND_BACKGROU: Key = Key::Resource(1081);
+pub const K_PORTRAIT_FINDING_THE_PEOPLE_AND_FACES: Key = Key::Resource(1082);
+pub const K_PORTRAIT_FINDS_THE_PERSON_AND_EVERY_FACE_ON_THIS_COMPUTER: Key = Key::Resource(1083);
+pub const K_PORTRAIT_FOUND_1_FACE: Key = Key::Resource(1084);
+pub const K_PORTRAIT_FOUND_FACES: Key = Key::Resource(1085);
+pub const K_PORTRAIT_HOW_DEEP_THE_SHARP_PART_OF_THE_PICTURE_IS_AROUND: Key = Key::Resource(1086);
+pub const K_PORTRAIT_KEEP_SKIN_NATURAL: Key = Key::Resource(1087);
+pub const K_PORTRAIT_KEEP_THE_PERSON_SHARP: Key = Key::Resource(1088);
+pub const K_PORTRAIT_LIFTS_THE_EYES_A_LITTLE: Key = Key::Resource(1089);
+pub const K_PORTRAIT_MEASURES_HOW_FAR_AWAY_EVERY_PART_OF_THE_PHOTO_IS: Key = Key::Resource(1090);
+pub const K_PORTRAIT_NO_FACE_FOUND_IN_THIS_PHOTO: Key = Key::Resource(1091);
+pub const K_PORTRAIT_ON_SKIN_COLOUR_CAN_BE_MADE_ONLY_A_LITTLE_RICHER: Key = Key::Resource(1092);
+pub const K_PORTRAIT_PALER_TO_THE_LEFT_RICHER_TO_THE_RIGHT_ON_THE_SKI: Key = Key::Resource(1093);
+pub const K_PORTRAIT_PEOPLE_AND_BACKGROUND: Key = Key::Resource(1094);
+pub const K_PORTRAIT_PORTRAITS: Key = Key::Resource(1095);
+pub const K_PORTRAIT_PREPARE_THE_BACKGROUND_BLUR: Key = Key::Resource(1096);
+pub const K_PORTRAIT_REMOVE_BLEMISHES: Key = Key::Resource(1097);
+pub const K_PORTRAIT_SHARP_RANGE: Key = Key::Resource(1098);
+pub const K_PORTRAIT_SKIN: Key = Key::Resource(1099);
+pub const K_PORTRAIT_SKIN_COLOUR_INTENSITY: Key = Key::Resource(1100);
+pub const K_PORTRAIT_SKIN_WARMTH: Key = Key::Resource(1101);
+pub const K_PORTRAIT_SMOOTHS_THE_SKIN_S_FINE_TEXTURE_THE_FACE_S_SHAPE: Key = Key::Resource(1102);
+pub const K_PORTRAIT_SOFTEN_SKIN: Key = Key::Resource(1103);
+pub const K_PORTRAIT_THE_AI_FINDS_SMALL_SPOTS_AND_BLEMISHES_ON_THE_FA: Key = Key::Resource(1104);
+pub const K_PORTRAIT_THE_AI_LOOKS_AT_THIS_PHOTO_AND_GIVES_IT_A_PORTRA: Key = Key::Resource(1105);
+pub const K_PORTRAIT_THE_WHOLE_PERSON_STAYS_SHARP_HOWEVER_FAR_THE_BLU: Key = Key::Resource(1106);
+pub const K_RECIPES_1_MASK: Key = Key::Resource(1107);
+pub const K_RECIPES_A_TASK_IS_RUNNING_WAIT_FOR_IT_TO_FINISH: Key = Key::Resource(1108);
+pub const K_RECIPES_ADD_A_RECIPE_JSON_OR_A_LIGHTROOM_CAMERA_RAW_XMP: Key = Key::Resource(1109);
+pub const K_RECIPES_APPLY_TO_SELECTED: Key = Key::Resource(1110);
+pub const K_RECIPES_APPLY_TO_THIS_PHOTO: Key = Key::Resource(1111);
+pub const K_RECIPES_CLEAR_FILTER: Key = Key::Resource(1112);
+pub const K_RECIPES_CLEAR_THE_FILTER_TO_SEE_THE_WHOLE_LIBRARY: Key = Key::Resource(1113);
+pub const K_RECIPES_CONFIRM_DELETE: Key = Key::Resource(1114);
+pub const K_RECIPES_CTRL_CLICK_PHOTOS_IN_THE_LIBRARY_FIRST: Key = Key::Resource(1115);
+pub const K_RECIPES_DAYS_AGO: Key = Key::Resource(1116);
+pub const K_RECIPES_DELETE: Key = Key::Resource(1117);
+pub const K_RECIPES_DELETES_THIS_RECIPE_FILE_FROM_THE_LIBRARY_PHOTOS: Key = Key::Resource(1118);
+pub const K_RECIPES_FILTER: Key = Key::Resource(1119);
+pub const K_RECIPES_IMPORT_FILE: Key = Key::Resource(1120);
+pub const K_RECIPES_MASKS: Key = Key::Resource(1121);
+pub const K_RECIPES_MASKS__2: Key = Key::Resource(1122);
+pub const K_RECIPES_MONTHS_AGO: Key = Key::Resource(1123);
+pub const K_RECIPES_NEW_RECIPE: Key = Key::Resource(1124);
+pub const K_RECIPES_NO_EDITS_THIS_RECIPE_IS_NEUTRAL: Key = Key::Resource(1125);
+pub const K_RECIPES_NO_RECIPE_MATCHES_THIS_FILTER: Key = Key::Resource(1126);
+pub const K_RECIPES_NO_RECIPES_YET: Key = Key::Resource(1127);
+pub const K_RECIPES_ON: Key = Key::Resource(1128);
+pub const K_RECIPES_OPEN_A_PHOTO_FIRST: Key = Key::Resource(1129);
+pub const K_RECIPES_OPEN_A_PHOTO_FIRST_THIS_SAVES_THE_OPEN_PHOTO_S_L: Key = Key::Resource(1130);
+pub const K_RECIPES_OPEN_A_PHOTO_TO_SEE_THIS_RECIPE_ON_IT: Key = Key::Resource(1131);
+pub const K_RECIPES_OPENS_THE_FOLDER_THAT_HOLDS_THESE_RECIPE_FILES: Key = Key::Resource(1132);
+pub const K_RECIPES_POINTS: Key = Key::Resource(1133);
+pub const K_RECIPES_RECIPE_LIBRARY: Key = Key::Resource(1134);
+pub const K_RECIPES_RECIPE_NAME: Key = Key::Resource(1135);
+pub const K_RECIPES_RENAME: Key = Key::Resource(1136);
+pub const K_RECIPES_RENAME_THIS_RECIPE_THE_FILE_MOVES_WITH_IT: Key = Key::Resource(1137);
+pub const K_RECIPES_REPLACES_WHAT_IS_ON_THE_CANVAS_CTRL_Z_UNDOES_IT: Key = Key::Resource(1138);
+pub const K_RECIPES_SAVE: Key = Key::Resource(1139);
+pub const K_RECIPES_SAVE_THIS_PHOTO_S_LOOK_OR_IMPORT_A_RECIPE_JSON_X: Key = Key::Resource(1140);
+pub const K_RECIPES_SAVED: Key = Key::Resource(1141);
+pub const K_RECIPES_SAVES_THIS_PHOTO_S_LOOK_UNDER_THE_NAME_IN_THE_FI: Key = Key::Resource(1142);
+pub const K_RECIPES_SAVES_WHAT_IS_ON_THE_CANVAS_INTO_THIS_ENTRY_KEEP: Key = Key::Resource(1143);
+pub const K_RECIPES_SHOW_LIBRARY_FOLDER: Key = Key::Resource(1144);
+pub const K_RECIPES_TEMPERATURE: Key = Key::Resource(1145);
+pub const K_RECIPES_THE_LIBRARY_FOLDER_COULD_NOT_BE_OPENED: Key = Key::Resource(1146);
+pub const K_RECIPES_TODAY: Key = Key::Resource(1147);
+pub const K_RECIPES_UNREADABLE: Key = Key::Resource(1148);
+pub const K_RECIPES_UNREADABLE__2: Key = Key::Resource(1149);
+pub const K_RECIPES_WRITE_BACK_TO_THIS_RECIPE: Key = Key::Resource(1150);
+pub const K_RECIPES_YEARS_AGO: Key = Key::Resource(1151);
+pub const K_RECIPES_YESTERDAY: Key = Key::Resource(1152);
+pub const K_RETOUCH_A_VISION_MODEL_FINDS_SMALL_DUST_SPOTS_BLEMISHES: Key = Key::Resource(1153);
+pub const K_RETOUCH_AI_AUTO_DETECTS_DUST_BLEMISHES_OR_PAINT_A_MASK_A: Key = Key::Resource(1154);
+pub const K_RETOUCH_AI_EDIT: Key = Key::Resource(1155);
+pub const K_RETOUCH_AI_HEAL_AUTO: Key = Key::Resource(1156);
+pub const K_RETOUCH_ARM_THE_STAMP_ALT_CLICK_SAMPLES_A_SOURCE_THE_BRU: Key = Key::Resource(1157);
+pub const K_RETOUCH_BRUSH_OVER_THE_AREA_THIS_TOOL_WORKS_ON_BOX_SELEC: Key = Key::Resource(1158);
+pub const K_RETOUCH_BRUSH_SIZE: Key = Key::Resource(1159);
+pub const K_RETOUCH_CLEAR_AREA: Key = Key::Resource(1160);
+pub const K_RETOUCH_CLONE_AREA: Key = Key::Resource(1161);
+pub const K_RETOUCH_CLONE_AT_FULL_RESOLUTION_SLOW_WITHOUT_IT_THE_RET: Key = Key::Resource(1162);
+pub const K_RETOUCH_CLONE_SOURCE_SAMPLED_BRUSH_THE_AREA_TO_COVER_THE: Key = Key::Resource(1163);
+pub const K_RETOUCH_CLONE_STAMP: Key = Key::Resource(1164);
+pub const K_RETOUCH_COMPOSITE_ONTO_THE_FULL_SENSOR_DEVELOP_SLOW_RAW: Key = Key::Resource(1165);
+pub const K_RETOUCH_COPY_THE_SAMPLED_SOURCE_OVER_THE_BRUSHED_AREA_VE: Key = Key::Resource(1166);
+pub const K_RETOUCH_ENTER_STAMP: Key = Key::Resource(1167);
+pub const K_RETOUCH_FILL_LAYER: Key = Key::Resource(1168);
+pub const K_RETOUCH_FLOW: Key = Key::Resource(1169);
+pub const K_RETOUCH_FULL_RES_CLONE: Key = Key::Resource(1170);
+pub const K_RETOUCH_FULL_RES_FILL: Key = Key::Resource(1171);
+pub const K_RETOUCH_FULL_RES_HEAL: Key = Key::Resource(1172);
+pub const K_RETOUCH_GENERATIVE_FILL: Key = Key::Resource(1173);
+pub const K_RETOUCH_HEAL_AREA: Key = Key::Resource(1174);
+pub const K_RETOUCH_HEAL_AT_FULL_RESOLUTION_SLOW_WITHOUT_IT_THE_RETO: Key = Key::Resource(1175);
+pub const K_RETOUCH_HEAL_PIXEL: Key = Key::Resource(1176);
+pub const K_RETOUCH_HEAL_THE_BRUSHED_AREA_FROM_SURROUNDING_REAL_PIXE: Key = Key::Resource(1177);
+pub const K_RETOUCH_HOW_MUCH_ONE_PASS_LAYS_DOWN_100_FULL_STRENGTH_AT: Key = Key::Resource(1178);
+pub const K_RETOUCH_HOW_SOFT_THE_BRUSH_EDGE_IS_0_A_HARD_EDGE_100_FAD: Key = Key::Resource(1179);
+pub const K_RETOUCH_HOW_STRONGLY_THIS_LAYER_COVERS_THE_DEVELOP_UNDER: Key = Key::Resource(1180);
+pub const K_RETOUCH_IMPORTED_REMOVAL: Key = Key::Resource(1181);
+pub const K_RETOUCH_LAYER_OPACITY: Key = Key::Resource(1182);
+pub const K_RETOUCH_LAYERS_ON_THIS_CARD: Key = Key::Resource(1183);
+pub const K_RETOUCH_LIGHTROOM_REMOVED_AREA_S_HERE_RE_SOLVED_FROM_THI: Key = Key::Resource(1184);
+pub const K_RETOUCH_OF_THEM_WERE_SYNTHESISED_BY_ADOBE_THOSE_PIXELS_A: Key = Key::Resource(1185);
+pub const K_RETOUCH_ONE_RADIUS_FOR_EVERY_BRUSH_THE_MASK_BRUSH_AND_TH: Key = Key::Resource(1186);
+pub const K_RETOUCH_PAINT_AREA: Key = Key::Resource(1187);
+pub const K_RETOUCH_PAINT_THE_SYNTHESISED_AREAS_INTO_GENERATIVE_FILL: Key = Key::Resource(1188);
+pub const K_RETOUCH_PHOTOSHOP_STYLE_CLONE_STAMP_ALT_CLICK_TO_SAMPLE: Key = Key::Resource(1189);
+pub const K_RETOUCH_REGENERATE_ONLY_THE_PAINTED_AREA_FROM_YOUR_PROMP: Key = Key::Resource(1190);
+pub const K_RETOUCH_REGENERATE_THOSE_AREAS: Key = Key::Resource(1191);
+pub const K_RETOUCH_REMOVE_FILL: Key = Key::Resource(1192);
+pub const K_RETOUCH_REMOVE_THIS_LAYER_FROM_THE_CARD_CTRL_Z_BRINGS_IT: Key = Key::Resource(1193);
+pub const K_RETOUCH_RETOUCH: Key = Key::Resource(1194);
+pub const K_RETOUCH_SEND_THIS_CARD_S_PICTURE_WITH_YOUR_WORDS_AND_NO: Key = Key::Resource(1195);
+pub const K_RETOUCH_SHOW_OR_HIDE_THIS_LAYER_A_HIDDEN_LAYER_IS_KEPT_A: Key = Key::Resource(1196);
+pub const K_RETOUCH_STAMP_ALT_CLICK_TO_SET_THE_SOURCE_BRUSH_THE_TARG: Key = Key::Resource(1197);
+pub const K_RETOUCH_THIS_PHOTO_IS_TURNED_AND_PIXEL_REPAIRS_STILL_WOR: Key = Key::Resource(1198);
+pub const K_RETOUCH_WHAT_TO_CHANGE_E_G_REMOVE_THE_WIRES_ON_THE_LEFT: Key = Key::Resource(1199);
+pub const K_RETOUCH_WIPE_THIS_TOOL_S_PAINTED_AREA_THE_OTHER_TOOLS_AR: Key = Key::Resource(1200);
+pub const K_RETOUCH_WRITE_WHAT_TO_CHANGE_AND_PRESS_AI_EDIT_THE_MODEL: Key = Key::Resource(1201);
+pub const K_SETTINGS_ACCENT_COLOUR: Key = Key::Resource(1202);
+pub const K_SETTINGS_AI_SIDECARS_CURRENTLY_USE_THE_MANAGED_ENVIRONMEN: Key = Key::Resource(1203);
+pub const K_SETTINGS_AI_SIDECARS_NEED_PYTHON_3_IS_NOT_ONE: Key = Key::Resource(1204);
+pub const K_SETTINGS_AI_SIDECARS_USE_THE_INTERPRETER_NAMED_ABOVE: Key = Key::Resource(1205);
+pub const K_SETTINGS_ANALYSIS_MODEL_USED_BY_AI_ANALYZE_AI_ADJUST_AND: Key = Key::Resource(1206);
+pub const K_SETTINGS_API_KEY: Key = Key::Resource(1207);
+pub const K_SETTINGS_API_OPENAI_COMPATIBLE: Key = Key::Resource(1208);
+pub const K_SETTINGS_API_STYLE: Key = Key::Resource(1209);
+pub const K_SETTINGS_BASE_URL: Key = Key::Resource(1210);
+pub const K_SETTINGS_BLANK_DEFAULT: Key = Key::Resource(1211);
+pub const K_SETTINGS_BRIDGE_PASSWORD: Key = Key::Resource(1212);
+pub const K_SETTINGS_BRIDGE_URL: Key = Key::Resource(1213);
+pub const K_SETTINGS_BROWSE: Key = Key::Resource(1214);
+pub const K_SETTINGS_CHAT: Key = Key::Resource(1215);
+pub const K_SETTINGS_CHAT_IMAGE: Key = Key::Resource(1216);
+pub const K_SETTINGS_COMFYUI_LOCAL_GENERATION: Key = Key::Resource(1217);
+pub const K_SETTINGS_COULD_NOT_OPEN_THE_FOLDER: Key = Key::Resource(1218);
+pub const K_SETTINGS_DELIVERY_FOLDER: Key = Key::Resource(1219);
+pub const K_SETTINGS_DETECT: Key = Key::Resource(1220);
+pub const K_SETTINGS_DEVELOP_STORE: Key = Key::Resource(1221);
+pub const K_SETTINGS_FETCH_MODELS: Key = Key::Resource(1222);
+pub const K_SETTINGS_FETCHING: Key = Key::Resource(1223);
+pub const K_SETTINGS_FOUND: Key = Key::Resource(1224);
+pub const K_SETTINGS_IMAGE_GEN_MODEL: Key = Key::Resource(1225);
+pub const K_SETTINGS_IMAGE_MODEL_LOOKS_AT_YOUR_PHOTO_AND_GENERATES_OR: Key = Key::Resource(1226);
+pub const K_SETTINGS_IMPORT_DEVELOPS_FROM_AN_OLD_OUT_FOLDER: Key = Key::Resource(1227);
+pub const K_SETTINGS_KEY_SET_BLANK_KEEPS_IT: Key = Key::Resource(1228);
+pub const K_SETTINGS_LANGUAGE: Key = Key::Resource(1229);
+pub const K_SETTINGS_LANGUAGE_THEME_APPLY_IMMEDIATELY_THE_PROVIDER_SE: Key = Key::Resource(1230);
+pub const K_SETTINGS_LIST_THE_MODELS_THIS_ENDPOINT_SERVES_GET_MODELS: Key = Key::Resource(1231);
+pub const K_SETTINGS_LIST_THE_MODELS_THIS_ENDPOINT_SERVES_GET_MODELS__2: Key = Key::Resource(1232);
+pub const K_SETTINGS_LOOK_IN_THE_STANDARD_INSTALL_LOCATIONS_FOR_A_WOR: Key = Key::Resource(1233);
+pub const K_SETTINGS_MANAGED_PYTHON: Key = Key::Resource(1234);
+pub const K_SETTINGS_MODEL: Key = Key::Resource(1235);
+pub const K_SETTINGS_NO_KEY_SET: Key = Key::Resource(1236);
+pub const K_SETTINGS_NO_MASTER_YET_THE_FOLDER_APPEARS_WITH_THE_FIRST: Key = Key::Resource(1237);
+pub const K_SETTINGS_NO_PYTHON_FOUND_IN_THE_STANDARD_INSTALL_LOCATION: Key = Key::Resource(1238);
+pub const K_SETTINGS_NOT_PREPARED: Key = Key::Resource(1239);
+pub const K_SETTINGS_NOTHING_SAVED_FOR_THIS_PHOTO_YET_THE_FOLDER_APPE: Key = Key::Resource(1240);
+pub const K_SETTINGS_OAUTH_CLAUDE_CLI: Key = Key::Resource(1241);
+pub const K_SETTINGS_OPEN_THIS_FOLDER_IN_YOUR_FILE_MANAGER: Key = Key::Resource(1242);
+pub const K_SETTINGS_PICK_THE_DELIVERY_FOLDER: Key = Key::Resource(1243);
+pub const K_SETTINGS_PIXEL_MASTERS: Key = Key::Resource(1244);
+pub const K_SETTINGS_PREPARE_PYTHON_ENVIRONMENT: Key = Key::Resource(1245);
+pub const K_SETTINGS_PROVIDER: Key = Key::Resource(1246);
+pub const K_SETTINGS_PYTHON_INTERPRETER: Key = Key::Resource(1247);
+pub const K_SETTINGS_REASONING_EFFORT: Key = Key::Resource(1248);
+pub const K_SETTINGS_RUNS_UV_TO_CREATE_A_PRIVATE_ENVIRONMENT_AND_INST: Key = Key::Resource(1249);
+pub const K_SETTINGS_SAVE_SETTINGS: Key = Key::Resource(1250);
+pub const K_SETTINGS_SAVES_MADE_BEFORE_V0_13_LIVED_IN_A_OUT_FOLDER_NE: Key = Key::Resource(1251);
+pub const K_SETTINGS_SEGMENTATION_HELPER: Key = Key::Resource(1252);
+pub const K_SETTINGS_SET_BLANK_KEEPS_IT: Key = Key::Resource(1253);
+pub const K_SETTINGS_SET_WITH_THE_AUTOSHADE_SEGMENT_SCRIPT_ENVIRONMEN: Key = Key::Resource(1254);
+pub const K_SETTINGS_SETS_BOTH_ROLES_PROPOSER_AND_VERIFIER_TO_DEEPSEE: Key = Key::Resource(1255);
+pub const K_SETTINGS_SHOW_IN_FILE_MANAGER: Key = Key::Resource(1256);
+pub const K_SETTINGS_SHOW_MASTERS_FOLDER: Key = Key::Resource(1257);
+pub const K_SETTINGS_SIGN_IN_WITH_CHATGPT_VIA_THE_LOCAL_CODEX_BRIDGE: Key = Key::Resource(1258);
+pub const K_SETTINGS_SKYMANBP_S_AS_THE_AS_STANDS_FOR_AUTOSHADE_NOT_AN: Key = Key::Resource(1259);
+pub const K_SETTINGS_TAKES_NO_IMAGES_PER_MODELS: Key = Key::Resource(1260);
+pub const K_SETTINGS_THE_AI_SIDECARS_NEED_PYTHON_3_DID_NOT_REPORT_ONE: Key = Key::Resource(1261);
+pub const K_SETTINGS_THE_AI_SIDECARS_RUN_IN_THIS_ENVIRONMENT_UNLESS_Y: Key = Key::Resource(1262);
+pub const K_SETTINGS_THE_FULL_RESOLUTION_IMAGES_AI_DENOISE_STACKING_H: Key = Key::Resource(1263);
+pub const K_SETTINGS_THE_MANAGED_PYTHON_ENVIRONMENT_IS_NOT_PREPARED_T: Key = Key::Resource(1264);
+pub const K_SETTINGS_THE_PASSWORD_SET_IN_THE_BRIDGE_S_OWN_CONFIG_API: Key = Key::Resource(1265);
+pub const K_SETTINGS_THEME: Key = Key::Resource(1266);
+pub const K_SETTINGS_TIP_GPT_IMAGE_1_5_KEEPS_THE_PHOTO_MOST_FAITHFUL: Key = Key::Resource(1267);
+pub const K_SETTINGS_USE_DEEPSEEK: Key = Key::Resource(1268);
+pub const K_SETTINGS_USES_YOUR_CHATGPT_SUBSCRIPTION_THROUGH_THE_CODEX: Key = Key::Resource(1269);
+pub const K_SETTINGS_VISION_MODEL: Key = Key::Resource(1270);
+pub const K_SETTINGS_WHERE_FINISHED_FILES_LAND_EXPORTS_AND_THE_EXTRAC: Key = Key::Resource(1271);
+pub const K_SETTINGS_WHERE_SAVED_DEVELOPS_LIVE_RECIPES_LIGHTROOM_XMP: Key = Key::Resource(1272);
+pub const K_SETTINGS_WHICH_PYTHON_RUNS_THE_AI_SIDECARS_SEGMENTATION_D: Key = Key::Resource(1273);
+pub const K_RATIONALE_FIT_SUMMARY_WITH_CURVE: Key = Key::Resource(1274);
+pub const K_RATIONALE_FIT_SUMMARY_NO_CURVE: Key = Key::Resource(1275);
+pub const K_RATIONALE_FIT_SUMMARY_ATMOSPHERE: Key = Key::Resource(1276);
+pub const K_RATIONALE_FIT_NOTE_PAIRING_PIXEL: Key = Key::Resource(1277);
+pub const K_RATIONALE_FIT_NOTE_PAIRING_CELL: Key = Key::Resource(1278);
+pub const K_RATIONALE_FIT_NOTE_MODE_MARGIN: Key = Key::Resource(1279);
+pub const K_RATIONALE_FIT_NOTE_WB_CELLS_REFUSED: Key = Key::Resource(1280);
+pub const K_RATIONALE_FIT_NOTE_WB_CELLS_VOUCHED: Key = Key::Resource(1281);
+pub const K_RATIONALE_FIT_NOTE_WB_CELLS_VOUCHED_AT_SHARE: Key = Key::Resource(1282);
+pub const K_RATIONALE_FIT_NOTE_FAR: Key = Key::Resource(1283);
+pub const K_RATIONALE_FIT_NOTE_SAT_PEGGED: Key = Key::Resource(1284);
+pub const K_RATIONALE_FIT_NOTE_ATMOSPHERE_SAT_PEGGED: Key = Key::Resource(1285);
+pub const K_RATIONALE_FIT_NOTE_ATMOSPHERE_CONFIDENCE: Key = Key::Resource(1286);
+pub const K_RATIONALE_FIT_NOTE_ATMOSPHERE_POPULATION_EVIDENCE: Key = Key::Resource(1287);
+pub const K_RATIONALE_FIT_NOTE_WB_CLAMPED: Key = Key::Resource(1288);
+pub const K_RATIONALE_FIT_NOTE_WB_WITHHELD_FOREIGN_HUE: Key = Key::Resource(1289);
+pub const K_RATIONALE_FIT_NOTE_WB_WITHHELD_ROTATION: Key = Key::Resource(1290);
+pub const K_RATIONALE_FIT_NOTE_WB_SEARCH_BOUND: Key = Key::Resource(1291);
+pub const K_RATIONALE_FIT_NOTE_CAST_ADMITTED_BY_STRENGTH: Key = Key::Resource(1292);
+pub const K_RATIONALE_FIT_NOTE_CAST_ADMITTED: Key = Key::Resource(1293);
+pub const K_RATIONALE_FIT_NOTE_CAST_ADMITTED_FOREIGN: Key = Key::Resource(1294);
+pub const K_RATIONALE_FIT_NOTE_CAST_ADMITTED_FOREIGN_NA: Key = Key::Resource(1295);
+pub const K_RATIONALE_FIT_NOTE_CAST_ADMITTED_FAN: Key = Key::Resource(1296);
+pub const K_RATIONALE_FIT_NOTE_CAST_ADMITTED_FAN_NA: Key = Key::Resource(1297);
+pub const K_RATIONALE_FIT_NOTE_CAST_HUE_FANNED: Key = Key::Resource(1298);
+pub const K_RATIONALE_FIT_NOTE_CAST_PROJECTED: Key = Key::Resource(1299);
+pub const K_RATIONALE_FIT_NOTE_CAST_PROJECTED_FAN: Key = Key::Resource(1300);
+pub const K_RATIONALE_FIT_NOTE_CAST_PROJECTED_FAN_NA: Key = Key::Resource(1301);
+pub const K_RATIONALE_FIT_NOTE_DELIVERED_FAN: Key = Key::Resource(1302);
+pub const K_RATIONALE_FIT_NOTE_DELIVERED_FAN_UNCAUSED: Key = Key::Resource(1303);
+pub const K_RATIONALE_FIT_NOTE_CAST_HANDED_TO_WB: Key = Key::Resource(1304);
+pub const K_RATIONALE_FIT_NOTE_GLOBAL_CAST: Key = Key::Resource(1305);
+pub const K_RATIONALE_FIT_NOTE_VETO_DISCLOSED: Key = Key::Resource(1306);
+pub const K_RATIONALE_FIT_NOTE_STRENGTH: Key = Key::Resource(1307);
+pub const K_RATIONALE_FIT_DEGENERATE: Key = Key::Resource(1308);
+pub const K_RATIONALE_FIT_NOTE_TONE_WITHHELD_HARM: Key = Key::Resource(1309);
+pub const K_RATIONALE_FIT_NOTE_CURVE_WITHHELD_HARM: Key = Key::Resource(1310);
+pub const K_RATIONALE_FIT_NOTE_REGRESSED: Key = Key::Resource(1311);
+pub const K_RATIONALE_FIT_NOTE_SAT_REDUCED: Key = Key::Resource(1312);
+pub const K_RATIONALE_FIT_NOTE_REHUE_BLOCKED: Key = Key::Resource(1313);
+pub const K_RATIONALE_FIT_NOTE_CAST_REJECTED: Key = Key::Resource(1314);
+pub const K_RATIONALE_FIT_NOTE_JOINT: Key = Key::Resource(1315);
+pub const K_RATIONALE_FIT_NOTE_JOINT_NONE: Key = Key::Resource(1316);
+pub const K_RATIONALE_FIT_NOTE_JOINT_MISS: Key = Key::Resource(1317);
+pub const K_RATIONALE_FIT_NOTE_JOINT_REFUSED: Key = Key::Resource(1318);
+pub const K_RATIONALE_FIT_NOTE_JOINT_REGRESSED: Key = Key::Resource(1319);
+pub const K_RATIONALE_FIT_NOTE_EVIDENCE_CONTRADICTED: Key = Key::Resource(1320);
+pub const K_RATIONALE_FIT_NOTE_EVIDENCE_UNMEASURABLE: Key = Key::Resource(1321);
+pub const K_RATIONALE_FIT_NOTE_UNREPRESENTED: Key = Key::Resource(1322);
+pub const K_RATIONALE_FIT_NOTE_ATMOSPHERE_UNREPRESENTED: Key = Key::Resource(1323);
+pub const K_RATIONALE_FIT_NOTE_DEEP_ADOPTED: Key = Key::Resource(1324);
+pub const K_RATIONALE_FIT_NOTE_NOT_SAME_FRAME: Key = Key::Resource(1325);
+pub const K_RATIONALE_FIT_SUMMARY_WITH_CURVE_PAIRED: Key = Key::Resource(1326);
+pub const K_RATIONALE_FIT_SUMMARY_NO_CURVE_PAIRED: Key = Key::Resource(1327);
+pub const K_RATIONALE_FIT_NOTE_ROBUST_REJECTED: Key = Key::Resource(1328);
+pub const K_RATIONALE_ZONE_ROBUST_REJECTED: Key = Key::Resource(1329);
+pub const K_RATIONALE_FIT_NOTE_VOUCHED_CONVERGENCE: Key = Key::Resource(1330);
+pub const K_RATIONALE_FIT_NOTE_CAST_CELLS_VOUCHED: Key = Key::Resource(1331);
+pub const K_RATIONALE_FIT_NOTE_EVIDENCE_WITHHELD: Key = Key::Resource(1332);
+pub const K_RATIONALE_FIT_NOTE_DETAIL: Key = Key::Resource(1333);
+pub const K_RATIONALE_FIT_NOTE_DETAIL_WITHHELD: Key = Key::Resource(1334);
+pub const K_RATIONALE_FIT_NOTE_HSL_BANDS: Key = Key::Resource(1335);
+pub const K_RATIONALE_FIT_NOTE_HSL_BANDS_VOUCHED: Key = Key::Resource(1336);
+pub const K_RATIONALE_FIT_NOTE_COLOR_GRADE: Key = Key::Resource(1337);
+pub const K_RATIONALE_FIT_NOTE_COLOR_GRADE_HELD: Key = Key::Resource(1338);
+pub const K_RATIONALE_FIT_NOTE_HSL_WITHDRAWN_ERROR: Key = Key::Resource(1339);
+pub const K_RATIONALE_FIT_NOTE_HSL_WITHDRAWN_BLIND: Key = Key::Resource(1340);
+pub const K_RATIONALE_FIT_ATMOSPHERE_REFERENCE_POPULATION: Key = Key::Resource(1341);
+pub const K_RATIONALE_FIT_ATMOSPHERE_REFERENCE_UNPAIRED: Key = Key::Resource(1342);
+pub const K_RATIONALE_FIT_ATMOSPHERE_REFERENCE_EXCLUDED: Key = Key::Resource(1343);
+pub const K_RATIONALE_FIT_ATMOSPHERE_REFERENCE_SHARED: Key = Key::Resource(1344);
+pub const K_RATIONALE_FIT_ATMOSPHERE_REFERENCE_THIN: Key = Key::Resource(1345);
+pub const K_RATIONALE_FIT_ATMOSPHERE_REFERENCE_UNMEASURED: Key = Key::Resource(1346);
+pub const K_RATIONALE_FIT_CORRESPONDENCE: Key = Key::Resource(1347);
+pub const K_RATIONALE_FIT_CORRESPONDENCE_UNAVAILABLE: Key = Key::Resource(1348);
+pub const K_RATIONALE_ZONED_UNAVAILABLE: Key = Key::Resource(1349);
+pub const K_RATIONALE_ZONED_NO_PARTITION: Key = Key::Resource(1350);
+pub const K_RATIONALE_ZONE_TOO_SMALL: Key = Key::Resource(1351);
+pub const K_RATIONALE_ZONE_MODE_FULL: Key = Key::Resource(1352);
+pub const K_RATIONALE_ZONE_MODE_ATMOSPHERE: Key = Key::Resource(1353);
+pub const K_RATIONALE_ZONE_QUALITY_PASSED: Key = Key::Resource(1354);
+pub const K_RATIONALE_ZONE_QUALITY_TEXTURE_FAILED: Key = Key::Resource(1355);
+pub const K_RATIONALE_ZONE_QUALITY_CLIPPING_FAILED: Key = Key::Resource(1356);
+pub const K_RATIONALE_ZONE_COLOUR_WITHHELD_BY_QUALITY: Key = Key::Resource(1357);
+pub const K_RATIONALE_ZONE_EVIDENCE_WITHHELD_COLOUR: Key = Key::Resource(1358);
+pub const K_RATIONALE_ZONE_EVIDENCE_WITHHELD_TONE: Key = Key::Resource(1359);
+pub const K_RATIONALE_ZONE_EVIDENCE_WITHHELD_COLOUR_CELLS: Key = Key::Resource(1360);
+pub const K_RATIONALE_ZONE_EVIDENCE_WITHHELD_TONE_CELLS: Key = Key::Resource(1361);
+pub const K_RATIONALE_ZONE_COLOUR_VOUCHED_BY_CELLS: Key = Key::Resource(1362);
+pub const K_RATIONALE_ZONE_TONE_VOUCHED_BY_CELLS: Key = Key::Resource(1363);
+pub const K_RATIONALE_ZONE_COLOUR_VOUCHED_BY_PIXELS: Key = Key::Resource(1364);
+pub const K_RATIONALE_ZONE_TINTED: Key = Key::Resource(1365);
+pub const K_RATIONALE_ZONE_COLOUR_VOUCHED_AT_SHARE: Key = Key::Resource(1366);
+pub const K_RATIONALE_ZONE_TONE_VOUCHED_AT_SHARE: Key = Key::Resource(1367);
+pub const K_RATIONALE_TILE_MASK_CARRIER: Key = Key::Resource(1368);
+pub const K_RATIONALE_ZONE_SUBZONES_ATTACHED: Key = Key::Resource(1369);
+pub const K_RATIONALE_ZONE_SUBZONES_NOT_EARNED: Key = Key::Resource(1370);
+pub const K_RATIONALE_ZONE_SUBZONES_REGRESSED: Key = Key::Resource(1371);
+pub const K_RATIONALE_ZONE_PAIRING_SCALE: Key = Key::Resource(1372);
+pub const K_RATIONALE_ZONE_TONE_PAIRING_DILUTED: Key = Key::Resource(1373);
+pub const K_RATIONALE_DETAIL_ATTACHED: Key = Key::Resource(1374);
+pub const K_RATIONALE_DETAIL_UNPAIRED: Key = Key::Resource(1375);
+pub const K_RATIONALE_DETAIL_ALREADY_MATCHED: Key = Key::Resource(1376);
+pub const K_RATIONALE_DETAIL_NOT_ON_STRUCTURE: Key = Key::Resource(1377);
+pub const K_RATIONALE_DETAIL_NO_STRUCTURE: Key = Key::Resource(1378);
+pub const K_RATIONALE_DETAIL_REFUSED_QUALITY: Key = Key::Resource(1379);
+pub const K_RATIONALE_DETAIL_REFUSED_ENERGY: Key = Key::Resource(1380);
+pub const K_RATIONALE_DETAIL_REFUSED_FRAME: Key = Key::Resource(1381);
+pub const K_RATIONALE_DETAIL_REFUSED_REACH: Key = Key::Resource(1382);
+pub const K_RATIONALE_ZONE_SHARE_NO_CORRECTION: Key = Key::Resource(1383);
+pub const K_RATIONALE_ZONE_BOUNDARY_PASSED: Key = Key::Resource(1384);
+pub const K_RATIONALE_ZONE_BOUNDARY_INERT: Key = Key::Resource(1385);
+pub const K_RATIONALE_ZONE_SHRUNK_REFUSED: Key = Key::Resource(1386);
+pub const K_RATIONALE_ZONE_BOUNDARY_DROPPED: Key = Key::Resource(1387);
+pub const K_RATIONALE_ZONE_ATTACHED: Key = Key::Resource(1388);
+pub const K_RATIONALE_ZONE_ATTACHED_AI: Key = Key::Resource(1389);
+pub const K_RATIONALE_ZONE_SHARE_MISMATCH: Key = Key::Resource(1390);
+pub const K_RATIONALE_ZONE_DROPPED: Key = Key::Resource(1391);
+pub const K_RATIONALE_ZONE_ATMOSPHERE_DROPPED: Key = Key::Resource(1392);
+pub const K_RATIONALE_ZONE_STRICTLY_BETTER: Key = Key::Resource(1393);
+pub const K_RATIONALE_ZONE_DISTRIBUTION_MATCHED: Key = Key::Resource(1394);
+pub const K_RATIONALE_FIT_RESIDUAL_PRE_CALIBRATION: Key = Key::Resource(1395);
+pub const K_RATIONALE_TARGET_GEOMETRY_CORRECTED: Key = Key::Resource(1396);
+pub const K_RATIONALE_TARGET_GEOMETRY_AS_SHOT: Key = Key::Resource(1397);
+pub const K_RATIONALE_TARGET_GEOMETRY_AMBIGUOUS: Key = Key::Resource(1398);
+pub const K_RATIONALE_ZONE_ALREADY_MATCHED: Key = Key::Resource(1399);
+pub const K_RATIONALE_ZONE_NO_MOVEMENT_SURVIVED: Key = Key::Resource(1400);
+pub const K_RATIONALE_ZONE_CONFIDENCE: Key = Key::Resource(1401);
+pub const K_RATIONALE_REGION_FRAME_REFUSED: Key = Key::Resource(1402);
+pub const K_RATIONALE_SEMANTIC_REGIONS_UNAVAILABLE: Key = Key::Resource(1403);
+pub const K_RATIONALE_SEMANTIC_REGIONS_NONE: Key = Key::Resource(1404);
+pub const K_RATIONALE_REGION_BOUNDARY_REFUSED: Key = Key::Resource(1405);
+pub const K_RATIONALE_TILE_ELIGIBLE: Key = Key::Resource(1406);
+pub const K_RATIONALE_TILE_ATTACHED: Key = Key::Resource(1407);
+pub const K_RATIONALE_TILE_ABSTAINED: Key = Key::Resource(1408);
+pub const K_RATIONALE_TILE_SWEEP: Key = Key::Resource(1409);
+pub const K_RATIONALE_TILE_DEPTH_CAP: Key = Key::Resource(1410);
+pub const K_RATIONALE_TILE_BOUNDARY_PASSED: Key = Key::Resource(1411);
+pub const K_RATIONALE_TILE_BOUNDARY_REFUSED: Key = Key::Resource(1412);
+pub const K_RATIONALE_MASK_REFINEMENT_KEPT: Key = Key::Resource(1413);
+pub const K_RATIONALE_MASK_REFINEMENT_ABSTAINED: Key = Key::Resource(1414);
+pub const K_RATIONALE_MASK_FEATHER_WIDENED: Key = Key::Resource(1415);
+pub const K_RATIONALE_MASK_EDGE_MATTED: Key = Key::Resource(1416);
+pub const K_RATIONALE_MASK_EDGE_MATTE_ABSTAINED: Key = Key::Resource(1417);
+pub const K_RATIONALE_MASK_HOLES_FILLED: Key = Key::Resource(1418);
+pub const K_RATIONALE_MASK_FEATHER_ABSTAINED: Key = Key::Resource(1419);
+pub const K_RATIONALE_RANGE_ATTACHED: Key = Key::Resource(1420);
+pub const K_RATIONALE_RANGE_ABSTAINED: Key = Key::Resource(1421);
+pub const K_RATIONALE_RANGE_MERGED: Key = Key::Resource(1422);
+pub const K_RATIONALE_RANGE_BOUNDARY_PASSED: Key = Key::Resource(1423);
+pub const K_RATIONALE_RANGE_BOUNDARY_REFUSED: Key = Key::Resource(1424);
+pub const K_RATIONALE_RANGE_BOUNDARY_INERT: Key = Key::Resource(1425);
+pub const K_RATIONALE_RANGE_FRAME_REFUSED: Key = Key::Resource(1426);
+pub const K_RATIONALE_RANGE_CONFIDENCE: Key = Key::Resource(1427);
+pub const K_RATIONALE_COLOUR_RANGE_PROPOSED: Key = Key::Resource(1428);
+pub const K_RATIONALE_COLOUR_RANGE_ATTACHED: Key = Key::Resource(1429);
+pub const K_RATIONALE_COLOUR_RANGE_ABSTAINED: Key = Key::Resource(1430);
+pub const K_RATIONALE_LOCAL_CEILING: Key = Key::Resource(1431);
+pub const K_RATIONALE_LOCAL_SHAPE: Key = Key::Resource(1432);
+pub const K_RATIONALE_LOCAL_BAND_SKIPPED: Key = Key::Resource(1433);
+pub const K_RATIONALE_LOCAL_REALIZED: Key = Key::Resource(1434);
+pub const K_RATIONALE_LOCAL_STOP: Key = Key::Resource(1435);
+pub const K_RATIONALE_FIELD_ATTACHED: Key = Key::Resource(1436);
+pub const K_RATIONALE_FIELD_CELLS_ADMITTED: Key = Key::Resource(1437);
+pub const K_RATIONALE_FIELD_LAYOUT_ADMITTED: Key = Key::Resource(1438);
+pub const K_RATIONALE_FIELD_WITHHELD: Key = Key::Resource(1439);
+pub const K_RATIONALE_FIELD_UNSOLVED: Key = Key::Resource(1440);
+pub const K_RATIONALE_FIELD_ZONE_REGRESSED: Key = Key::Resource(1441);
+pub const K_RATIONALE_FIELD_ZONE_PINNED: Key = Key::Resource(1442);
+pub const K_RATIONALE_FIELD_REGRESSED: Key = Key::Resource(1443);
+pub const K_RATIONALE_FIELD_MASK_PROPOSED: Key = Key::Resource(1444);
+pub const K_RATIONALE_FIELD_MASK_ATTACHED: Key = Key::Resource(1445);
+pub const K_RATIONALE_FIELD_MASK_REFUSED: Key = Key::Resource(1446);
+pub const K_RATIONALE_ZONE_TONE_UNSUPPORTED: Key = Key::Resource(1447);
+pub const K_RATIONALE_FIELD_MASK_WITHHELD: Key = Key::Resource(1448);
+pub const K_RATIONALE_FIELD_MASK_NONE: Key = Key::Resource(1449);
+pub const K_RATIONALE_REVISION_FAILED: Key = Key::Resource(1450);
+pub const K_RATIONALE_REVISION_VERIFY_FAILED: Key = Key::Resource(1451);
+pub const K_RATIONALE_STYLE_UNAVAILABLE: Key = Key::Resource(1452);
+pub const K_RATIONALE_STYLE_NO_REFERENCE: Key = Key::Resource(1453);
+pub const K_RATIONALE_STYLE_NEIGHBOURS: Key = Key::Resource(1454);
+pub const K_RATIONALE_STYLE_REF_IMAGE: Key = Key::Resource(1455);
+pub const K_RATIONALE_STYLE_REF_IMAGE_FAILED: Key = Key::Resource(1456);
+pub const K_RATIONALE_ADVISOR_NOTE_DIRECTION_ADHERENCE: Key = Key::Resource(1457);
+pub const K_RATIONALE_MASKS_NOT_PRESERVED: Key = Key::Resource(1458);
+pub const K_RATIONALE_AI_MASKS_SEGMENTED: Key = Key::Resource(1459);
+pub const K_RATIONALE_AI_MASK_NOT_CUT: Key = Key::Resource(1460);
+pub const K_RATIONALE_FACE_MASKS_OUTLINED: Key = Key::Resource(1461);
+pub const K_RATIONALE_FACE_MASK_LEFT_OUT: Key = Key::Resource(1462);
+pub const K_RATIONALE_PROPOSAL_LIMITS_DISCARDED: Key = Key::Resource(1463);
+pub const K_RATIONALE_HSL_AXIS_LENGTH_REPAIRED: Key = Key::Resource(1464);
+pub const K_RATIONALE_JUDGE_SCORE: Key = Key::Resource(1465);
+pub const K_RATIONALE_JUDGE_ADOPTED: Key = Key::Resource(1466);
+pub const K_RATIONALE_JUDGE_KEPT: Key = Key::Resource(1467);
+pub const K_RATIONALE_JUDGE_UNCHANGED: Key = Key::Resource(1468);
+pub const K_RATIONALE_JUDGE_ROUND_FAILED: Key = Key::Resource(1469);
+pub const K_RATIONALE_JUDGE_REJUDGE_FAILED: Key = Key::Resource(1470);
+pub const K_RATIONALE_JUDGE_UNAVAILABLE: Key = Key::Resource(1471);
+pub const K_RATIONALE_JUDGE_ROUND: Key = Key::Resource(1472);
+pub const K_RATIONALE_THINK_SCENE: Key = Key::Resource(1473);
+pub const K_RATIONALE_THINK_LOOK: Key = Key::Resource(1474);
+pub const K_RATIONALE_THINK_CRITIQUE: Key = Key::Resource(1475);
+pub const K_RATIONALE_PIXEL_TOOLS: Key = Key::Resource(1476);
+pub const K_RATIONALE_HEURISTIC_UNAVAILABLE: Key = Key::Resource(1477);
+pub const K_RATIONALE_HEURISTIC_NO_KEY: Key = Key::Resource(1478);
+pub const K_RATIONALE_HEAL_DETECT_FAILED: Key = Key::Resource(1479);
+pub const K_RATIONALE_HEAL_NOTE_SEP: Key = Key::Resource(1480);
+pub const K_RATIONALE_HEAL_SKIPPED_NO_DONOR: Key = Key::Resource(1481);
+pub const K_RATIONALE_HEAL_BUDGET: Key = Key::Resource(1482);
+pub const K_RATIONALE_FIT_NOTE_WB_BUDGETED: Key = Key::Resource(1483);
+pub const K_RATIONALE_FIT_NOTE_SEED_SCALED: Key = Key::Resource(1484);
+pub const K_RATIONALE_FIT_NOTE_CAST_HANDED_TO_WB_NO_CURVES: Key = Key::Resource(1485);
+pub const K_RATIONALE_FIT_NOTE_UNEARNED: Key = Key::Resource(1486);
+pub const K_RATIONALE_ZONE_BAND_KEEPS_PARENT: Key = Key::Resource(1487);
+pub const K_RATIONALE_ZONE_ALONE_SHIPPED: Key = Key::Resource(1488);
+pub const K_RATIONALE_ZONE_BOUNDARY_AXES: Key = Key::Resource(1489);
+pub const K_RATIONALE_ZONE_SHIPPED_ON_OWN_PIXELS: Key = Key::Resource(1490);
+pub const K_RATIONALE_FIT_TERMINAL_FULL_SIZE: Key = Key::Resource(1491);
+pub const K_RATIONALE_FIT_TERMINAL_FULL_SIZE_BASE: Key = Key::Resource(1492);
+pub const K_RATIONALE_FIT_TERMINAL_UNEARNED: Key = Key::Resource(1493);
+pub const K_RATIONALE_FIELD_AXIS_ADMITTED: Key = Key::Resource(1494);
+pub const K_RATIONALE_ANALYSIS_FRAME_FELL_BACK: Key = Key::Resource(1495);
+pub const K_VALUE_LUMA_RANGES: Key = Key::Resource(1496);
+pub const K_VALUE_HUE_BANDS: Key = Key::Resource(1497);
+pub const K_VALUE_BITMAP_CARRIER: Key = Key::Resource(1498);
+pub const K_VALUE_FOUR_GRADIENTS: Key = Key::Resource(1499);
+pub const K_VALUE_UNMEASURED: Key = Key::Resource(1500);
+pub const K_VALUE_UNMEASURED_HARD_MASK: Key = Key::Resource(1501);
+pub const K_VALUE_NATIVE_TRIAL_GATED: Key = Key::Resource(1502);
+pub const K_VALUE_BAND_ESTIMATOR: Key = Key::Resource(1503);
+pub const K_VALUE_BOUNDARY_BUDGET: Key = Key::Resource(1504);
+pub const K_VALUE_DELTA_E_MARGIN: Key = Key::Resource(1505);
+pub const K_VALUE_ZONE_DO_NO_HARM: Key = Key::Resource(1506);
+pub const K_VALUE_FRAME_DO_NO_HARM: Key = Key::Resource(1507);
+pub const K_VALUE_BOUNDARY_REGRESSION: Key = Key::Resource(1508);
+pub const K_VALUE_RAMP_STEEPER: Key = Key::Resource(1509);
+pub const K_VALUE_EVIDENCE_CELLS: Key = Key::Resource(1510);
+pub const K_VALUE_CLASS_TONE: Key = Key::Resource(1511);
+pub const K_VALUE_CLASS_WHITE_BALANCE: Key = Key::Resource(1512);
+pub const K_VALUE_CLASS_CHROMA_DIALS: Key = Key::Resource(1513);
+pub const K_VALUE_CLASS_CHANNEL_CURVES: Key = Key::Resource(1514);
+pub const K_UPDATE_CHECK_UPDATES: Key = Key::Resource(1515);
+pub const K_UPDATE_CHECK_NOT_CHECKED_YET: Key = Key::Resource(1516);
+pub const K_UPDATE_CHECK_CHECKING: Key = Key::Resource(1517);
+pub const K_UPDATE_CHECK_UP_TO_DATE: Key = Key::Resource(1518);
+pub const K_UPDATE_CHECK_NEWER_AVAILABLE: Key = Key::Resource(1519);
+pub const K_UPDATE_CHECK_FAILED_OFFLINE: Key = Key::Resource(1520);
+pub const K_UPDATE_CHECK_FAILED_REFUSED: Key = Key::Resource(1521);
+pub const K_UPDATE_CHECK_FAILED_UNREADABLE: Key = Key::Resource(1522);
+pub const K_UPDATE_CHECK_CHECK_NOW: Key = Key::Resource(1523);
+pub const K_UPDATE_CHECK_OPEN_DOWNLOAD_PAGE: Key = Key::Resource(1524);
+pub const K_UPDATE_CHECK_SKIP_THIS_VERSION: Key = Key::Resource(1525);
+pub const K_UPDATE_CHECK_SKIPPED_NOTE: Key = Key::Resource(1526);
+pub const K_UPDATE_CHECK_CHECK_AUTOMATICALLY: Key = Key::Resource(1527);
+pub const K_UPDATE_CHECK_AUTO_HELP: Key = Key::Resource(1528);
+pub const K_UPDATE_CHECK_ENV_OFF_NOTE: Key = Key::Resource(1529);
+pub const K_UPDATE_CHECK_TOAST_AVAILABLE: Key = Key::Resource(1530);
 
-pub(crate) static EN: [&str; 1507] = [
+pub(crate) static EN: [&str; 1531] = [
     "A pristine ✨ AI generated card has no develop to snapshot — move a slider to start an ✎ Edited AI image card, or run 「Reverse-fit」",
     "A recipe named 「{name}」 already exists",
     "A recipe needs a name",
@@ -1641,6 +1665,12 @@ pub(crate) static EN: [&str; 1507] = [
     "Version v{n} deleted",
     "Version v{n} saved → {path}",
     "write what to change (e.g. remove the wires on the left), or paint the area to remove (🖌 Paint area, in this section)",
+    "1 · Light",
+    "2 · Standard",
+    "3 · Strong",
+    "4 · Full",
+    "5 · Full + paid AI review",
+    "Custom fit",
     "A local model (Qwen3-VL-2B, 4.3 GB, downloaded once; builds get slower) writes a few phrases per photo about its GRADE — \"warm, faded, low contrast\" — which go to the AI beside each reference. Nothing leaves this machine and nothing is billed. Off = the references go without words.",
     "Adherence",
     "✨ Adjust",
@@ -2815,7 +2845,7 @@ pub(crate) static EN: [&str; 1507] = [
     " The foreign-hue share was not measurable: the target carries too little colour to say which hues are foreign to it.",
     " They changed the widest hue class's hue spread across luminance by {fan} degrees, against a limit of {limit} (a negative value means they narrowed it).",
     " The hue fan was not measurable: no hue class holds enough of the frame across two luma slices for a fan to have a value.",
-    " Colour-cast curves were withheld: they would have fanned one hue class apart across luminance — that class holds {share} of the frame's measurable colour, and the three channel curves would have spread its dark and bright slices {fan} degrees apart (limit {limit}). Shrinking them — first toward the one shape all three channels share, then toward no curves at all — was tried first: either no point on that path cleared the limit, or the best-paying point that did bought less than the fit's own quantisation budget, so none shipped. A single-hued region sorted into a hue fan by brightness is not something any develop control can put back.",
+    " Colour-cast curves were withheld: they would have fanned one hue class apart across luminance — that class holds {share} of the frame's measurable colour, and the three channel curves would have spread its dark and bright slices {fan} degrees apart (limit {limit}). Every milder version of them the descent could reach either still fanned or bought less than the fit's own quantisation budget, so none shipped. A single-hued region sorted into a hue fan by brightness is not something any develop control can put back.",
     " Colour-cast curves were shrunk toward the shape all three channels share: as fitted they would have opened a {fan_before} degree hue fan in a class holding {share} of the frame's measurable colour (limit {limit}), so they were taken back to t = {t} of the fitted cast (1 = as fitted, 0.5 = one curve shared by all three channels, 0 = none). The look error with the shrunk curves is {ratio} of the error without them (the strength budget's bound is {bound}), and they re-hued {rehued} of the frame past the rotation budget.",
     " The projected curves change that class's hue spread across luminance by {fan_after} degrees, inside the {target} degree target a projection has to reach.",
     " The projected curves' hue fan was not measurable: no hue class holds enough of the frame across two luma slices for a fan to have a value.",
@@ -2826,8 +2856,8 @@ pub(crate) static EN: [&str; 1507] = [
     " High-strength fit disclosed unsupported movement in {kind}: {ranges}. The controls were retained, but confidence is capped by the strength budget.",
     " Reverse-fit strength {pct}% set how far weak evidence could move the sliders.",
     " Fit refused: the source or target frame has no tonal variation (blank or single-tone), so a statistical match would produce a constant tone map — no recipe was fitted.",
-    " The tone sliders were withheld: rendered, they left the frame's tones farther from the target's than the untouched source's (tonal reading {before} → {after}), so the tone stage shipped nothing and the stages after it solved from the untoned frame.",
-    " The residual tone curve was withheld: rendered on top of the sliders it left the frame's tones farther from the target's (tonal reading {before} → {after}), so the sliders ship without it.",
+    " The tone sliders were withheld: rendered, they did not bring the frame's tones closer to the target's than the untouched source's by the objective's own rounding (tonal reading {before} → {after}), so the tone stage shipped nothing and the stages after it solved from the untoned frame.",
+    " The residual tone curve was withheld: rendered on top of the sliders it did not bring the frame's tones closer to the target's by the objective's own rounding (tonal reading {before} → {after}), so the sliders ship without it.",
     " The full fit rendered farther from the target than the untouched source at every saturation level — returning a NEUTRAL recipe (do-no-harm terminal case); this look is outside the global model's reach.",
     " Saturation was pulled back from the chroma-matched {sat_fitted} to {sat_now} after the full-strength fit rendered farther from the target than the untouched source (do-no-harm check).",
     " Colour-cast curves were withheld: they would have re-hued a region of the frame (pixel-aligned hue-damage gates).",
@@ -2852,7 +2882,7 @@ pub(crate) static EN: [&str; 1507] = [
     " Evidence gating withheld luma ranges [{luma_ranges}] and hue bands [{hue_bands}]. One-sided [{one_sided}] is UNMEASURABLE, not equal, so it vetoed movement. Sparse on both sides [{sparse}] was excluded from estimation but did not veto a move. Structurally divergent [{divergent}] also vetoed movement.",
     " Detail evidence fitted clarity {clarity} and texture {texture} within the +/-20 budget; their high-frequency reading used only identifiable pixels.",
     " Detail controls were withheld: two-sided structural and luma-range evidence did not support a safe global detail move, so clarity and texture were not moved.",
-    " Per-band colour mixer: saturation and luminance solved from each band's own population, hue from the paired pixels' own rotation where the target's cells vouch it: [{moved}]. Bands left neutral for want of two-sided population evidence: [{refused}].",
+    " Per-band colour mixer (saturation, luminance and hue from the paired pixels' own changes where the frame pairs; saturation and luminance from each band's own population, and no hue, where it does not): [{moved}]. Bands left neutral for want of two-sided population evidence: [{refused}].",
     " Hue bands [{bands}] were one-sided on the pair as it arrived and are two-sided on the render this stage solved from; the target's own cell means vouched that the earlier stages moved those pixels toward it, so the bands were admitted rather than left neutral.",
     " The colour grade carries the part of the paired colour change that differs by brightness, which no white balance can: shadows {shadows}, midtones {midtones}, highlights {highlights}.",
     " The grade was held at this strength's ceiling, Saturation {ceiling} per wheel; the paired pixels asked for up to {asked}. A higher reverse-fit strength lets it move further.",
@@ -2861,7 +2891,7 @@ pub(crate) static EN: [&str; 1507] = [
     " Atmosphere white balance and exposure were solved from WHOLE-FRAME per-channel weighted medians of both sides. That pairs the two frames as distributions, which assumes both describe the same content — the assumption this mode is selected precisely because it does not hold.",
     " Of that reference population, {share}% of the target has no confident counterpart in the source (cross-image correspondence below {tau}, read on the sidecar's {grid} cell grid, so this is a coarse share) — and defined those two controls all the same.",
     " Of the whole-frame reference population, {share}% of the target has no confident counterpart in the source (cross-image correspondence below {tau}, read on the sidecar's {grid} cell grid, so this is a coarse share) — and was EXCLUDED from those two controls rather than left to define them.",
-    " Atmosphere white balance and exposure were solved from the SHARED-CONTENT population of the two frames rather than from the whole frame: target pixels no confident source pixel answers for are generated content that is not a rendition of this frame, and source pixels whose content the target replaced have nothing left to be compared with (cross-image correspondence below {tau} on either side), so both were dropped before the per-channel weighted medians were read. That left {src}% of the source's evidence mass and {tgt}% of the target's, and the two distributions being paired now describe the same content.",
+    " Atmosphere white balance and exposure were solved from the SHARED-CONTENT population of the two frames rather than from the whole frame: target pixels no confident source pixel answers for are generated content that is not a rendition of this frame, and source pixels whose content the target replaced have nothing left to be compared with (cross-image correspondence below {tau} on either side), so both were dropped before the per-channel weighted medians were read. That left {src}% of the source's evidence mass and {tgt}% of the target's, and the two distributions being paired now describe the same content. The fit's look error and its validity cells were read on that same population against the corresponded target, so the invented content neither asked for a move nor scored one.",
     " The shared-content population that would have replaced it retains only {src}% of the source's evidence mass and {tgt}% of the target's, under the {floor}% a population must keep to be read as one — so the whole-frame medians above stand, and so does their pairing assumption.",
     " How much of that reference population has no counterpart in the source was not measured: no cross-image correspondence field was available for this pair.",
     " Cross-image correspondence measured (DIFT): {cov}% of the frame has a confident counterpart in the target (median confidence {med}); full zone fits weight pairs by it and read shifted content at its corresponded position.",
@@ -2903,23 +2933,23 @@ pub(crate) static EN: [&str; 1507] = [
     " No zoned correction attached: the source and target zone shares differ by more than 2:1, so neither population is a comparable measurement of the same subject.",
     " Boundary-continuity gate kept {n} zoned correction(s): introduced transition rim {before} to {after} luma after shared differential shrink k={k}, of which the target's own boundary asks {asked}; the unasked part context-charged {charged}, colour {colour} charged {colour_charged} (ceiling {max}, {transitions} measured transitions).",
     " Zoned {n} correction(s) dropped by the boundary-continuity gate: candidate introduced rim {before} luma, and the largest shrink inside ceiling {max} was k={k}, whose render is byte-identical to the frame without it — reading {after} luma (context-charged {charged}, colour {colour} charged {colour_charged}) over {transitions} measured transitions. An inert attachment would occupy the correction budget and disclose a change it did not make.",
-    " {label} correction refused after its boundary shrink to k={k}: at that strength its own residual reads {after} against {before} for the same render without it, with the frame {frame_before} -> {frame_after}; a shrunk correction ships only while it leaves its zone no worse and the frame within its allowed drift.",
+    " {label} correction refused after its boundary shrink to k={k}: at that strength its own residual reads {after} against {before} for the same render without it, with the frame {frame_before} -> {frame_after}; a shrunk correction ships only while it still earns {quant} on its own pixels and the frame guard holds (the frame may rise at most {quant}).",
     " Zoned corrections dropped by the boundary-continuity gate: candidate rim {before} luma, and even shared shrink k=0 left {after} (context-charged {charged}, colour {colour} charged {colour_charged}, ceiling {max}, {transitions} measured transitions).",
     " Zoned {label} correction attached ({label}-to-{label} moments → local exposure {ev} EV, colour gains [{g0} {g1} {g2}], saturation {sat}): zone residual {before} → {after}. The correction is a BITMAP mask — rendered in-app; the Lightroom sidecar carries the global fit only (classic XMP cannot hold raster masks).",
     " Zoned {label} correction attached ({label}-to-{label} moments → local exposure {ev} EV, colour gains [{g0} {g1} {g2}], saturation {sat}): zone residual {before} → {after}. The correction rides out as Lightroom's own Select Sky mask — Lightroom rebuilds its own sky alpha from it, and the raster shown here is the one AutoShade rendered, not Adobe's.",
     " Note: the {label} zone covers {s}% of the source frame but {t}% of the target's — the compositions differ, so the overall distribution residual stays where the global fit left it.",
-    " Zoned {label} correction dropped: zone residual {before} → {after} (needs ≤ {ratio}% of the original, or ≤ {floor} with a ≥ {gain}% gain) with frame-global drift {drift} (tolerance {tol}).",
-    " Zoned {label} atmosphere correction dropped: zone residual {before} → {after} did not satisfy do-no-harm, or frame-global drift {drift} exceeded tolerance {tol}.",
+    " Zoned {label} correction dropped: its own pixels read {own_before} → {own_after}, a gain that must reach FIT_QUANT {quant}, and the frame moved {drift} (a guard: it may rise at most {quant}); zone residual {before} → {after}.",
+    " Zoned {label} atmosphere correction dropped: its own pixels read {own_before} → {own_after}, a gain that must reach FIT_QUANT {quant} (and they may not get worse), or the frame moved {drift} (a guard: it may rise at most {quant}); zone residual {before} → {after}.",
     " Zoned {label} correction kept by the strictly-better arm: zone residual {before} → {after}, an absolute gain past the {gain} floor that the halve-or-land arms would have dropped, at no cost to the frame ({frame_before} → {frame_after}). Local quality read texture ratio {texture}; that texture floor is calibrated but known not to separate every case, so this correction rests on the clipping gate, the zero-regression frame reading and the boundary gate.",
     " Zoned {label} correction accepted on its luma distribution: the quantile gap to the target fell {before} → {after} (floor {floor}), the frame {frame_before} → {frame_after}, and the zone moments did not regress ({zone_before} → {zone_after}); a moments ruler cannot see a contrast-type reshape.",
     " The residual above was measured on this camera's embedded rendition, which is the frame the fit and the review both saw. The delivered render additionally applies this photo's own calibration ({what}), so it is a different frame — closer to the target in luma, and differing in chroma, because the camera curve is matched on luma alone.",
     " Target geometry: lens-corrected (alignment {corrected} corrected vs {as_shot} as shot); the target was paired as it stands, in the lens-corrected frame the fit's source and masks are in.",
     " Target geometry: as shot (alignment {corrected} corrected vs {as_shot} as shot); the target was paired as it stands and the lens profile's distortion and chromatic-aberration corrections were switched off, so the render keeps the geometry the target was exported with.",
-    " Target geometry: undecided (alignment {corrected} corrected vs {as_shot} as shot, no clear margin); the target was paired as it stands and the lens profile was left as it was.",
+    " Target geometry: undecided (alignment {corrected} corrected vs {as_shot} as shot, no clear margin); the lens profile was left as it was, and the target was paired as it stands with the source in the frame that profile renders.",
     " The {label} zone already matches the target (zone residual {before}) — no correction needed.",
     " No zoned {label} correction attached: every control that survived the evidence and quality gates solved to neutral, so the zone residual {before} is left uncorrected.",
     " Confidence for this fit comes from the {n} zone correction(s) that were actually accepted (worst zone residual {worst}), not from the frame-wide residual {frame} — a frame-wide distribution cannot judge a zone whose share of the two frames differs.",
-    " Multi-region semantic corrections refused after the final comparison: the multi-region frame residual {multi} was no better than the seeded two-region residual {two}, so the byte-identical two-region result was kept. Trialled regions: {regions}.",
+    " Multi-region semantic corrections refused after the final comparison: the multi-region frame residual {multi} did not earn FIT_QUANT {quant} over the seeded two-region residual {two}, so the byte-identical two-region result was kept. Trialled regions: {regions}.",
     " Multi-region semantic segmentation unavailable ({e}) — the historical sky/land pass was used instead.",
     " No semantic region cleared the shared support floor on both frames (up to {n} requested) — the historical sky/land pass was used instead.",
     " The {label} region was refused by its boundary-continuity gate ({why}): candidate rim {before} luma, context-charged {charged}, colour {colour} charged {colour_charged}, against ceiling {max} ({transitions} measured transitions).",
@@ -2943,7 +2973,7 @@ pub(crate) static EN: [&str; 1507] = [
     " Range boundary-continuity gate kept {n} correction(s): transition rim {before} to {after} after shared direction-preserving shrink k={k} (budget {max}, {transitions} measured crossings, each read in its own band's selector — luma for a luminance band, chromaticity for a colour band); the delivered tone order, a reading only a luminance band's coordinate carries, falls back by at most {reversal} luma against the {rev_max} allowed.",
     " Range corrections refused by the boundary-continuity gate: candidate rim {before}, and even zero differential left {after} (budget {max}, {transitions} measured crossings, each read in its own band's selector); the delivered tone order, a reading only a luminance band's coordinate carries, falls back by at most {reversal} luma against the {rev_max} allowed.",
     " {n} range correction(s) dropped by the boundary-continuity gate: candidate rim {before}, and the largest shrink inside budget {max} was k={k}, whose render is byte-identical to the frame without it — reading {after} over {transitions} measured crossings, with the delivered tone order falling back {reversal} luma against the {rev_max} allowed. An inert attachment would occupy the correction budget and disclose a change it did not make.",
-    " Range corrections refused after the final boundary pass: the composed frame residual {after} exceeded the residual {global} this stage was handed plus tolerance {tol}, so all {n} range correction(s) were removed.",
+    " Range corrections refused after the final boundary pass: on their own pixels they read {own_before} → {own_after}, a gain that must reach FIT_QUANT {quant}, and the composed frame moved {global} → {after} (a guard: it may rise at most {quant}), so all {n} range correction(s) were removed.",
     " Confidence for this fit includes the {n} accepted range correction(s) (worst band residual {worst}); the final frame residual is {frame}.",
     " {label} proposed from the {band} colour band: the mask selects {share}% of the frame within {tol} chromaticity of that band's own mean colour, and the band differs from the target by {residual}.",
     " {label} attached (local exposure {ev} EV, colour gains [{g0} {g1} {g2}], saturation {sat}): band residual {before} → {after}. The sentinel-hosted colour range is native in the Lightroom sidecar.",
@@ -2952,14 +2982,14 @@ pub(crate) static EN: [&str; 1507] = [
     " Local-field shape: R2 tiles {r2_tiles}, R2 linear {r2_linear}, verdict {shape}, effective tile cap {cap}, structured bins [{structured}].",
     " Local-field band skipped: bin {bin}, dispersion {dispersion}/255, maximum {max}/255.",
     " Local-field realized after {producer}: frame {err_after}, ceiling {ceiling}, share {realized}.",
-    " Local-field stop after {producer}: skipped [{skipped}], margin {margin}.",
+    " Local-field stop after {producer}: the field re-read on this state reaches {ceiling} from {global} (frame {err_after}), a gain under the margin {margin}; skipped [{skipped}].",
     " Colour field attached ({x}x{y}x{b} vertices): frame {before} -> {after}, ceiling {ceiling}, share {realized}, saturated vertices {saturated}. It is rendered in-app only — classic XMP has no coordinate system for a smooth local field, so the Lightroom sidecar carries the rest of this recipe without it.",
     " Colour field cell admission: {admitted} of {read} measured cells took the support-free solve, because the target's own cell means vouch there what their pixels cannot, at a per-channel gain bound of {bound}. The rest kept the support-weighted solve.",
-    " Colour field layout admission: {read} cells the pixel-scale evidence could not read at all lie inside a region the segmenter found in both frames and were read on that pairing instead, and {admitted} took the support-free solve on the same cell-mean verdict the measured cells take it on.",
+    " Colour field layout admission: {read} cells the pixel-scale evidence could not read, or weighs only a minority of, lie inside a region the segmenter found in both frames and were read on that pairing instead, and {admitted} took the support-free solve on the same cell-mean verdict the measured cells take it on.",
     " No colour field was attached: the frame it renders, {with}, is not more than {margin} better than the frame this fit already reached ({err_after}), so there was nothing left for it to carry.",
     " No colour field was solved at the {stage} stage: the field solver found no evidence to fit, so nothing was measured and nothing attached.",
-    " The solved colour field was given back: it improved the frame but moved the {label} zone {before} -> {after}, past the {tol} a zone is ever allowed to cost (per-zone do-no-harm check).",
-    " The solved colour field moved the {label} zone {before} -> {first}, past the {tol} a zone is ever allowed to cost, so that zone was pinned to its own render and the field solved again around it: with the field it ships the zone reads {after}.",
+    " The solved colour field was given back: it improved the frame but moved the {label} zone {before} -> {after}, a loss past the fit's own rounding, and the field may not cost an attached zone that (per-zone do-no-harm check).",
+    " The solved colour field moved the {label} zone {before} -> {first}, a loss the field may not cause an attached zone, so that zone was pinned to its own render and the field solved again around it: with the field it ships the zone reads {after}.",
     " The solved colour field was given back: rendering it moved the frame {before} -> {after}, away from the target rather than toward it (do-no-harm check).",
     " Field mask {n} proposed: {sign} m={mass} s={share_src}/{share_tgt} D={d} p={pixels}.",
     " Field mask {n} attached: {err_before}->{err_after}, cross-boundary step {step}, of which the target's own boundary asks {asked}; the unasked part context-charged {charged} (bitmap/XMP loss).",
@@ -3000,6 +3030,19 @@ pub(crate) static EN: [&str; 1507] = [
     "; ",
     "{n} of {planned} spot(s) left untouched — no donor area of the spot's own size fits inside the frame around it",
     "healed {n} of {total} painted region(s) — the rest exceeded the retouch budget ({max_spots} regions / {max_bbox}x bbox / {max_disk}x heal coverage) and were left UNTOUCHED; paint fewer or smaller regions",
+    " White balance was scaled into the strength budget (gain ratio {from} to {to}); the requested cast exceeded the honest range.",
+    " The {class} the stages proposed moved a value range against its own evidence, so they were re-estimated from the cells' own asks and entered the joint solve at {lambda} of that estimate.",
+    " Colour cast handed to the white balance: as fitted on top of {k_before} K / tint {tint_before} the channel curves would have opened a {fan_before} degree hue fan in a class holding {share} of the frame's measurable colour (limit {limit}), so the white balance was searched along the direction those curves pull. What ships is {k_after} K / tint {tint_after} and no channel curves: the curves re-fitted on top of the moved white balance did not reach the finished recipe. The target's own 12x8 cell means vouched the moved white balance: {converged} of the frame moved closer, {diverged} moved away, and {aligned} moved in the direction its own target asks for.",
+    " These controls were set back to zero, because each earned less than the objective's own rounding against its own absence: {controls}.",
+    " Zoned {label} keeps the correction of the zone it divides: its own solve read {with} on its own pixels against {without} under that correction, short of a gain of FIT_QUANT {quant}.",
+    " The zones were fitted again with the global controls held at their starting values, and that recipe ships: the frame reads {alone} against {solved} with the global solve. Where a zone's own correction explains what a frame-wide control was moved for, the smaller domain keeps it.",
+    " The shared shrink was then released on each axis in turn: the tone dials stand at {tone} of the solved move and the colour dials at {colour} — the gate reads the luma rim and the colour rim separately, and a seam on one axis is not evidence against the other.",
+    " Zoned {label} correction kept on its own pixels: they read {own_before} → {own_after}, a gain of at least FIT_QUANT {quant}, and the frame {frame_before} → {frame_after} (a guard: it may rise at most {quant}).",
+    " Read again as the export renders it (full size, then resampled): {full} against {preview} on the fit's preview and {base} for the calibration-only base.",
+    " Read again as the export renders it (full size, then resampled), the finished recipe ({full}) did not come closer than the calibration-only base ({base}) by the objective's own rounding, so the base ships.",
+    " Read as the export renders it, these controls did not earn their price against their own absence and were set back to zero: {controls}.",
+    " Colour field axis admission: of the cells that refused it whole, {whole} took the support-free solve on the direction read along tone and along colour separately, {colour} took its colour alone and {tone} its tone alone, each landing closer to the target's own cell mean; only the others kept the support-weighted solve.",
+    " [this analysis looked at the camera's embedded preview because the RAW's neutral develop could not be made ({e})]",
     "luma ranges",
     "hue bands",
     "bitmap",
@@ -3014,6 +3057,11 @@ pub(crate) static EN: [&str; 1507] = [
     "frame do-no-harm",
     "boundary regression",
     "ramp steeper than target",
+    "evidence cells",
+    "tone controls",
+    "white balance",
+    "chroma dials",
+    "channel curves",
     "Updates",
     "Not checked yet.",
     "Checking…",
@@ -3032,7 +3080,7 @@ pub(crate) static EN: [&str; 1507] = [
     "AutoShade {version} is available — see Settings → Updates.",
 ];
 
-pub(crate) static ZH_HANS: [&str; 1507] = [
+pub(crate) static ZH_HANS: [&str; 1531] = [
     "原样的「✨ AI 生成」卡没有可存的显影——动一下滑杆就会开出「✎ 生图编辑」卡，或者跑「反推」",
     "已经有一份叫「{name}」的配方",
     "配方需要一个名字",
@@ -3151,6 +3199,12 @@ pub(crate) static ZH_HANS: [&str; 1507] = [
     "版本 v{n} 已删除",
     "版本 v{n} 已存 → {path}",
     "写下要改什么（例如：去掉左侧的电线），或在本节点「🖌 涂抹区域」涂抹要移除的区域",
+    "1 · 浅",
+    "2 · 标准",
+    "3 · 强",
+    "4 · 最强",
+    "5 · 最强 + 付费 AI 打分",
+    "自定义拟合",
     "本地模型（Qwen3-VL-2B，4.3 GB，只下载一次；建库会变慢）为每张照片写几个描述其调色的短语——如「偏暖、褪色、低反差」——随每张参考一起发给 AI。数据不离开本机，也不计费。关闭 = 参考不带文字说明。",
     "遵循度",
     "✨ 调整",
@@ -4325,7 +4379,7 @@ pub(crate) static ZH_HANS: [&str; 1507] = [
     " 目标外色相份额无法测量：目标的色彩太少，无法判定色相是否为它所不含。",
     " 它们把占比最大的色相类内沿亮度的色相跨度改变了 {fan} 度，上限为 {limit}（负值表示跨度变小）。",
     " 色相沿亮度的跨度无法测量：任何色相类都没有在两个亮度切片上占到足够的画面。",
-    " 色偏曲线已被扣留：它们会把同一个色相类沿亮度拉散——该色相类占画面可测色彩的 {share}，而三条通道曲线会把它的暗部与亮部切片拉开 {fan} 度（上限 {limit}）。先尝试过把它们收缩——先收向三个通道共有的那一个形状，再收向完全不加曲线：这条路上没有任何一点进入上限之内，或者进入上限之内改进最大的那一点带来的改进也不足拟合自身的量化预算，于是一条也没有采用。单一色相的区域被按明暗分选成多个色相，任何显影控件都无法还原。",
+    " 色偏曲线已被扣留：它们会把同一个色相类沿亮度拉散——该色相类占画面可测色彩的 {share}，而三条通道曲线会把它的暗部与亮部切片拉开 {fan} 度（上限 {limit}）。下降过程能走到的每一个更温和的版本，要么仍然拉散色相，要么带来的改进不足拟合自身的量化预算，于是一条也没有采用。单一色相的区域被按明暗分选成多个色相，任何显影控件都无法还原。",
     " 色偏曲线已向三个通道共有的形状收缩：按拟合原样，它们会在占画面可测色彩 {share} 的色相类内拉开 {fan_before} 度的色相跨度（上限 {limit}），因此把它们收缩到拟合值的 t = {t}（1 = 原样，0.5 = 三个通道共用一条曲线，0 = 不加曲线）。加上收缩后曲线的观感误差与不加曲线时的比值为 {ratio}（强度预算的上限为 {bound}），并使画面的 {rehued} 超出色相旋转预算。",
     " 收缩后的曲线把该色相类沿亮度的色相跨度改变了 {fan_after} 度，在收缩需要达到的 {target} 度目标之内。",
     " 收缩后曲线的色相沿亮度跨度无法测量：任何色相类都没有在两个亮度切片上占到足够的画面。",
@@ -4336,8 +4390,8 @@ pub(crate) static ZH_HANS: [&str; 1507] = [
     " 高强度拟合显示 {kind} 中没有双侧证据的移动：{ranges}。控制保留，置信度受强度预算限制。",
     " 反推强度 {pct}% 决定了证据不足时滑杆可移动的幅度。",
     " 拟合已拒绝：源图或目标图没有影调变化（空白或单色画面），统计匹配只会产生恒定影调映射——未生成拟合配方。",
-    " 影调滑杆暂不调整：渲染后它们让画面的影调比未动的原图离目标更远（影调读数 {before} → {after}），因此影调一级不发布任何东西，后面各级从未调影调的画面继续求解。",
-    " 残差影调曲线暂不调整：叠在滑杆之上渲染后它让画面的影调离目标更远（影调读数 {before} → {after}），因此滑杆不带曲线发布。",
+    " 影调滑杆暂不调整：渲染后它们没有让画面的影调比未动的原图更接近目标，差距不超过目标函数自身的舍入量（影调读数 {before} → {after}），因此影调一级不发布任何东西，后面各级从未调影调的画面继续求解。",
+    " 残差影调曲线暂不调整：叠在滑杆之上渲染后它没有让画面的影调更接近目标，差距不超过目标函数自身的舍入量（影调读数 {before} → {after}），因此滑杆不带曲线发布。",
     " 全强度拟合在每个饱和度档位上都比未处理原图离目标更远——返回中性配方（不伤害原则的终止情形）；此风格在全局模型能力之外。",
     " 饱和度已从色度匹配的 {sat_fitted} 回撤至 {sat_now}：全强度拟合的渲染结果比未处理原图离目标更远（不伤害检查）。",
     " 色偏曲线已被扣留：它们会使画面某区域变色（像素对齐的色相损伤门）。",
@@ -4362,7 +4416,7 @@ pub(crate) static ZH_HANS: [&str; 1507] = [
     " 证据门控暂不调整亮度 [{luma_ranges}] 和色相 [{hue_bands}]，单侧范围 [{one_sided}] 无法测量，两侧证据稀疏 [{sparse}]，结构差异范围 [{divergent}] 也被阻止。",
     " 细节证据在 +/-20 限额内拟合了清晰度 {clarity} 和纹理 {texture}；高频测量仅使用可识别像素。",
     " 细节控制暂不调整：两侧结构与亮度范围的证据不足，因此未移动清晰度与纹理。",
-    " 逐带颜色混合器：饱和度与明度按各色带自身的人口统计求解，色相按成对像素自身的旋转求解（须经目标自身的单元格担保）：[{moved}]。因两侧人口证据不足而保持中性的色带：[{refused}]。",
+    " 逐带颜色混合器（画面能逐像素配对时，饱和度、明度和色相都按成对像素自身的变化求解；不能配对时，饱和度与明度按各色带自身的人口统计求解，不解色相）：[{moved}]。因两侧人口证据不足而保持中性的色带：[{refused}]。",
     " 色相带 [{bands}] 在图像对进入时是单侧的，而在本阶段求解所依据的渲染上已是双侧；目标自身的单元均值担保了先前各阶段已把这些像素推向目标，因此这些带被采用，而非保持中性。",
     " 颜色分级承担了配对颜色变化中随亮度而不同的部分，这是任何白平衡都做不到的：阴影 {shadows}，中间调 {midtones}，高光 {highlights}。",
     " 颜色分级被限制在当前强度的上限：每个色轮饱和度 {ceiling}；成对像素要求的最大值为 {asked}。调高反推强度可让它走得更远。",
@@ -4371,7 +4425,7 @@ pub(crate) static ZH_HANS: [&str; 1507] = [
     " 氛围模式的白平衡与曝光解自两侧的整帧逐通道加权中位数。这是把两张画面当作分布来配对，其前提是两侧描述同一批内容——而正是因为该前提不成立，才选用了这个模式。",
     " 在该参照人口中，目标画面有 {share}% 在源图中没有可信对应（跨图对应低于 {tau}，读自侧车的 {grid} 网格，故为粗粒度占比）——它们同样参与了上面两项控件的定义。",
     " 在整帧参照人口中，目标画面有 {share}% 在源图中没有可信对应（跨图对应低于 {tau}，读自侧车的 {grid} 网格，故为粗粒度占比）——这部分已被排除在上面两项控件之外，而不是任其参与定义。",
-    " 氛围模式的白平衡与曝光解自两帧的「共有内容」人口，而非整帧：目标中没有任何可信源像素为之作答的像素是生成内容，并非本帧的一种呈现；源中被目标替换掉的像素则已无物可比（任一侧跨图对应低于 {tau}）——两者都在读取逐通道加权中位数之前被剔除。余下源证据质量的 {src}% 与目标证据质量的 {tgt}%，被配对的这两个分布现在描述的是同一批内容。",
+    " 氛围模式的白平衡与曝光解自两帧的「共有内容」人口，而非整帧：目标中没有任何可信源像素为之作答的像素是生成内容，并非本帧的一种呈现；源中被目标替换掉的像素则已无物可比（任一侧跨图对应低于 {tau}）——两者都在读取逐通道加权中位数之前被剔除。余下源证据质量的 {src}% 与目标证据质量的 {tgt}%，被配对的这两个分布现在描述的是同一批内容。拟合的外观误差与有效性格子也在这同一批人口上、对着对应后的目标读取，所以被发明的内容既不提要求也不计分。",
     " 本可取而代之的共有内容人口只保留了源证据质量的 {src}% 与目标证据质量的 {tgt}%，低于一个人口要被当作人口来读所需的 {floor}%——因此上面的整帧中位数继续成立，其配对假设亦然。",
     " 该参照人口中有多少在源图中没有对应，本次未测量：这一对没有可用的跨图对应场。",
     " 跨图对应已测量（DIFT）：画面 {cov}% 在目标中有可信对应（中位置信 {med}）；完整区拟合按其为像素对加权，并在对应位置读取被移动的内容。",
@@ -4413,23 +4467,23 @@ pub(crate) static ZH_HANS: [&str; 1507] = [
     " 未附加任何分区修正：源图与目标的分区占比之比超过 2:1，两侧不是对同一主体的可比测量。",
     " 分区边界连续性门保留了 {n} 个分区校正：共享差异收缩 k={k} 后，引入的过渡边缘亮度由 {before} 变为 {after}，其中目标自身边界要求 {asked}；未要求部分的语境计费读数 {charged}，色彩读数 {colour}、计费后 {colour_charged}（上限 {max}，测量了 {transitions} 个过渡）。",
     " {n} 个分区校正被边界连续性门弃用：候选引入的边缘亮度为 {before}，而上限 {max} 之内最大的收缩为 k={k}，其渲染结果与不含该校正的画面逐字节相同——亮度读数为 {after}（语境计费读数 {charged}，色彩读数 {colour}、计费后 {colour_charged}），测量了 {transitions} 个过渡。无效的附加会占用校正预算，并报告一项它其实没有做出的改动。",
-    " {label} 校正在边界收缩到 k={k} 之后被拒绝：按该强度，其自身残差为 {after}，同一画面去掉它时为 {before}，画面 {frame_before} -> {frame_after}；收缩后的校正只有在不让自身区域变差、画面不超出允许漂移时才会发出。",
+    " {label} 校正在边界收缩到 k={k} 之后被拒绝：按该强度，其自身残差为 {after}，同一画面去掉它时为 {before}，画面 {frame_before} -> {frame_after}；收缩后的校正只有在自身像素上仍能赚到 {quant}、且画面最多变差 {quant} 时才会发出。",
     " 分区校正被边界连续性门弃用：候选边缘亮度为 {before}，且共享收缩 k=0 时仍为 {after}（语境计费读数 {charged}，色彩读数 {colour}、计费后 {colour_charged}，上限 {max}，测量了 {transitions} 个过渡）。",
     " 已附加 {label} 区校正（{label} 对 {label} 矩 → 局部曝光 {ev} EV、色彩增益 [{g0} {g1} {g2}]、饱和度 {sat}）：区残差 {before} → {after}。该校正是位图蒙版——仅应用内渲染；Lightroom 边车只携带全局拟合（经典 XMP 无法承载栅格蒙版）。",
     " 已附加 {label} 区校正（{label} 对 {label} 矩 → 局部曝光 {ev} EV、色彩增益 [{g0} {g1} {g2}]、饱和度 {sat}）：区残差 {before} → {after}。该校正以 Lightroom 自有的「选择天空」蒙版写入边车——Lightroom 自行重建天空 alpha；此处的栅格由本机渲染，非 Adobe 原栅格。",
     " 注：{label} 区占原图 {s}% 而占目标图 {t}%——两者构图不同，整体分布残差停留在全局拟合的水平。",
-    " 已弃用 {label} 区校正：区残差 {before} → {after}（需 ≤ 原值的 {ratio}%，或 ≤ {floor} 同时增益 ≥ {gain}%），全画面漂移 {drift}（容差 {tol}）。",
-    " 已弃用 {label} 区氛围校正：区残差 {before} → {after} 未通过不伤害原则，或全画面漂移 {drift} 超出容差 {tol}。",
+    " 已弃用 {label} 区校正：本区像素 {own_before} → {own_after}，增益须达到 FIT_QUANT {quant}；全画面变化 {drift}（全画面最多变差 {quant}）；区残差 {before} → {after}。",
+    " 已弃用 {label} 区氛围校正：本区像素 {own_before} → {own_after}，增益未达到 FIT_QUANT {quant}（且不得变差），或全画面变化 {drift}（全画面最多变差 {quant}）；区残差 {before} → {after}。",
     " {label} 区校正由「严格更优」臂保留：区内残差 {before} → {after}，绝对收益越过 {gain} 下限，而「减半或落位」两臂本会丢弃它；帧上没有付出代价（{frame_before} → {frame_after}）。局部质量读数为纹理比 {texture}；该纹理下限虽经标定，但已知无法区分所有情形，故此校正实际依托的是裁切门、零回归的帧读数与边界门。",
     " {label} 区校正按亮度分布接受：与目标的分位数差距 {before} → {after}（下限 {floor}），全画面 {frame_before} → {frame_after}，区内矩未变差（{zone_before} → {zone_after}）；以矩为尺读不出对比度式的形状改变。",
     " 上述残差是在本相机的嵌入渲染上测得的，那正是拟合与复查共同依据的画面。交付渲染还会额外应用这张照片自己的校准（{what}），因此那是另一幅画面——在亮度上更接近目标，在色度上则有所不同，因为相机曲线只按亮度匹配。",
     " 目标几何：已做镜头校正（对齐读数：校正后 {corrected}，按拍摄 {as_shot}）；目标按原样配对，拟合源与蒙版都在这个镜头校正后的画幅里。",
     " 目标几何：按拍摄（对齐读数：校正后 {corrected}，按拍摄 {as_shot}）；目标按原样配对，镜头档的畸变与色差校正已关闭，渲染保持目标导出时的几何。",
-    " 目标几何：判不出（对齐读数：校正后 {corrected}，按拍摄 {as_shot}，差距不明显）；目标按原样配对，镜头档照旧。",
+    " 目标几何：判不出（对齐读数：校正后 {corrected}，按拍摄 {as_shot}，差距不明显）；镜头档照旧，目标按原样配对，源图放进这份镜头档出图的画面里。",
     " {label} 区已与目标匹配（区残差 {before}）——无需校正。",
     " 未附加 {label} 分区校正：通过证据门与质量门的每一项控制都解算为中性，因此 {before} 的分区残差保持未校正。",
     " 本次拟合的置信度来自实际被接受的 {n} 个分区校正（最差区残差 {worst}），而不是来自全画面残差 {frame}——当某个区在两张图中所占比例不同时，全画面分布无法判断它。",
-    " 多区域语义校正在最终比较后被拒绝：多区域残差 {multi} 不优于双区域残差 {two}，因此保留字节相同的双区域结果。试验区域：{regions}。",
+    " 多区域语义校正在最终比较后被拒绝：多区域残差 {multi} 相对双区域残差 {two} 的增益未达到 FIT_QUANT {quant}，因此保留字节相同的双区域结果。试验区域：{regions}。",
     " 多区域语义分割不可用（{e}）——改用历史的天空/地面流程。",
     " 没有语义区域在两侧同时达到共享的支持下限（最多请求 {n} 个）——改用历史的天空/地面流程。",
     " {label} 区域被其边界连续性门拒绝（{why}）：候选边缘 {before} luma，语境计费读数 {charged}，色彩读数 {colour}、计费后 {colour_charged}，上限 {max}（测得 {transitions} 处过渡）。",
@@ -4453,7 +4507,7 @@ pub(crate) static ZH_HANS: [&str; 1507] = [
     " 范围边界连续性门保留了 {n} 个校正：共享保方向收缩 k={k} 后，过渡边缘由 {before} 变为 {after}（预算 {max}，测得 {transitions} 个交叉，每个都按所属色带自身的选择坐标读取——亮度带读亮度，颜色带读色度）；交付的色调顺序（只有亮度带的坐标才有这个读数）最大回落 {reversal} 亮度（允许 {rev_max}）。",
     " 范围校正被边界连续性门拒绝：候选边缘为 {before}，即使差分归零仍为 {after}（预算 {max}，测得 {transitions} 个交叉，每个都按所属色带自身的选择坐标读取）；交付的色调顺序（只有亮度带的坐标才有这个读数）最大回落 {reversal} 亮度（允许 {rev_max}）。",
     " 边界连续性门丢弃了 {n} 个范围校正：候选边缘为 {before}，预算 {max} 内最大的收缩为 k={k}，其渲染结果与不加该校正的画面逐字节一致——读数 {after}，测得 {transitions} 个交叉，交付的色调顺序回落 {reversal} 亮度（允许 {rev_max}）。无效附加会占用校正预算，并声称做了它并未做的改动。",
-    " 最终边界检查后已拒绝范围校正：合成全画面残差 {after} 超过本阶段接手时的残差 {global} 加容差 {tol}，因此移除了全部 {n} 个范围校正。",
+    " 最终边界检查后已拒绝范围校正：其自身像素 {own_before} → {own_after}，增益须达到 FIT_QUANT {quant}；合成全画面 {global} → {after}（全画面最多变差 {quant}），因此移除了全部 {n} 个范围校正。",
     " 本次拟合的置信度包含 {n} 个已接受的范围校正（最差范围残差 {worst}）；最终全画面残差为 {frame}。",
     " 已从 {band} 颜色色带提出 {label}：该蒙版选中画面的 {share}%，即与该色带自身平均色的色度距离在 {tol} 以内的像素；该色带与目标相差 {residual}。",
     " 已附加 {label}（局部曝光 {ev} EV、色彩增益 [{g0} {g1} {g2}]、饱和度 {sat}）：色带残差 {before} → {after}。由全画面 LINEAR 承载的颜色范围会原生写入 Lightroom 边车。",
@@ -4462,14 +4516,14 @@ pub(crate) static ZH_HANS: [&str; 1507] = [
     " 局部场形状：分块 R2 {r2_tiles}，线性 R2 {r2_linear}，判定 {shape}，有效分块上限 {cap}，结构化桶 [{structured}]。",
     " 局部场亮度段已跳过：桶 {bin}，离散度 {dispersion}/255，上限 {max}/255。",
     " 局部场在 {producer} 后的实现量：全画面 {err_after}，上限 {ceiling}，比例 {realized}。",
-    " 局部场在 {producer} 后停止：跳过 [{skipped}]，余量 {margin}。",
+    " 局部场在 {producer} 后停止：在当前状态重读的局部场从 {global} 最多到 {ceiling}（画面 {err_after}），增益不到余量 {margin}；跳过 [{skipped}]。",
     " 已附加颜色场（{x}x{y}x{b} 个顶点）：整幅 {before} -> {after}，上限 {ceiling}，占比 {realized}，饱和顶点 {saturated}。它只在本机引擎中渲染 —— 经典 XMP 无法描述平滑的局部色场，因此 Lightroom 边车文件会带上这份配方的其余部分，但不含它。",
     " 颜色场的单元准入：{read} 个已测量单元中有 {admitted} 个采用了不带结构支持项的求解，因为在那里目标自身的单元均值能担保其像素无法担保的部分，逐通道增益上限为 {bound}。其余单元保留带结构支持项的求解。",
-    " 颜色场的布局准入：有 {read} 个像素级证据完全读不到的单元位于分割器在两帧里都找到的同一区域内，改按该区域配对来读；其中 {admitted} 个按与已测单元相同的格均值裁定采用了不带结构支持项的求解。",
+    " 颜色场的布局准入：有 {read} 个像素级证据读不到、或只读到其中少数像素的单元位于分割器在两帧里都找到的同一区域内，改按该区域配对来读；其中 {admitted} 个按与已测单元相同的格均值裁定采用了不带结构支持项的求解。",
     " 未附加颜色场：加上色场后的整幅误差 {with} 相比本次反推已经达到的整幅误差（{err_after}）并没有好过 {margin}，因此它没有还能承担的部分。",
     " 在 {stage} 阶段没有解出颜色场：色场求解器找不到可拟合的证据，因此什么都没有测量、也没有附加。",
-    " 已解出的颜色场被退回：它让整幅画面更接近目标，但把 {label} 分区从 {before} 变成 {after}，超出了一个分区所允许付出的 {tol}（逐分区不使画面变差的检查）。",
-    " 已解出的颜色场把 {label} 分区从 {before} 变成 {first}，超出了一个分区所允许付出的 {tol}，于是把该分区固定在它自己的渲染上，避开它重新求解颜色场：带上最终交付的颜色场，该分区读数为 {after}。",
+    " 已解出的颜色场被退回：它让整幅画面更接近目标，但把 {label} 分区从 {before} 变成 {after}，超出了反推自身的取整误差，而颜色场不允许让已附加的分区变差这么多（逐分区不使画面变差的检查）。",
+    " 已解出的颜色场把 {label} 分区从 {before} 变成 {first}，而颜色场不允许让已附加的分区变差，于是把该分区固定在它自己的渲染上，避开它重新求解颜色场：带上最终交付的颜色场，该分区读数为 {after}。",
     " 已解出的颜色场被退回：渲染它把整幅从 {before} 变成 {after}，离目标更远而不是更近（不使画面变差的检查）。",
     " 自由形状场蒙版 {n} 已提出：符号 {sign}，质量 {mass}，证据占比为源图 {share_src}、目标图 {share_tgt}，D={d}，{pixels} 个像素。",
     " 自由形状场蒙版 {n} 已作为引擎位图附加：合成全画面 {err_before} -> {err_after}，跨边界跳变 {step}，其中目标自身边界要求 {asked}；未要求部分的语境计费读数 {charged}。经典 XMP 会以已命名的位图蒙版损失不包含此校正。",
@@ -4510,6 +4564,19 @@ pub(crate) static ZH_HANS: [&str; 1507] = [
     "；",
     "{n}/{planned} 处未修复 — 画面内容不下与瑕疵同等大小的取样区域",
     "已修复 {n}/{total} 个手绘区域——其余超出修饰预算（{max_spots} 区 / {max_bbox}x 包围盒 / {max_disk}x 修复覆盖），保持未动；请少画或画小一些",
+    " 白平衡已按强度预算缩放（增益比 {from} 至 {to}）；请求色偏超出范围。",
+    " 各环节提出的{class}把某个取值范围推向了与其自身证据相反的方向，因此按各格子自己的需求重新估计，并以该估计的 {lambda} 进入联合求解。",
+    " 色偏已交还白平衡：在 {k_before} K / 色调 {tint_before} 之上按拟合原样，通道曲线会在占画面可测色彩 {share} 的色相类内拉开 {fan_before} 度的色相跨度（上限 {limit}），因此沿这些曲线所拉的方向重新求解白平衡。最终发布的是 {k_after} K / 色调 {tint_after}，不带通道曲线：在移动后的白平衡之上重新拟合的曲线没有进入成品配方。移动后的白平衡已按目标自身的 12x8 单元均值担保：画面的 {converged} 更接近目标，{diverged} 反而远离，{aligned} 的移动方向与各自目标要求的方向一致。",
+    " 以下控件已归零：每一个相对于不加它的配方带来的改善，都不到目标函数自身的舍入量：{controls}。",
+    " 区域 {label} 沿用它所细分的那个分区的校正：它自己的求解在自己的像素上读数 {with}，沿用该校正时为 {without}，增益不足 FIT_QUANT {quant}。",
+    " 把全局控件固定在起始值后重新拟合了各分区，采用的是这份配方：整幅读数 {alone}，带全局求解时为 {solved}。全幅控件为之而动的东西，若某个分区自己的校正就能说明，就交给范围更小的那一个。",
+    " 随后逐轴放开共享收缩：影调类控件保留求解值的 {tone}，颜色类控件保留 {colour}——边界门分别读亮度边缘与颜色边缘，一条轴上的接缝不构成另一条轴的证据。",
+    " {label} 区校正按本区像素保留：本区像素 {own_before} → {own_after}，增益至少达到 FIT_QUANT {quant}；全画面 {frame_before} → {frame_after}（全画面最多变差 {quant}）。",
+    " 按导出的方式重读一遍（全尺寸渲染后再缩放）：{full}，拟合预览上是 {preview}，只做标定的基础配方是 {base}。",
+    " 按导出的方式重读一遍（全尺寸渲染后再缩放），成片配方（{full}）没有比只做标定的基础配方（{base}）更接近目标，差距在目标函数自身的舍入以内，所以交付基础配方。",
+    " 按导出的方式重读，这些控件和各自不出手时相比没有赚回自己的成本，已归零：{controls}。",
+    " 颜色场的分轴准入：在整体拒绝该求解的单元中，有 {whole} 个按影调与颜色两个方向分别判读后采用了不带结构支持项的求解，{colour} 个只采用了它的颜色部分，{tone} 个只采用了它的影调部分，每一个都让本单元的均值更接近目标自身的单元均值；只有其余单元保留带结构支持项的求解。",
+    " [这次分析看的是相机内嵌预览，因为无法生成 RAW 的中性显影（{e}）]",
     "明度范围",
     "色相带",
     "位图",
@@ -4524,6 +4591,11 @@ pub(crate) static ZH_HANS: [&str; 1507] = [
     "整幅不退步",
     "边界退步",
     "过渡比目标陡",
+    "证据格",
+    "影调控件",
+    "白平衡",
+    "色度控件",
+    "通道曲线",
     "更新",
     "尚未检查。",
     "正在检查…",
@@ -4542,7 +4614,7 @@ pub(crate) static ZH_HANS: [&str; 1507] = [
     "AutoShade {version} 已发布——见「设置 → 更新」。",
 ];
 
-pub static NAMES: [&str; 1507] = [
+pub static NAMES: [&str; 1531] = [
     "actions.a_pristine_ai_generated_card_has_no_develop_to_s",
     "actions.a_recipe_named_already_exists",
     "actions.a_recipe_needs_a_name",
@@ -4661,6 +4733,12 @@ pub static NAMES: [&str; 1507] = [
     "actions.version_v_deleted",
     "actions.version_v_saved",
     "actions.write_what_to_change_e_g_remove_the_wires_on_the",
+    "ai.fit_level_light",
+    "ai.fit_level_standard",
+    "ai.fit_level_strong",
+    "ai.fit_level_full",
+    "ai.fit_level_reviewed",
+    "ai.fit_level_custom",
     "ai.a_local_model_qwen3_vl_2b_4_3_gb_downloaded_once",
     "ai.adherence",
     "ai.adjust",
@@ -6020,6 +6098,19 @@ pub static NAMES: [&str; 1507] = [
     "rationale.heal_note_sep",
     "rationale.heal_skipped_no_donor",
     "rationale.heal_budget",
+    "rationale.fit_note_wb_budgeted",
+    "rationale.fit_note_seed_scaled",
+    "rationale.fit_note_cast_handed_to_wb_no_curves",
+    "rationale.fit_note_unearned",
+    "rationale.zone_band_keeps_parent",
+    "rationale.zone_alone_shipped",
+    "rationale.zone_boundary_axes",
+    "rationale.zone_shipped_on_own_pixels",
+    "rationale.fit_terminal_full_size",
+    "rationale.fit_terminal_full_size_base",
+    "rationale.fit_terminal_unearned",
+    "rationale.field_axis_admitted",
+    "rationale.analysis_frame_fell_back",
     "value.luma_ranges",
     "value.hue_bands",
     "value.bitmap_carrier",
@@ -6034,6 +6125,11 @@ pub static NAMES: [&str; 1507] = [
     "value.frame_do_no_harm",
     "value.boundary_regression",
     "value.ramp_steeper",
+    "value.evidence_cells",
+    "value.class_tone",
+    "value.class_white_balance",
+    "value.class_chroma_dials",
+    "value.class_channel_curves",
     "update_check.updates",
     "update_check.not_checked_yet",
     "update_check.checking",
@@ -6052,7 +6148,7 @@ pub static NAMES: [&str; 1507] = [
     "update_check.toast_available",
 ];
 
-pub static PLACEHOLDERS: [&[&str]; 1507] = [
+pub static PLACEHOLDERS: [&[&str]; 1531] = [
     &[],
     &["name"],
     &[],
@@ -6170,6 +6266,12 @@ pub static PLACEHOLDERS: [&[&str]; 1507] = [
     &["name"],
     &["n"],
     &["n", "path"],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
     &[],
     &[],
     &[],
@@ -7433,13 +7535,13 @@ pub static PLACEHOLDERS: [&[&str]; 1507] = [
     &[],
     &["after", "asked", "before", "charged", "colour", "colour_charged", "k", "max", "n", "transitions"],
     &["after", "before", "charged", "colour", "colour_charged", "k", "max", "n", "transitions"],
-    &["after", "before", "frame_after", "frame_before", "k", "label"],
+    &["after", "before", "frame_after", "frame_before", "k", "label", "quant"],
     &["after", "before", "charged", "colour", "colour_charged", "max", "transitions"],
     &["after", "before", "ev", "g0", "g1", "g2", "label", "sat"],
     &["after", "before", "ev", "g0", "g1", "g2", "label", "sat"],
     &["label", "s", "t"],
-    &["after", "before", "drift", "floor", "gain", "label", "ratio", "tol"],
-    &["after", "before", "drift", "label", "tol"],
+    &["after", "before", "drift", "label", "own_after", "own_before", "quant"],
+    &["after", "before", "drift", "label", "own_after", "own_before", "quant"],
     &["after", "before", "frame_after", "frame_before", "gain", "label", "texture"],
     &["after", "before", "floor", "frame_after", "frame_before", "label", "zone_after", "zone_before"],
     &["what"],
@@ -7449,7 +7551,7 @@ pub static PLACEHOLDERS: [&[&str]; 1507] = [
     &["before", "label"],
     &["before", "label"],
     &["frame", "n", "worst"],
-    &["multi", "regions", "two"],
+    &["multi", "quant", "regions", "two"],
     &["e"],
     &["n"],
     &["before", "charged", "colour", "colour_charged", "label", "max", "transitions", "why"],
@@ -7473,7 +7575,7 @@ pub static PLACEHOLDERS: [&[&str]; 1507] = [
     &["after", "before", "k", "max", "n", "rev_max", "reversal", "transitions"],
     &["after", "before", "max", "rev_max", "reversal", "transitions"],
     &["after", "before", "k", "max", "n", "rev_max", "reversal", "transitions"],
-    &["after", "global", "n", "tol"],
+    &["after", "global", "n", "own_after", "own_before", "quant"],
     &["frame", "n", "worst"],
     &["band", "label", "residual", "share", "tol"],
     &["after", "before", "ev", "g0", "g1", "g2", "label", "sat"],
@@ -7482,14 +7584,14 @@ pub static PLACEHOLDERS: [&[&str]; 1507] = [
     &["cap", "r2_linear", "r2_tiles", "shape", "structured"],
     &["bin", "dispersion", "max"],
     &["ceiling", "err_after", "producer", "realized"],
-    &["margin", "producer", "skipped"],
+    &["ceiling", "err_after", "global", "margin", "producer", "skipped"],
     &["after", "b", "before", "ceiling", "realized", "saturated", "x", "y"],
     &["admitted", "bound", "read"],
     &["admitted", "read"],
     &["err_after", "margin", "with"],
     &["stage"],
-    &["after", "before", "label", "tol"],
-    &["after", "before", "first", "label", "tol"],
+    &["after", "before", "label"],
+    &["after", "before", "first", "label"],
     &["after", "before"],
     &["d", "mass", "n", "pixels", "share_src", "share_tgt", "sign"],
     &["asked", "charged", "err_after", "err_before", "n", "step"],
@@ -7530,6 +7632,24 @@ pub static PLACEHOLDERS: [&[&str]; 1507] = [
     &[],
     &["n", "planned"],
     &["max_bbox", "max_disk", "max_spots", "n", "total"],
+    &["from", "to"],
+    &["class", "lambda"],
+    &["aligned", "converged", "diverged", "fan_before", "k_after", "k_before", "limit", "share", "tint_after", "tint_before"],
+    &["controls"],
+    &["label", "quant", "with", "without"],
+    &["alone", "solved"],
+    &["colour", "tone"],
+    &["frame_after", "frame_before", "label", "own_after", "own_before", "quant"],
+    &["base", "full", "preview"],
+    &["base", "full"],
+    &["controls"],
+    &["colour", "tone", "whole"],
+    &["e"],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
     &[],
     &[],
     &[],
@@ -7563,13 +7683,7 @@ pub static PLACEHOLDERS: [&[&str]; 1507] = [
 ];
 
 /// Every rationale note template, in the default locale's order.
-pub static RATIONALE_KEYS: [Key; 209] = [
-    Key::Resource(1268),
-    Key::Resource(1269),
-    Key::Resource(1270),
-    Key::Resource(1271),
-    Key::Resource(1272),
-    Key::Resource(1273),
+pub static RATIONALE_KEYS: [Key; 222] = [
     Key::Resource(1274),
     Key::Resource(1275),
     Key::Resource(1276),
@@ -7773,10 +7887,6 @@ pub static RATIONALE_KEYS: [Key; 209] = [
     Key::Resource(1474),
     Key::Resource(1475),
     Key::Resource(1476),
-];
-
-/// The `rationale::values::ALL` key set, in `value.toml` order.
-pub static VALUE_KEYS: [Key; 14] = [
     Key::Resource(1477),
     Key::Resource(1478),
     Key::Resource(1479),
@@ -7791,219 +7901,260 @@ pub static VALUE_KEYS: [Key; 14] = [
     Key::Resource(1488),
     Key::Resource(1489),
     Key::Resource(1490),
+    Key::Resource(1491),
+    Key::Resource(1492),
+    Key::Resource(1493),
+    Key::Resource(1494),
+    Key::Resource(1495),
+];
+
+/// The `rationale::values::ALL` key set, in `value.toml` order.
+pub static VALUE_KEYS: [Key; 19] = [
+    Key::Resource(1496),
+    Key::Resource(1497),
+    Key::Resource(1498),
+    Key::Resource(1499),
+    Key::Resource(1500),
+    Key::Resource(1501),
+    Key::Resource(1502),
+    Key::Resource(1503),
+    Key::Resource(1504),
+    Key::Resource(1505),
+    Key::Resource(1506),
+    Key::Resource(1507),
+    Key::Resource(1508),
+    Key::Resource(1509),
+    Key::Resource(1510),
+    Key::Resource(1511),
+    Key::Resource(1512),
+    Key::Resource(1513),
+    Key::Resource(1514),
 ];
 
 /// The producers' spelling of the rationale template keys
 /// (`rationale::keys` re-exports this module).
 pub mod rationale_keys {
     use super::Key;
-    pub const FIT_SUMMARY_WITH_CURVE: Key = super::Key::Resource(1268);
-    pub const FIT_SUMMARY_NO_CURVE: Key = super::Key::Resource(1269);
-    pub const FIT_SUMMARY_ATMOSPHERE: Key = super::Key::Resource(1270);
-    pub const FIT_NOTE_PAIRING_PIXEL: Key = super::Key::Resource(1271);
-    pub const FIT_NOTE_PAIRING_CELL: Key = super::Key::Resource(1272);
-    pub const FIT_NOTE_MODE_MARGIN: Key = super::Key::Resource(1273);
-    pub const FIT_NOTE_WB_CELLS_REFUSED: Key = super::Key::Resource(1274);
-    pub const FIT_NOTE_WB_CELLS_VOUCHED: Key = super::Key::Resource(1275);
-    pub const FIT_NOTE_WB_CELLS_VOUCHED_AT_SHARE: Key = super::Key::Resource(1276);
-    pub const FIT_NOTE_FAR: Key = super::Key::Resource(1277);
-    pub const FIT_NOTE_SAT_PEGGED: Key = super::Key::Resource(1278);
-    pub const FIT_NOTE_ATMOSPHERE_SAT_PEGGED: Key = super::Key::Resource(1279);
-    pub const FIT_NOTE_ATMOSPHERE_CONFIDENCE: Key = super::Key::Resource(1280);
-    pub const FIT_NOTE_ATMOSPHERE_POPULATION_EVIDENCE: Key = super::Key::Resource(1281);
-    pub const FIT_NOTE_WB_CLAMPED: Key = super::Key::Resource(1282);
-    pub const FIT_NOTE_WB_WITHHELD_FOREIGN_HUE: Key = super::Key::Resource(1283);
-    pub const FIT_NOTE_WB_WITHHELD_ROTATION: Key = super::Key::Resource(1284);
-    pub const FIT_NOTE_WB_SEARCH_BOUND: Key = super::Key::Resource(1285);
-    pub const FIT_NOTE_CAST_ADMITTED_BY_STRENGTH: Key = super::Key::Resource(1286);
-    pub const FIT_NOTE_CAST_ADMITTED: Key = super::Key::Resource(1287);
-    pub const FIT_NOTE_CAST_ADMITTED_FOREIGN: Key = super::Key::Resource(1288);
-    pub const FIT_NOTE_CAST_ADMITTED_FOREIGN_NA: Key = super::Key::Resource(1289);
-    pub const FIT_NOTE_CAST_ADMITTED_FAN: Key = super::Key::Resource(1290);
-    pub const FIT_NOTE_CAST_ADMITTED_FAN_NA: Key = super::Key::Resource(1291);
-    pub const FIT_NOTE_CAST_HUE_FANNED: Key = super::Key::Resource(1292);
-    pub const FIT_NOTE_CAST_PROJECTED: Key = super::Key::Resource(1293);
-    pub const FIT_NOTE_CAST_PROJECTED_FAN: Key = super::Key::Resource(1294);
-    pub const FIT_NOTE_CAST_PROJECTED_FAN_NA: Key = super::Key::Resource(1295);
-    pub const FIT_NOTE_DELIVERED_FAN: Key = super::Key::Resource(1296);
-    pub const FIT_NOTE_DELIVERED_FAN_UNCAUSED: Key = super::Key::Resource(1297);
-    pub const FIT_NOTE_CAST_HANDED_TO_WB: Key = super::Key::Resource(1298);
-    pub const FIT_NOTE_GLOBAL_CAST: Key = super::Key::Resource(1299);
-    pub const FIT_NOTE_VETO_DISCLOSED: Key = super::Key::Resource(1300);
-    pub const FIT_NOTE_STRENGTH: Key = super::Key::Resource(1301);
-    pub const FIT_DEGENERATE: Key = super::Key::Resource(1302);
-    pub const FIT_NOTE_TONE_WITHHELD_HARM: Key = super::Key::Resource(1303);
-    pub const FIT_NOTE_CURVE_WITHHELD_HARM: Key = super::Key::Resource(1304);
-    pub const FIT_NOTE_REGRESSED: Key = super::Key::Resource(1305);
-    pub const FIT_NOTE_SAT_REDUCED: Key = super::Key::Resource(1306);
-    pub const FIT_NOTE_REHUE_BLOCKED: Key = super::Key::Resource(1307);
-    pub const FIT_NOTE_CAST_REJECTED: Key = super::Key::Resource(1308);
-    pub const FIT_NOTE_JOINT: Key = super::Key::Resource(1309);
-    pub const FIT_NOTE_JOINT_NONE: Key = super::Key::Resource(1310);
-    pub const FIT_NOTE_JOINT_MISS: Key = super::Key::Resource(1311);
-    pub const FIT_NOTE_JOINT_REFUSED: Key = super::Key::Resource(1312);
-    pub const FIT_NOTE_JOINT_REGRESSED: Key = super::Key::Resource(1313);
-    pub const FIT_NOTE_EVIDENCE_CONTRADICTED: Key = super::Key::Resource(1314);
-    pub const FIT_NOTE_EVIDENCE_UNMEASURABLE: Key = super::Key::Resource(1315);
-    pub const FIT_NOTE_UNREPRESENTED: Key = super::Key::Resource(1316);
-    pub const FIT_NOTE_ATMOSPHERE_UNREPRESENTED: Key = super::Key::Resource(1317);
-    pub const FIT_NOTE_DEEP_ADOPTED: Key = super::Key::Resource(1318);
-    pub const FIT_NOTE_NOT_SAME_FRAME: Key = super::Key::Resource(1319);
-    pub const FIT_SUMMARY_WITH_CURVE_PAIRED: Key = super::Key::Resource(1320);
-    pub const FIT_SUMMARY_NO_CURVE_PAIRED: Key = super::Key::Resource(1321);
-    pub const FIT_NOTE_ROBUST_REJECTED: Key = super::Key::Resource(1322);
-    pub const ZONE_ROBUST_REJECTED: Key = super::Key::Resource(1323);
-    pub const FIT_NOTE_VOUCHED_CONVERGENCE: Key = super::Key::Resource(1324);
-    pub const FIT_NOTE_CAST_CELLS_VOUCHED: Key = super::Key::Resource(1325);
-    pub const FIT_NOTE_EVIDENCE_WITHHELD: Key = super::Key::Resource(1326);
-    pub const FIT_NOTE_DETAIL: Key = super::Key::Resource(1327);
-    pub const FIT_NOTE_DETAIL_WITHHELD: Key = super::Key::Resource(1328);
-    pub const FIT_NOTE_HSL_BANDS: Key = super::Key::Resource(1329);
-    pub const FIT_NOTE_HSL_BANDS_VOUCHED: Key = super::Key::Resource(1330);
-    pub const FIT_NOTE_COLOR_GRADE: Key = super::Key::Resource(1331);
-    pub const FIT_NOTE_COLOR_GRADE_HELD: Key = super::Key::Resource(1332);
-    pub const FIT_NOTE_HSL_WITHDRAWN_ERROR: Key = super::Key::Resource(1333);
-    pub const FIT_NOTE_HSL_WITHDRAWN_BLIND: Key = super::Key::Resource(1334);
-    pub const FIT_ATMOSPHERE_REFERENCE_POPULATION: Key = super::Key::Resource(1335);
-    pub const FIT_ATMOSPHERE_REFERENCE_UNPAIRED: Key = super::Key::Resource(1336);
-    pub const FIT_ATMOSPHERE_REFERENCE_EXCLUDED: Key = super::Key::Resource(1337);
-    pub const FIT_ATMOSPHERE_REFERENCE_SHARED: Key = super::Key::Resource(1338);
-    pub const FIT_ATMOSPHERE_REFERENCE_THIN: Key = super::Key::Resource(1339);
-    pub const FIT_ATMOSPHERE_REFERENCE_UNMEASURED: Key = super::Key::Resource(1340);
-    pub const FIT_CORRESPONDENCE: Key = super::Key::Resource(1341);
-    pub const FIT_CORRESPONDENCE_UNAVAILABLE: Key = super::Key::Resource(1342);
-    pub const ZONED_UNAVAILABLE: Key = super::Key::Resource(1343);
-    pub const ZONED_NO_PARTITION: Key = super::Key::Resource(1344);
-    pub const ZONE_TOO_SMALL: Key = super::Key::Resource(1345);
-    pub const ZONE_MODE_FULL: Key = super::Key::Resource(1346);
-    pub const ZONE_MODE_ATMOSPHERE: Key = super::Key::Resource(1347);
-    pub const ZONE_QUALITY_PASSED: Key = super::Key::Resource(1348);
-    pub const ZONE_QUALITY_TEXTURE_FAILED: Key = super::Key::Resource(1349);
-    pub const ZONE_QUALITY_CLIPPING_FAILED: Key = super::Key::Resource(1350);
-    pub const ZONE_COLOUR_WITHHELD_BY_QUALITY: Key = super::Key::Resource(1351);
-    pub const ZONE_EVIDENCE_WITHHELD_COLOUR: Key = super::Key::Resource(1352);
-    pub const ZONE_EVIDENCE_WITHHELD_TONE: Key = super::Key::Resource(1353);
-    pub const ZONE_EVIDENCE_WITHHELD_COLOUR_CELLS: Key = super::Key::Resource(1354);
-    pub const ZONE_EVIDENCE_WITHHELD_TONE_CELLS: Key = super::Key::Resource(1355);
-    pub const ZONE_COLOUR_VOUCHED_BY_CELLS: Key = super::Key::Resource(1356);
-    pub const ZONE_TONE_VOUCHED_BY_CELLS: Key = super::Key::Resource(1357);
-    pub const ZONE_COLOUR_VOUCHED_BY_PIXELS: Key = super::Key::Resource(1358);
-    pub const ZONE_TINTED: Key = super::Key::Resource(1359);
-    pub const ZONE_COLOUR_VOUCHED_AT_SHARE: Key = super::Key::Resource(1360);
-    pub const ZONE_TONE_VOUCHED_AT_SHARE: Key = super::Key::Resource(1361);
-    pub const TILE_MASK_CARRIER: Key = super::Key::Resource(1362);
-    pub const ZONE_SUBZONES_ATTACHED: Key = super::Key::Resource(1363);
-    pub const ZONE_SUBZONES_NOT_EARNED: Key = super::Key::Resource(1364);
-    pub const ZONE_SUBZONES_REGRESSED: Key = super::Key::Resource(1365);
-    pub const ZONE_PAIRING_SCALE: Key = super::Key::Resource(1366);
-    pub const ZONE_TONE_PAIRING_DILUTED: Key = super::Key::Resource(1367);
-    pub const DETAIL_ATTACHED: Key = super::Key::Resource(1368);
-    pub const DETAIL_UNPAIRED: Key = super::Key::Resource(1369);
-    pub const DETAIL_ALREADY_MATCHED: Key = super::Key::Resource(1370);
-    pub const DETAIL_NOT_ON_STRUCTURE: Key = super::Key::Resource(1371);
-    pub const DETAIL_NO_STRUCTURE: Key = super::Key::Resource(1372);
-    pub const DETAIL_REFUSED_QUALITY: Key = super::Key::Resource(1373);
-    pub const DETAIL_REFUSED_ENERGY: Key = super::Key::Resource(1374);
-    pub const DETAIL_REFUSED_FRAME: Key = super::Key::Resource(1375);
-    pub const DETAIL_REFUSED_REACH: Key = super::Key::Resource(1376);
-    pub const ZONE_SHARE_NO_CORRECTION: Key = super::Key::Resource(1377);
-    pub const ZONE_BOUNDARY_PASSED: Key = super::Key::Resource(1378);
-    pub const ZONE_BOUNDARY_INERT: Key = super::Key::Resource(1379);
-    pub const ZONE_SHRUNK_REFUSED: Key = super::Key::Resource(1380);
-    pub const ZONE_BOUNDARY_DROPPED: Key = super::Key::Resource(1381);
-    pub const ZONE_ATTACHED: Key = super::Key::Resource(1382);
-    pub const ZONE_ATTACHED_AI: Key = super::Key::Resource(1383);
-    pub const ZONE_SHARE_MISMATCH: Key = super::Key::Resource(1384);
-    pub const ZONE_DROPPED: Key = super::Key::Resource(1385);
-    pub const ZONE_ATMOSPHERE_DROPPED: Key = super::Key::Resource(1386);
-    pub const ZONE_STRICTLY_BETTER: Key = super::Key::Resource(1387);
-    pub const ZONE_DISTRIBUTION_MATCHED: Key = super::Key::Resource(1388);
-    pub const FIT_RESIDUAL_PRE_CALIBRATION: Key = super::Key::Resource(1389);
-    pub const TARGET_GEOMETRY_CORRECTED: Key = super::Key::Resource(1390);
-    pub const TARGET_GEOMETRY_AS_SHOT: Key = super::Key::Resource(1391);
-    pub const TARGET_GEOMETRY_AMBIGUOUS: Key = super::Key::Resource(1392);
-    pub const ZONE_ALREADY_MATCHED: Key = super::Key::Resource(1393);
-    pub const ZONE_NO_MOVEMENT_SURVIVED: Key = super::Key::Resource(1394);
-    pub const ZONE_CONFIDENCE: Key = super::Key::Resource(1395);
-    pub const REGION_FRAME_REFUSED: Key = super::Key::Resource(1396);
-    pub const SEMANTIC_REGIONS_UNAVAILABLE: Key = super::Key::Resource(1397);
-    pub const SEMANTIC_REGIONS_NONE: Key = super::Key::Resource(1398);
-    pub const REGION_BOUNDARY_REFUSED: Key = super::Key::Resource(1399);
-    pub const TILE_ELIGIBLE: Key = super::Key::Resource(1400);
-    pub const TILE_ATTACHED: Key = super::Key::Resource(1401);
-    pub const TILE_ABSTAINED: Key = super::Key::Resource(1402);
-    pub const TILE_SWEEP: Key = super::Key::Resource(1403);
-    pub const TILE_DEPTH_CAP: Key = super::Key::Resource(1404);
-    pub const TILE_BOUNDARY_PASSED: Key = super::Key::Resource(1405);
-    pub const TILE_BOUNDARY_REFUSED: Key = super::Key::Resource(1406);
-    pub const MASK_REFINEMENT_KEPT: Key = super::Key::Resource(1407);
-    pub const MASK_REFINEMENT_ABSTAINED: Key = super::Key::Resource(1408);
-    pub const MASK_FEATHER_WIDENED: Key = super::Key::Resource(1409);
-    pub const MASK_EDGE_MATTED: Key = super::Key::Resource(1410);
-    pub const MASK_EDGE_MATTE_ABSTAINED: Key = super::Key::Resource(1411);
-    pub const MASK_HOLES_FILLED: Key = super::Key::Resource(1412);
-    pub const MASK_FEATHER_ABSTAINED: Key = super::Key::Resource(1413);
-    pub const RANGE_ATTACHED: Key = super::Key::Resource(1414);
-    pub const RANGE_ABSTAINED: Key = super::Key::Resource(1415);
-    pub const RANGE_MERGED: Key = super::Key::Resource(1416);
-    pub const RANGE_BOUNDARY_PASSED: Key = super::Key::Resource(1417);
-    pub const RANGE_BOUNDARY_REFUSED: Key = super::Key::Resource(1418);
-    pub const RANGE_BOUNDARY_INERT: Key = super::Key::Resource(1419);
-    pub const RANGE_FRAME_REFUSED: Key = super::Key::Resource(1420);
-    pub const RANGE_CONFIDENCE: Key = super::Key::Resource(1421);
-    pub const COLOUR_RANGE_PROPOSED: Key = super::Key::Resource(1422);
-    pub const COLOUR_RANGE_ATTACHED: Key = super::Key::Resource(1423);
-    pub const COLOUR_RANGE_ABSTAINED: Key = super::Key::Resource(1424);
-    pub const LOCAL_CEILING: Key = super::Key::Resource(1425);
-    pub const LOCAL_SHAPE: Key = super::Key::Resource(1426);
-    pub const LOCAL_BAND_SKIPPED: Key = super::Key::Resource(1427);
-    pub const LOCAL_REALIZED: Key = super::Key::Resource(1428);
-    pub const LOCAL_STOP: Key = super::Key::Resource(1429);
-    pub const FIELD_ATTACHED: Key = super::Key::Resource(1430);
-    pub const FIELD_CELLS_ADMITTED: Key = super::Key::Resource(1431);
-    pub const FIELD_LAYOUT_ADMITTED: Key = super::Key::Resource(1432);
-    pub const FIELD_WITHHELD: Key = super::Key::Resource(1433);
-    pub const FIELD_UNSOLVED: Key = super::Key::Resource(1434);
-    pub const FIELD_ZONE_REGRESSED: Key = super::Key::Resource(1435);
-    pub const FIELD_ZONE_PINNED: Key = super::Key::Resource(1436);
-    pub const FIELD_REGRESSED: Key = super::Key::Resource(1437);
-    pub const FIELD_MASK_PROPOSED: Key = super::Key::Resource(1438);
-    pub const FIELD_MASK_ATTACHED: Key = super::Key::Resource(1439);
-    pub const FIELD_MASK_REFUSED: Key = super::Key::Resource(1440);
-    pub const ZONE_TONE_UNSUPPORTED: Key = super::Key::Resource(1441);
-    pub const FIELD_MASK_WITHHELD: Key = super::Key::Resource(1442);
-    pub const FIELD_MASK_NONE: Key = super::Key::Resource(1443);
-    pub const REVISION_FAILED: Key = super::Key::Resource(1444);
-    pub const REVISION_VERIFY_FAILED: Key = super::Key::Resource(1445);
-    pub const STYLE_UNAVAILABLE: Key = super::Key::Resource(1446);
-    pub const STYLE_NO_REFERENCE: Key = super::Key::Resource(1447);
-    pub const STYLE_NEIGHBOURS: Key = super::Key::Resource(1448);
-    pub const STYLE_REF_IMAGE: Key = super::Key::Resource(1449);
-    pub const STYLE_REF_IMAGE_FAILED: Key = super::Key::Resource(1450);
-    pub const ADVISOR_NOTE_DIRECTION_ADHERENCE: Key = super::Key::Resource(1451);
-    pub const MASKS_NOT_PRESERVED: Key = super::Key::Resource(1452);
-    pub const AI_MASKS_SEGMENTED: Key = super::Key::Resource(1453);
-    pub const AI_MASK_NOT_CUT: Key = super::Key::Resource(1454);
-    pub const FACE_MASKS_OUTLINED: Key = super::Key::Resource(1455);
-    pub const FACE_MASK_LEFT_OUT: Key = super::Key::Resource(1456);
-    pub const PROPOSAL_LIMITS_DISCARDED: Key = super::Key::Resource(1457);
-    pub const HSL_AXIS_LENGTH_REPAIRED: Key = super::Key::Resource(1458);
-    pub const JUDGE_SCORE: Key = super::Key::Resource(1459);
-    pub const JUDGE_ADOPTED: Key = super::Key::Resource(1460);
-    pub const JUDGE_KEPT: Key = super::Key::Resource(1461);
-    pub const JUDGE_UNCHANGED: Key = super::Key::Resource(1462);
-    pub const JUDGE_ROUND_FAILED: Key = super::Key::Resource(1463);
-    pub const JUDGE_REJUDGE_FAILED: Key = super::Key::Resource(1464);
-    pub const JUDGE_UNAVAILABLE: Key = super::Key::Resource(1465);
-    pub const JUDGE_ROUND: Key = super::Key::Resource(1466);
-    pub const THINK_SCENE: Key = super::Key::Resource(1467);
-    pub const THINK_LOOK: Key = super::Key::Resource(1468);
-    pub const THINK_CRITIQUE: Key = super::Key::Resource(1469);
-    pub const PIXEL_TOOLS: Key = super::Key::Resource(1470);
-    pub const HEURISTIC_UNAVAILABLE: Key = super::Key::Resource(1471);
-    pub const HEURISTIC_NO_KEY: Key = super::Key::Resource(1472);
-    pub const HEAL_DETECT_FAILED: Key = super::Key::Resource(1473);
-    pub const HEAL_NOTE_SEP: Key = super::Key::Resource(1474);
-    pub const HEAL_SKIPPED_NO_DONOR: Key = super::Key::Resource(1475);
-    pub const HEAL_BUDGET: Key = super::Key::Resource(1476);
+    pub const FIT_SUMMARY_WITH_CURVE: Key = super::Key::Resource(1274);
+    pub const FIT_SUMMARY_NO_CURVE: Key = super::Key::Resource(1275);
+    pub const FIT_SUMMARY_ATMOSPHERE: Key = super::Key::Resource(1276);
+    pub const FIT_NOTE_PAIRING_PIXEL: Key = super::Key::Resource(1277);
+    pub const FIT_NOTE_PAIRING_CELL: Key = super::Key::Resource(1278);
+    pub const FIT_NOTE_MODE_MARGIN: Key = super::Key::Resource(1279);
+    pub const FIT_NOTE_WB_CELLS_REFUSED: Key = super::Key::Resource(1280);
+    pub const FIT_NOTE_WB_CELLS_VOUCHED: Key = super::Key::Resource(1281);
+    pub const FIT_NOTE_WB_CELLS_VOUCHED_AT_SHARE: Key = super::Key::Resource(1282);
+    pub const FIT_NOTE_FAR: Key = super::Key::Resource(1283);
+    pub const FIT_NOTE_SAT_PEGGED: Key = super::Key::Resource(1284);
+    pub const FIT_NOTE_ATMOSPHERE_SAT_PEGGED: Key = super::Key::Resource(1285);
+    pub const FIT_NOTE_ATMOSPHERE_CONFIDENCE: Key = super::Key::Resource(1286);
+    pub const FIT_NOTE_ATMOSPHERE_POPULATION_EVIDENCE: Key = super::Key::Resource(1287);
+    pub const FIT_NOTE_WB_CLAMPED: Key = super::Key::Resource(1288);
+    pub const FIT_NOTE_WB_WITHHELD_FOREIGN_HUE: Key = super::Key::Resource(1289);
+    pub const FIT_NOTE_WB_WITHHELD_ROTATION: Key = super::Key::Resource(1290);
+    pub const FIT_NOTE_WB_SEARCH_BOUND: Key = super::Key::Resource(1291);
+    pub const FIT_NOTE_CAST_ADMITTED_BY_STRENGTH: Key = super::Key::Resource(1292);
+    pub const FIT_NOTE_CAST_ADMITTED: Key = super::Key::Resource(1293);
+    pub const FIT_NOTE_CAST_ADMITTED_FOREIGN: Key = super::Key::Resource(1294);
+    pub const FIT_NOTE_CAST_ADMITTED_FOREIGN_NA: Key = super::Key::Resource(1295);
+    pub const FIT_NOTE_CAST_ADMITTED_FAN: Key = super::Key::Resource(1296);
+    pub const FIT_NOTE_CAST_ADMITTED_FAN_NA: Key = super::Key::Resource(1297);
+    pub const FIT_NOTE_CAST_HUE_FANNED: Key = super::Key::Resource(1298);
+    pub const FIT_NOTE_CAST_PROJECTED: Key = super::Key::Resource(1299);
+    pub const FIT_NOTE_CAST_PROJECTED_FAN: Key = super::Key::Resource(1300);
+    pub const FIT_NOTE_CAST_PROJECTED_FAN_NA: Key = super::Key::Resource(1301);
+    pub const FIT_NOTE_DELIVERED_FAN: Key = super::Key::Resource(1302);
+    pub const FIT_NOTE_DELIVERED_FAN_UNCAUSED: Key = super::Key::Resource(1303);
+    pub const FIT_NOTE_CAST_HANDED_TO_WB: Key = super::Key::Resource(1304);
+    pub const FIT_NOTE_GLOBAL_CAST: Key = super::Key::Resource(1305);
+    pub const FIT_NOTE_VETO_DISCLOSED: Key = super::Key::Resource(1306);
+    pub const FIT_NOTE_STRENGTH: Key = super::Key::Resource(1307);
+    pub const FIT_DEGENERATE: Key = super::Key::Resource(1308);
+    pub const FIT_NOTE_TONE_WITHHELD_HARM: Key = super::Key::Resource(1309);
+    pub const FIT_NOTE_CURVE_WITHHELD_HARM: Key = super::Key::Resource(1310);
+    pub const FIT_NOTE_REGRESSED: Key = super::Key::Resource(1311);
+    pub const FIT_NOTE_SAT_REDUCED: Key = super::Key::Resource(1312);
+    pub const FIT_NOTE_REHUE_BLOCKED: Key = super::Key::Resource(1313);
+    pub const FIT_NOTE_CAST_REJECTED: Key = super::Key::Resource(1314);
+    pub const FIT_NOTE_JOINT: Key = super::Key::Resource(1315);
+    pub const FIT_NOTE_JOINT_NONE: Key = super::Key::Resource(1316);
+    pub const FIT_NOTE_JOINT_MISS: Key = super::Key::Resource(1317);
+    pub const FIT_NOTE_JOINT_REFUSED: Key = super::Key::Resource(1318);
+    pub const FIT_NOTE_JOINT_REGRESSED: Key = super::Key::Resource(1319);
+    pub const FIT_NOTE_EVIDENCE_CONTRADICTED: Key = super::Key::Resource(1320);
+    pub const FIT_NOTE_EVIDENCE_UNMEASURABLE: Key = super::Key::Resource(1321);
+    pub const FIT_NOTE_UNREPRESENTED: Key = super::Key::Resource(1322);
+    pub const FIT_NOTE_ATMOSPHERE_UNREPRESENTED: Key = super::Key::Resource(1323);
+    pub const FIT_NOTE_DEEP_ADOPTED: Key = super::Key::Resource(1324);
+    pub const FIT_NOTE_NOT_SAME_FRAME: Key = super::Key::Resource(1325);
+    pub const FIT_SUMMARY_WITH_CURVE_PAIRED: Key = super::Key::Resource(1326);
+    pub const FIT_SUMMARY_NO_CURVE_PAIRED: Key = super::Key::Resource(1327);
+    pub const FIT_NOTE_ROBUST_REJECTED: Key = super::Key::Resource(1328);
+    pub const ZONE_ROBUST_REJECTED: Key = super::Key::Resource(1329);
+    pub const FIT_NOTE_VOUCHED_CONVERGENCE: Key = super::Key::Resource(1330);
+    pub const FIT_NOTE_CAST_CELLS_VOUCHED: Key = super::Key::Resource(1331);
+    pub const FIT_NOTE_EVIDENCE_WITHHELD: Key = super::Key::Resource(1332);
+    pub const FIT_NOTE_DETAIL: Key = super::Key::Resource(1333);
+    pub const FIT_NOTE_DETAIL_WITHHELD: Key = super::Key::Resource(1334);
+    pub const FIT_NOTE_HSL_BANDS: Key = super::Key::Resource(1335);
+    pub const FIT_NOTE_HSL_BANDS_VOUCHED: Key = super::Key::Resource(1336);
+    pub const FIT_NOTE_COLOR_GRADE: Key = super::Key::Resource(1337);
+    pub const FIT_NOTE_COLOR_GRADE_HELD: Key = super::Key::Resource(1338);
+    pub const FIT_NOTE_HSL_WITHDRAWN_ERROR: Key = super::Key::Resource(1339);
+    pub const FIT_NOTE_HSL_WITHDRAWN_BLIND: Key = super::Key::Resource(1340);
+    pub const FIT_ATMOSPHERE_REFERENCE_POPULATION: Key = super::Key::Resource(1341);
+    pub const FIT_ATMOSPHERE_REFERENCE_UNPAIRED: Key = super::Key::Resource(1342);
+    pub const FIT_ATMOSPHERE_REFERENCE_EXCLUDED: Key = super::Key::Resource(1343);
+    pub const FIT_ATMOSPHERE_REFERENCE_SHARED: Key = super::Key::Resource(1344);
+    pub const FIT_ATMOSPHERE_REFERENCE_THIN: Key = super::Key::Resource(1345);
+    pub const FIT_ATMOSPHERE_REFERENCE_UNMEASURED: Key = super::Key::Resource(1346);
+    pub const FIT_CORRESPONDENCE: Key = super::Key::Resource(1347);
+    pub const FIT_CORRESPONDENCE_UNAVAILABLE: Key = super::Key::Resource(1348);
+    pub const ZONED_UNAVAILABLE: Key = super::Key::Resource(1349);
+    pub const ZONED_NO_PARTITION: Key = super::Key::Resource(1350);
+    pub const ZONE_TOO_SMALL: Key = super::Key::Resource(1351);
+    pub const ZONE_MODE_FULL: Key = super::Key::Resource(1352);
+    pub const ZONE_MODE_ATMOSPHERE: Key = super::Key::Resource(1353);
+    pub const ZONE_QUALITY_PASSED: Key = super::Key::Resource(1354);
+    pub const ZONE_QUALITY_TEXTURE_FAILED: Key = super::Key::Resource(1355);
+    pub const ZONE_QUALITY_CLIPPING_FAILED: Key = super::Key::Resource(1356);
+    pub const ZONE_COLOUR_WITHHELD_BY_QUALITY: Key = super::Key::Resource(1357);
+    pub const ZONE_EVIDENCE_WITHHELD_COLOUR: Key = super::Key::Resource(1358);
+    pub const ZONE_EVIDENCE_WITHHELD_TONE: Key = super::Key::Resource(1359);
+    pub const ZONE_EVIDENCE_WITHHELD_COLOUR_CELLS: Key = super::Key::Resource(1360);
+    pub const ZONE_EVIDENCE_WITHHELD_TONE_CELLS: Key = super::Key::Resource(1361);
+    pub const ZONE_COLOUR_VOUCHED_BY_CELLS: Key = super::Key::Resource(1362);
+    pub const ZONE_TONE_VOUCHED_BY_CELLS: Key = super::Key::Resource(1363);
+    pub const ZONE_COLOUR_VOUCHED_BY_PIXELS: Key = super::Key::Resource(1364);
+    pub const ZONE_TINTED: Key = super::Key::Resource(1365);
+    pub const ZONE_COLOUR_VOUCHED_AT_SHARE: Key = super::Key::Resource(1366);
+    pub const ZONE_TONE_VOUCHED_AT_SHARE: Key = super::Key::Resource(1367);
+    pub const TILE_MASK_CARRIER: Key = super::Key::Resource(1368);
+    pub const ZONE_SUBZONES_ATTACHED: Key = super::Key::Resource(1369);
+    pub const ZONE_SUBZONES_NOT_EARNED: Key = super::Key::Resource(1370);
+    pub const ZONE_SUBZONES_REGRESSED: Key = super::Key::Resource(1371);
+    pub const ZONE_PAIRING_SCALE: Key = super::Key::Resource(1372);
+    pub const ZONE_TONE_PAIRING_DILUTED: Key = super::Key::Resource(1373);
+    pub const DETAIL_ATTACHED: Key = super::Key::Resource(1374);
+    pub const DETAIL_UNPAIRED: Key = super::Key::Resource(1375);
+    pub const DETAIL_ALREADY_MATCHED: Key = super::Key::Resource(1376);
+    pub const DETAIL_NOT_ON_STRUCTURE: Key = super::Key::Resource(1377);
+    pub const DETAIL_NO_STRUCTURE: Key = super::Key::Resource(1378);
+    pub const DETAIL_REFUSED_QUALITY: Key = super::Key::Resource(1379);
+    pub const DETAIL_REFUSED_ENERGY: Key = super::Key::Resource(1380);
+    pub const DETAIL_REFUSED_FRAME: Key = super::Key::Resource(1381);
+    pub const DETAIL_REFUSED_REACH: Key = super::Key::Resource(1382);
+    pub const ZONE_SHARE_NO_CORRECTION: Key = super::Key::Resource(1383);
+    pub const ZONE_BOUNDARY_PASSED: Key = super::Key::Resource(1384);
+    pub const ZONE_BOUNDARY_INERT: Key = super::Key::Resource(1385);
+    pub const ZONE_SHRUNK_REFUSED: Key = super::Key::Resource(1386);
+    pub const ZONE_BOUNDARY_DROPPED: Key = super::Key::Resource(1387);
+    pub const ZONE_ATTACHED: Key = super::Key::Resource(1388);
+    pub const ZONE_ATTACHED_AI: Key = super::Key::Resource(1389);
+    pub const ZONE_SHARE_MISMATCH: Key = super::Key::Resource(1390);
+    pub const ZONE_DROPPED: Key = super::Key::Resource(1391);
+    pub const ZONE_ATMOSPHERE_DROPPED: Key = super::Key::Resource(1392);
+    pub const ZONE_STRICTLY_BETTER: Key = super::Key::Resource(1393);
+    pub const ZONE_DISTRIBUTION_MATCHED: Key = super::Key::Resource(1394);
+    pub const FIT_RESIDUAL_PRE_CALIBRATION: Key = super::Key::Resource(1395);
+    pub const TARGET_GEOMETRY_CORRECTED: Key = super::Key::Resource(1396);
+    pub const TARGET_GEOMETRY_AS_SHOT: Key = super::Key::Resource(1397);
+    pub const TARGET_GEOMETRY_AMBIGUOUS: Key = super::Key::Resource(1398);
+    pub const ZONE_ALREADY_MATCHED: Key = super::Key::Resource(1399);
+    pub const ZONE_NO_MOVEMENT_SURVIVED: Key = super::Key::Resource(1400);
+    pub const ZONE_CONFIDENCE: Key = super::Key::Resource(1401);
+    pub const REGION_FRAME_REFUSED: Key = super::Key::Resource(1402);
+    pub const SEMANTIC_REGIONS_UNAVAILABLE: Key = super::Key::Resource(1403);
+    pub const SEMANTIC_REGIONS_NONE: Key = super::Key::Resource(1404);
+    pub const REGION_BOUNDARY_REFUSED: Key = super::Key::Resource(1405);
+    pub const TILE_ELIGIBLE: Key = super::Key::Resource(1406);
+    pub const TILE_ATTACHED: Key = super::Key::Resource(1407);
+    pub const TILE_ABSTAINED: Key = super::Key::Resource(1408);
+    pub const TILE_SWEEP: Key = super::Key::Resource(1409);
+    pub const TILE_DEPTH_CAP: Key = super::Key::Resource(1410);
+    pub const TILE_BOUNDARY_PASSED: Key = super::Key::Resource(1411);
+    pub const TILE_BOUNDARY_REFUSED: Key = super::Key::Resource(1412);
+    pub const MASK_REFINEMENT_KEPT: Key = super::Key::Resource(1413);
+    pub const MASK_REFINEMENT_ABSTAINED: Key = super::Key::Resource(1414);
+    pub const MASK_FEATHER_WIDENED: Key = super::Key::Resource(1415);
+    pub const MASK_EDGE_MATTED: Key = super::Key::Resource(1416);
+    pub const MASK_EDGE_MATTE_ABSTAINED: Key = super::Key::Resource(1417);
+    pub const MASK_HOLES_FILLED: Key = super::Key::Resource(1418);
+    pub const MASK_FEATHER_ABSTAINED: Key = super::Key::Resource(1419);
+    pub const RANGE_ATTACHED: Key = super::Key::Resource(1420);
+    pub const RANGE_ABSTAINED: Key = super::Key::Resource(1421);
+    pub const RANGE_MERGED: Key = super::Key::Resource(1422);
+    pub const RANGE_BOUNDARY_PASSED: Key = super::Key::Resource(1423);
+    pub const RANGE_BOUNDARY_REFUSED: Key = super::Key::Resource(1424);
+    pub const RANGE_BOUNDARY_INERT: Key = super::Key::Resource(1425);
+    pub const RANGE_FRAME_REFUSED: Key = super::Key::Resource(1426);
+    pub const RANGE_CONFIDENCE: Key = super::Key::Resource(1427);
+    pub const COLOUR_RANGE_PROPOSED: Key = super::Key::Resource(1428);
+    pub const COLOUR_RANGE_ATTACHED: Key = super::Key::Resource(1429);
+    pub const COLOUR_RANGE_ABSTAINED: Key = super::Key::Resource(1430);
+    pub const LOCAL_CEILING: Key = super::Key::Resource(1431);
+    pub const LOCAL_SHAPE: Key = super::Key::Resource(1432);
+    pub const LOCAL_BAND_SKIPPED: Key = super::Key::Resource(1433);
+    pub const LOCAL_REALIZED: Key = super::Key::Resource(1434);
+    pub const LOCAL_STOP: Key = super::Key::Resource(1435);
+    pub const FIELD_ATTACHED: Key = super::Key::Resource(1436);
+    pub const FIELD_CELLS_ADMITTED: Key = super::Key::Resource(1437);
+    pub const FIELD_LAYOUT_ADMITTED: Key = super::Key::Resource(1438);
+    pub const FIELD_WITHHELD: Key = super::Key::Resource(1439);
+    pub const FIELD_UNSOLVED: Key = super::Key::Resource(1440);
+    pub const FIELD_ZONE_REGRESSED: Key = super::Key::Resource(1441);
+    pub const FIELD_ZONE_PINNED: Key = super::Key::Resource(1442);
+    pub const FIELD_REGRESSED: Key = super::Key::Resource(1443);
+    pub const FIELD_MASK_PROPOSED: Key = super::Key::Resource(1444);
+    pub const FIELD_MASK_ATTACHED: Key = super::Key::Resource(1445);
+    pub const FIELD_MASK_REFUSED: Key = super::Key::Resource(1446);
+    pub const ZONE_TONE_UNSUPPORTED: Key = super::Key::Resource(1447);
+    pub const FIELD_MASK_WITHHELD: Key = super::Key::Resource(1448);
+    pub const FIELD_MASK_NONE: Key = super::Key::Resource(1449);
+    pub const REVISION_FAILED: Key = super::Key::Resource(1450);
+    pub const REVISION_VERIFY_FAILED: Key = super::Key::Resource(1451);
+    pub const STYLE_UNAVAILABLE: Key = super::Key::Resource(1452);
+    pub const STYLE_NO_REFERENCE: Key = super::Key::Resource(1453);
+    pub const STYLE_NEIGHBOURS: Key = super::Key::Resource(1454);
+    pub const STYLE_REF_IMAGE: Key = super::Key::Resource(1455);
+    pub const STYLE_REF_IMAGE_FAILED: Key = super::Key::Resource(1456);
+    pub const ADVISOR_NOTE_DIRECTION_ADHERENCE: Key = super::Key::Resource(1457);
+    pub const MASKS_NOT_PRESERVED: Key = super::Key::Resource(1458);
+    pub const AI_MASKS_SEGMENTED: Key = super::Key::Resource(1459);
+    pub const AI_MASK_NOT_CUT: Key = super::Key::Resource(1460);
+    pub const FACE_MASKS_OUTLINED: Key = super::Key::Resource(1461);
+    pub const FACE_MASK_LEFT_OUT: Key = super::Key::Resource(1462);
+    pub const PROPOSAL_LIMITS_DISCARDED: Key = super::Key::Resource(1463);
+    pub const HSL_AXIS_LENGTH_REPAIRED: Key = super::Key::Resource(1464);
+    pub const JUDGE_SCORE: Key = super::Key::Resource(1465);
+    pub const JUDGE_ADOPTED: Key = super::Key::Resource(1466);
+    pub const JUDGE_KEPT: Key = super::Key::Resource(1467);
+    pub const JUDGE_UNCHANGED: Key = super::Key::Resource(1468);
+    pub const JUDGE_ROUND_FAILED: Key = super::Key::Resource(1469);
+    pub const JUDGE_REJUDGE_FAILED: Key = super::Key::Resource(1470);
+    pub const JUDGE_UNAVAILABLE: Key = super::Key::Resource(1471);
+    pub const JUDGE_ROUND: Key = super::Key::Resource(1472);
+    pub const THINK_SCENE: Key = super::Key::Resource(1473);
+    pub const THINK_LOOK: Key = super::Key::Resource(1474);
+    pub const THINK_CRITIQUE: Key = super::Key::Resource(1475);
+    pub const PIXEL_TOOLS: Key = super::Key::Resource(1476);
+    pub const HEURISTIC_UNAVAILABLE: Key = super::Key::Resource(1477);
+    pub const HEURISTIC_NO_KEY: Key = super::Key::Resource(1478);
+    pub const HEAL_DETECT_FAILED: Key = super::Key::Resource(1479);
+    pub const HEAL_NOTE_SEP: Key = super::Key::Resource(1480);
+    pub const HEAL_SKIPPED_NO_DONOR: Key = super::Key::Resource(1481);
+    pub const HEAL_BUDGET: Key = super::Key::Resource(1482);
+    pub const FIT_NOTE_WB_BUDGETED: Key = super::Key::Resource(1483);
+    pub const FIT_NOTE_SEED_SCALED: Key = super::Key::Resource(1484);
+    pub const FIT_NOTE_CAST_HANDED_TO_WB_NO_CURVES: Key = super::Key::Resource(1485);
+    pub const FIT_NOTE_UNEARNED: Key = super::Key::Resource(1486);
+    pub const ZONE_BAND_KEEPS_PARENT: Key = super::Key::Resource(1487);
+    pub const ZONE_ALONE_SHIPPED: Key = super::Key::Resource(1488);
+    pub const ZONE_BOUNDARY_AXES: Key = super::Key::Resource(1489);
+    pub const ZONE_SHIPPED_ON_OWN_PIXELS: Key = super::Key::Resource(1490);
+    pub const FIT_TERMINAL_FULL_SIZE: Key = super::Key::Resource(1491);
+    pub const FIT_TERMINAL_FULL_SIZE_BASE: Key = super::Key::Resource(1492);
+    pub const FIT_TERMINAL_UNEARNED: Key = super::Key::Resource(1493);
+    pub const FIELD_AXIS_ADMITTED: Key = super::Key::Resource(1494);
+    pub const ANALYSIS_FRAME_FELL_BACK: Key = super::Key::Resource(1495);
 }

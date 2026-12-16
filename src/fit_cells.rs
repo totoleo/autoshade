@@ -63,6 +63,21 @@ const ALIGN_COS: f32 = 0.5;
 /// region whose cells mostly moved closer but a third of them sideways is not
 /// a region this edit recovered.
 const VOUCH_MIN_ALIGNED: f32 = 0.70;
+/// J148 (v1.18.0). A reading speaks for a cell only where the pixels it
+/// weighs are at least this share of the cell's present pixels — the majority,
+/// the line `fit::validity` holds a cell's paired ask and its population ask
+/// to. A cell's verdict moves every vertex the cell owns, so every pixel in
+/// it, and a minority's means are not the cell's. Round V12, the reference
+/// pair at strength 0.65 (8-bit codes, Chebyshev distance to the target
+/// mean): in re-synthesised sky the fine reading weighs scattered blocks; in
+/// the top-right cell it weighed 17.2 % of the cell and read the support-free
+/// solve as further from the target (11.2 -> 15.2) while the whole cell reads
+/// it closer (23.2 -> 3.9); in the top-left cell 3.9 % (7.8 -> 11.8 against
+/// 25.5 -> 3.7); and in a third, 12.5 %, whose target mean 111.8/92.0/88.7
+/// asks darker where the cell's 129.4/102.4/93.9 asks brighter. Each verdict
+/// was applied to the whole cell: a green patch in a corrected sky, then a
+/// lighter block.
+pub(crate) const CELL_MAJORITY: f32 = 0.5;
 /// Linear luminance under which a cell mean's chromaticity is not read: a
 /// cell that black has no colour to point anywhere.
 const CHROMATICITY_FLOOR: f32 = 1e-4;
@@ -91,7 +106,11 @@ pub(crate) struct PairedCells {
     trust: Vec<f32>,
     /// Cell index of every analysis pixel.
     of_pixel: Vec<usize>,
-    /// Per-pixel weight the means are taken with (evidence, clipping-aware).
+    /// Per-pixel weight the means and the votes are taken with: the pixel's
+    /// PRESENCE (its membership, DEF-5), zero where the target clips. The
+    /// cells JUDGE a move, so the estimation weights — which carry each
+    /// range's evidence verdict and only drive — are not what they vote
+    /// with; the structural confidence enters once, as each cell's `trust`.
     weight: Vec<f32>,
     /// The evidence model's per-pixel structural confidence, kept per PIXEL
     /// rather than only per cell: a region's verdict must be trusted by what
@@ -223,6 +242,40 @@ struct CellReading {
     converged: bool,
     diverged: bool,
     aligned: bool,
+    /// The means the verdict was read from — before, after, target — kept
+    /// for the trace ([`PairedCells::refused_trace`]).
+    means: [[f32; 3]; 3],
+}
+
+/// J147 (v1.18.0). One cell's reading of ONE move, for a consumer whose
+/// control changes brightness and colour together (the colour field): did
+/// the mean land closer, how far from its target did it land, and does the
+/// move point toward the target — as a whole, along its tone, along its
+/// colour ([`MoveAxis`]). One measurement ([`PairedCells::moves`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct CellMove {
+    /// The mean landed strictly closer than it started ([`CONVERGE_MARGIN`]).
+    pub(crate) converged: bool,
+    /// Chebyshev distance from the mean to its target after the move.
+    pub(crate) landed: f32,
+    pub(crate) toward_whole: bool,
+    pub(crate) toward_tone: bool,
+    pub(crate) toward_colour: bool,
+}
+
+impl CellMove {
+    /// The whole-move verdict (R34): closer, and the whole move inside the
+    /// line of the whole ask.
+    pub(crate) fn vouched(self) -> bool {
+        self.converged && self.toward_whole
+    }
+
+    /// Closer, and toward the target along the tone AND along the colour,
+    /// each read on its own axis: the move goes where its target lies on
+    /// both, and only mixes the two otherwise than the ask does.
+    pub(crate) fn vouched_by_axis(self) -> bool {
+        self.converged && self.toward_tone && self.toward_colour
+    }
 }
 
 impl PairedCells {
@@ -247,14 +300,27 @@ impl PairedCells {
             })
             .collect();
         // The cells keep the target-only clip check, unlike the colour field's
-        // `fit_field::testifies` (a channel at the clip in both frames
-        // testifies there): a pixel at the clip on both sides cannot show
+        // `fit_field::testifying` (a channel at the clip testifies there, as
+        // the value the field meets): a pixel at the clip on both sides cannot show
         // whether a move took its cell toward the target. Admitted, such
         // pixels only diluted the converged share (p41's white balance,
         // 0.707 -> 0.699 under the 0.70 line).
+        // DEF-5: the votes are cast at PRESENCE, not at the estimation
+        // weights. On the two-way synthetic zone (the sky's left half asks
+        // brighter, its right half darker) the estimation withheld every sky
+        // luma range but one, so the region's vote mass was the few pixels
+        // that range held — 191.6 on the brighter-asking half against 29.6 on
+        // the other, while the cells' structural trust split 0.455 / 0.545 —
+        // and a region whose cells ask for opposite moves read 0.712 aligned.
+        // An estimation verdict decided which cells were asked; it may only
+        // decide what a control is solved from.
         let weight: Vec<f32> = (0..n)
             .map(|i| {
-                if unclipped(&tp[i]) { evidence.source_weights[i].max(0.0) } else { 0.0 }
+                if unclipped(&tp[i]) {
+                    evidence.source_presence_weights.get(i).copied().unwrap_or(0.0).max(0.0)
+                } else {
+                    0.0
+                }
             })
             .collect();
         let spatial: Vec<f32> = (0..n)
@@ -303,7 +369,7 @@ impl PairedCells {
         let weight: Vec<f32> = (0..n)
             .map(|i| {
                 let via_layout = if unclipped(&self.tgt[i]) {
-                    blind.source_weights[i].max(0.0) * member(i)
+                    blind.source_presence_weights.get(i).copied().unwrap_or(0.0).max(0.0) * member(i)
                 } else {
                     0.0
                 };
@@ -334,8 +400,25 @@ impl PairedCells {
         self.of_pixel.get(i).map_or(0.0, |&cell| self.trust[cell])
     }
 
+    /// J148. How much of each cell this reading WEIGHS: the mass its pixels
+    /// vote with over the cell's present pixels — those the target does not
+    /// clip, the ones any reading of the cell could weigh. 0 at a cell with
+    /// no such pixel. The consumer that lets a cell's verdict move the whole
+    /// cell asks this first ([`CELL_MAJORITY`]).
+    pub(crate) fn cell_shares(&self) -> Vec<f32> {
+        let cells = CELLS_X * CELLS_Y;
+        let (mut mass, mut present) = (vec![0.0f64; cells], vec![0.0f64; cells]);
+        for (i, &cell) in self.of_pixel.iter().enumerate() {
+            mass[cell] += self.weight[i] as f64;
+            if unclipped(&self.tgt[i]) {
+                present[cell] += 1.0;
+            }
+        }
+        (0..cells).map(|c| if present[c] > 0.0 { (mass[c] / present[c]) as f32 } else { 0.0 }).collect()
+    }
+
     /// Which cell an analysis pixel sits in — the index into
-    /// [`Self::verdicts`], so a per-pixel consumer and the region verdict
+    /// [`Self::moves`], so a per-pixel consumer and the region verdict
     /// cannot disagree about which cell answered for a pixel.
     pub(crate) fn cell_of(&self, i: usize) -> Option<usize> {
         self.of_pixel.get(i).copied()
@@ -372,49 +455,67 @@ impl PairedCells {
         Self::fold(&self.measure(before, after, region, axis))
     }
 
-    /// R34. The per-CELL verdicts behind [`Self::vouch`]'s shares, for the
-    /// consumers that admit pixel by pixel rather than region by region: one
-    /// entry per cell, `None` where the cell was not read, `Some(converged &&
-    /// aligned)` where it was.
+    /// R34 / J147. The per-CELL view behind [`Self::vouch`]'s shares, for the
+    /// consumer that admits cell by cell rather than region by region (the
+    /// colour field): every cell's [`CellMove`] for one move, `None` where
+    /// the cell was not read.
     ///
-    /// Same pass, same numbers: a pixel can never be admitted by a cell the
+    /// Same pass, same numbers: a cell can never be admitted on a reading the
     /// region verdict counted the other way, because there is only one
-    /// measurement and these are two views of it.
-    pub(crate) fn verdicts(
+    /// measurement and these are two views of it — [`CellMove::vouched`] is
+    /// the whole-move verdict the region folds, and the direction test is
+    /// asked again along each axis of the same three means.
+    pub(crate) fn moves(
         &self,
         before: &[[f32; 3]],
         after: &[[f32; 3]],
         region: Option<&[f32]>,
-    ) -> Vec<Option<bool>> {
-        Self::cellwise(self.measure(before, after, region, MoveAxis::Full))
+    ) -> Vec<Option<CellMove>> {
+        self.measure(before, after, region, MoveAxis::Full)
+            .into_iter()
+            .map(|reading| {
+                reading.map(|r| {
+                    let [b, a, t] = &r.means;
+                    CellMove {
+                        converged: r.converged,
+                        landed: distance(a, t),
+                        toward_whole: r.aligned,
+                        toward_tone: aligned(b, a, t, MoveAxis::Tone),
+                        toward_colour: aligned(b, a, t, MoveAxis::Colour),
+                    }
+                })
+            })
+            .collect()
     }
 
-    /// R34 §D3. The per-cell verdicts for one edit — but ONLY when the region
-    /// as a whole vouches it — together with the verdict it was admitted on,
-    /// which its disclosure has to print.
-    ///
-    /// A cell's verdict is a LOCAL statement; a hue-band veto is a REGIONAL
-    /// one. Without this scope one converged cell inside a region the cells
-    /// overall REFUSE carries its own pixels through, and because the veto is
-    /// a SHARE of the moved population, a converged third can hold enough of
-    /// the moved pixels to drop the band under `fit::ROT_SHARE` and dissolve
-    /// the veto entirely. Measured, before this gate existed: a frame whose
-    /// cells read 0.337 converged / 0.663 diverged lifted a one-sided Blue
-    /// band's veto. The region's own verdict is not overruled by its minority.
-    ///
-    /// This is deliberately NOT how `fit_zoned::field` reads the same numbers:
-    /// there each cell keeps or replaces its OWN eight vertices and nothing
-    /// else, so a good cell beside a bad one is simply a good cell, and the
-    /// do-no-harm checks judge the result. Lifting a veto and choosing a
-    /// vertex are different acts and take different scopes.
-    pub(crate) fn region_arm(
-        &self,
-        before: &[[f32; 3]],
-        after: &[[f32; 3]],
-    ) -> Option<(CellVouch, Vec<Option<bool>>)> {
-        let readings = self.measure(before, after, None, MoveAxis::Full);
-        let vouch = Self::fold(&readings);
-        vouch.vouched().then(|| (vouch, Self::cellwise(readings)))
+    /// The cells [`Self::moves`] read and refused whole, one line each for the
+    /// fit trace (`AUTOSHADE_FIT_TRACE`), with the cell it is about: the
+    /// cell's column and row, the three means its verdict was read from in
+    /// 8-bit display codes, which half of the verdict failed, and the
+    /// direction test asked again along the tone and the colour axis alone.
+    pub(crate) fn refused_trace(&self, before: &[[f32; 3]], after: &[[f32; 3]]) -> Vec<(usize, String)> {
+        let codes = |p: &[f32; 3]| p.map(|c| (c * 255.0 * 10.0).round() / 10.0);
+        self.measure(before, after, None, MoveAxis::Full)
+            .iter()
+            .enumerate()
+            .filter_map(|(cell, reading)| {
+                let r = reading.as_ref().filter(|r| !(r.converged && r.aligned))?;
+                let [b, a, t] = &r.means;
+                let line = format!(
+                    "cell c{} r{}: before {:?} after {:?} target {:?} converged {} aligned {} (tone alone {}, colour alone {})",
+                    cell % CELLS_X,
+                    cell / CELLS_X,
+                    codes(b),
+                    codes(a),
+                    codes(t),
+                    r.converged,
+                    r.aligned,
+                    aligned(b, a, t, MoveAxis::Tone),
+                    aligned(b, a, t, MoveAxis::Colour),
+                );
+                Some((cell, line))
+            })
+            .collect()
     }
 
     fn fold(readings: &[Option<CellReading>]) -> CellVouch {
@@ -439,10 +540,6 @@ impl PairedCells {
             aligned: share(aligned),
             read,
         }
-    }
-
-    fn cellwise(readings: Vec<Option<CellReading>>) -> Vec<Option<bool>> {
-        readings.into_iter().map(|r| r.map(|r| r.converged && r.aligned)).collect()
     }
 
     /// The one pass both public verdicts are taken from.
@@ -486,10 +583,11 @@ impl PairedCells {
         }
         (0..cells)
             .map(|cell| {
-                // The verdict's weight is the cell's EVIDENCE mass scaled by
-                // how much structure survived in it — a cell nothing measured
-                // is not asked, and a cell the instrument distrusts is asked
-                // quietly. Both are read over the region, so a cell a zone's
+                // The verdict's weight is the cell's PRESENCE mass (DEF-5)
+                // scaled by how much structure survived in it — a cell no
+                // present pixel reaches is not asked, and a cell the
+                // instrument distrusts (spatial support, the trust) is asked
+                // quietly; one with no support at all abstains. Both are read over the region, so a cell a zone's
                 // feather merely clips votes in proportion to the sliver it
                 // actually contributed.
                 let trust =
@@ -509,6 +607,7 @@ impl PairedCells {
                     converged: da + CONVERGE_MARGIN < db,
                     diverged: da > db + fit::UNSUPPORTED_RANGE_MOVE,
                     aligned: aligned(&b, &a, t, axis),
+                    means: [b, a, *t],
                 })
             })
             .collect()

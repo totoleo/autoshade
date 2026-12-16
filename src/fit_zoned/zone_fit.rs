@@ -1,4 +1,4 @@
-//! Fitting one zone: modes and acceptance arms, moments and dials, the saturation step, gain shrinking, local quality, the shrink of a zone's corrections, and the zone error and luma CDF.
+//! Fitting one zone: modes, moments and dials, the saturation step, gain shrinking, local quality, the shrink of a zone's corrections, and the zone error and luma CDF.
 
 use super::*;
 
@@ -8,122 +8,6 @@ use super::*;
 pub enum ZoneMode {
     Full,
     Atmosphere,
-}
-
-/// WHICH acceptance arm bought a zone. Only the third and fourth are
-/// disclosed as typed notes: the first two are the shipped behaviour and are
-/// already described by [`ZONE_ATTACHED`](crate::rationale::keys::ZONE_ATTACHED),
-/// while the third is the relaxation R30 batch 1 introduced and the fourth
-/// the distribution arm of 2026-10-22, and a reader has to be able to tell
-/// that such a correction would have been dropped before.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum ZoneAcceptArm {
-    /// The zone error at most halved ([`ZONE_ACCEPT_RATIO`]).
-    Halved,
-    /// It landed in matched territory, brightness included, with a real gain
-    /// ([`ZONE_MATCHED_ERR`], [`ZONE_MATCHED_EV`], [`ZONE_FLOOR_MIN_GAIN`]).
-    MatchedFloor,
-    /// It is strictly better by an absolute margin and the FRAME did not pay
-    /// for it ([`ZONE_MIN_ABS_GAIN`]).
-    StrictlyBetter,
-    /// Tried LAST, Full zones only (2026-10-22): the zone's luma DISTRIBUTION
-    /// landed on the target's ([`ZONE_TONAL_MATCHED`]) with a real gain
-    /// ([`ZONE_FLOOR_MIN_GAIN`]), the frame did not pay and the moments did
-    /// not regress. [`zone_err`] is a MOMENTS ruler and cannot see a
-    /// contrast-type reshape that leaves the mean alone; see [`zone_accepts`].
-    DistributionMatched,
-    /// Atmosphere's own arm, which is not one of the three above: a bounded
-    /// atmosphere move is judged only on not making its zone worse. Named
-    /// rather than folded into [`Self::Halved`] so no reader concludes an
-    /// atmosphere zone ever halved anything.
-    AtmosphereDoNoHarm,
-}
-
-/// The zone-local acceptance predicate: halve the zone error, land it in
-/// matched territory — brightness included — with a real gain, or be
-/// strictly better by an absolute margin at no cost to the frame (see
-/// [`ZONE_ACCEPT_RATIO`], [`ZONE_MATCHED_ERR`], [`ZONE_MATCHED_EV`],
-/// [`ZONE_FLOOR_MIN_GAIN`] and [`ZONE_MIN_ABS_GAIN`]). Pure so the regimes
-/// are unit-testable without an end-to-end fit.
-///
-/// The third arm (R30 batch 1) exists because the first two are RATIO
-/// yardsticks with nothing absolute in them, so a correction that genuinely
-/// works — the calibration land zone, 0.078 -> 0.054 with the frame moving
-/// -0.00004 and every quality gate clear — was refused for landing at 69% of
-/// its start rather than 50%. `ZONE_ACCEPT_RATIO`'s own doc calls itself a
-/// yield gate whose safety is carried by the quality gates, the frame-drift
-/// insurance and the rim gate; this arm keeps all three and pays for the
-/// relaxation on the frame side, where it demands `frame_after <=
-/// frame_before` — STRICTER than the [`ZONE_GLOBAL_REGRESSION_TOL`] the
-/// semantic route otherwise allows, and equal to what the spatial, range and
-/// free-mask routes already demand.
-///
-/// `frame_before` / `frame_after` are the caller's OWN running frame reading
-/// and the candidate's, both `look_err_with_evidence` under
-/// `report.evidence`: the report's single ruler, not a second one.
-///
-/// The quality gates are NOT a parameter: the caller has already returned on
-/// their failure by the time this is asked, so `passes()` holds on every
-/// call. One of them, [`ZONE_TEXTURE_MIN`], is known by its own doc comment
-/// NOT to separate the saved generated-cloud correction from the accepted
-/// zones, so this arm may not be described as standing behind three hard
-/// safety gates — it stands behind two hard ones and one that is calibrated
-/// but not discriminating.
-///
-/// The fourth arm (2026-10-22), tried after the three above so every verdict
-/// they reach is unchanged, reads `tonal = (before, after)`: the zone's luma
-/// quantile gap to the target ([`zone_tonal`]) on the zone's POPULATION (the
-/// mask alphas), before and after the k=1 candidate. It accepts when the gap
-/// lands at or under [`ZONE_TONAL_MATCHED`] with the same one-fifth real gain
-/// the floor arm demands ([`ZONE_FLOOR_MIN_GAIN`]), the frame did not pay
-/// (`frame_after <= frame_before`, as the third arm) and the moments did not
-/// regress (`zone_after <= zone_before`). Why it exists: `zone_err` is a
-/// MOMENTS ruler — linear channel means plus chroma — and is blind to a
-/// contrast-type reshape that leaves the mean where it was, and the EV
-/// companion of the skip line forces exactly such a zone to be FITTED (its
-/// linear mean, dominated by a bright tail, reads a stop-fraction off) while
-/// no moments arm could then accept it. Measured on the neon street's
-/// building (distribution branch): the frame 0.036988 -> 0.035177, the zone's
-/// p10/p50/p90 0.0683/0.1101/0.2569 -> 0.0633/0.1062/0.2913 against the
-/// target's 0.0436/0.1094/0.2818 — refused by all three: 0.00911 -> 0.00609
-/// is not halved, the EV gap 0.3104 is over [`ZONE_MATCHED_EV`], and a zone
-/// starting at 0.009 can never gain [`ZONE_MIN_ABS_GAIN`] by construction.
-pub(super) fn zone_accepts(
-    zone_before: f32,
-    zone_after: f32,
-    ev_gap_after: f32,
-    frame_before: f32,
-    frame_after: f32,
-    tonal: (f32, f32),
-) -> Option<ZoneAcceptArm> {
-    if zone_after <= zone_before * ZONE_ACCEPT_RATIO {
-        return Some(ZoneAcceptArm::Halved);
-    }
-    if zone_after <= ZONE_MATCHED_ERR
-        && ev_gap_after <= ZONE_MATCHED_EV
-        && zone_after <= ZONE_FLOOR_MIN_GAIN * zone_before
-    {
-        return Some(ZoneAcceptArm::MatchedFloor);
-    }
-    if zone_after < zone_before - ZONE_MIN_ABS_GAIN && frame_after <= frame_before {
-        return Some(ZoneAcceptArm::StrictlyBetter);
-    }
-    let (tonal_before, tonal_after) = tonal;
-    if tonal_after <= ZONE_TONAL_MATCHED
-        && tonal_after <= ZONE_FLOOR_MIN_GAIN * tonal_before
-        && frame_after <= frame_before
-        && zone_after <= zone_before
-    {
-        return Some(ZoneAcceptArm::DistributionMatched);
-    }
-    None
-}
-
-/// The skip decision, pure for the same reason: a zone at/below the
-/// observed matched domain — brightness included — is left alone with the
-/// honest note instead of being dialled.
-pub(super) fn zone_skips(zone_before: f32, ev_gap: f32) -> bool {
-    zone_before <= ZONE_SKIP_ERR && ev_gap <= ZONE_MATCHED_EV
 }
 
 /// Mask-weighted first moments of one zone.
@@ -404,12 +288,27 @@ pub(super) fn shrink_zone_corrections(
     shares: &[f32],
     k: f32,
 ) {
+    shrink_zone_axes(masks, originals, shares, (k, k));
+}
+
+/// [`shrink_zone_corrections`] with one scalar per AXIS (2026-11-10): the
+/// six tone dials at `k.0`, the colour dials (saturation, the tint's amount,
+/// the gains) at `k.1`. The boundary gate reads the luma rim and the colour
+/// rim separately and releases its shared shrink on each in turn
+/// (`accept::enforce_boundary_gates_with_shrink`).
+pub(super) fn shrink_zone_axes(
+    masks: &mut [LocalAdjustment],
+    originals: &[LocalAdjustment],
+    shares: &[f32],
+    k: (f32, f32),
+) {
     debug_assert_eq!(masks.len(), originals.len());
     debug_assert_eq!(masks.len(), shares.len());
-    let k = k.clamp(0.0, 1.0);
+    let (tone, colour) = (k.0.clamp(0.0, 1.0), k.1.clamp(0.0, 1.0));
     let share_total = shares.iter().copied().sum::<f32>().max(1e-6);
     macro_rules! shrink_additive {
-        ($field:ident) => {{
+        ($field:ident, $k:expr) => {{
+            let k: f32 = $k;
             let common = originals
                 .iter()
                 .zip(shares)
@@ -421,14 +320,15 @@ pub(super) fn shrink_zone_corrections(
             }
         }};
     }
-    shrink_additive!(exposure_ev);
-    shrink_additive!(contrast);
-    shrink_additive!(highlights);
-    shrink_additive!(shadows);
-    shrink_additive!(whites);
-    shrink_additive!(blacks);
-    shrink_additive!(saturation);
-    shrink_additive!(toning_amount);
+    shrink_additive!(exposure_ev, tone);
+    shrink_additive!(contrast, tone);
+    shrink_additive!(highlights, tone);
+    shrink_additive!(shadows, tone);
+    shrink_additive!(whites, tone);
+    shrink_additive!(blacks, tone);
+    shrink_additive!(saturation, colour);
+    shrink_additive!(toning_amount, colour);
+    let k = colour;
     for channel in 0..3 {
         let common = originals
             .iter()
@@ -456,27 +356,11 @@ pub(super) fn shrink_zone_corrections(
 /// Zone-local look distance: mean |Δ| of the linear channel means plus the
 /// chroma gap — the moments the fit steers, measured where the mask acts.
 /// This is the yardstick the zoned do-no-harm judges by (see
-/// [`ZONE_ACCEPT_RATIO`] for why the frame-global `look_err` cannot be).
+/// [`attach_one_zone`] for why the frame-global `look_err` cannot be).
 pub(crate) fn zone_err(a: &ZoneMoments, b: &ZoneMoments) -> f32 {
     let mean: f32 =
         a.mean_lin.iter().zip(&b.mean_lin).map(|(x, y)| (x - y).abs()).sum::<f32>() / 3.0;
     mean + (a.chroma - b.chroma).abs()
-}
-
-/// The zone-scale TONAL ruler: the mean absolute gap between two zone luma
-/// CDFs ([`zone_luma_cdf`]) at the SAME 21 quantiles the frame metric's tonal
-/// term reads (`fit::tonal_err_with_evidence`: `i / 20` for `i = 0..=20`,
-/// clamped to [`fit::P_CLIP`]`..1 - P_CLIP`, so the end points are 0.002 and
-/// 0.998), so a zone and its frame are held to one tonal yardstick. That
-/// quantile set is inline in the frame's function rather than exposed, so it
-/// is restated here by the same formula.
-pub(super) fn zone_tonal(a_cdf: &[f32], b_cdf: &[f32]) -> f32 {
-    let mut gap = 0.0f32;
-    for i in 0..=20 {
-        let p = (i as f32 / 20.0).clamp(fit::P_CLIP, 1.0 - fit::P_CLIP);
-        gap += (fit::quantile(a_cdf, p) - fit::quantile(b_cdf, p)).abs();
-    }
-    gap / 21.0
 }
 
 /// Mask-weighted luma CDF of a zone (sRGB Rec.601 luma, the same domain as

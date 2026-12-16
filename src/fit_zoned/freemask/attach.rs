@@ -18,15 +18,15 @@ fn compact_numbers(mut numbers: Vec<usize>) -> String {
 
 /// Every typed refusal reaches the ledger under its own label: one note per
 /// reason, the component numbers compacted. The table below is the contract
-/// — a variant missing from it is a refusal decided and never written (R39's
-/// `Shrunk` shipped that way) — so a test in `freemask::tests` walks it.
+/// — a variant missing from it is a refusal decided and never written — so a
+/// test in `freemask::tests` walks it.
 pub(super) fn push_refusal(report: &mut FitReport, refusals: &[FreeMaskRefusal]) {
     for why in [
         FreeMaskWhy::Share, FreeMaskWhy::Divergence, FreeMaskWhy::Cap,
         FreeMaskWhy::Footprint, FreeMaskWhy::Mass, FreeMaskWhy::RasterClaim,
         FreeMaskWhy::RasterWrite, FreeMaskWhy::ZoneRefused,
         FreeMaskWhy::Frame, FreeMaskWhy::Rim, FreeMaskWhy::Unmeasured,
-        FreeMaskWhy::Inert, FreeMaskWhy::StructureUnmeasured, FreeMaskWhy::Shrunk,
+        FreeMaskWhy::Inert, FreeMaskWhy::StructureUnmeasured,
     ] {
         let numbers = refusals.iter().filter(|r| r.why == why).map(|r| r.n).collect::<Vec<_>>();
         if numbers.is_empty() { continue; }
@@ -179,7 +179,6 @@ pub(in crate::fit_zoned) fn attach_free_masks(
             mask: MaskGeometry::Bitmap { path: owned.path().to_string_lossy().into_owned() },
             range: None, name: label.clone(), role: MaskRole::Custom, inverted: false,
             label, min_share: MIN_ZONE_SHARE,
-            frame_regression_tol: spatial::SPATIAL_FRAME_REGRESSION_TOL,
         };
         let before_px = fit::pixels_of(&render::develop_preview(&s_img, &report.recipe));
         let frame_before = fit::look_err_with_evidence(&before_px, &target_px, &report.evidence);
@@ -209,7 +208,6 @@ pub(in crate::fit_zoned) fn attach_free_masks(
                 target_boundary: Some(&target_px[..]),
                 initial_px: std::mem::take(&mut accepted.rendered),
                 frame_before,
-                frame_tol: spatial::SPATIAL_FRAME_REGRESSION_TOL,
             },
         );
         let boundary = match boundary {
@@ -230,27 +228,14 @@ pub(in crate::fit_zoned) fn attach_free_masks(
                 continue;
             }
         };
+        // A LOCAL correction's do-no-harm reads the one objective as the frame
+        // does (2026-11-07: hue and structure are gates, not terms); its seams
+        // stay with the boundary / ramp rulers and its structural gate is the
+        // existing D threshold only.
+        // The SHRUNK mask is judged where it ships by the one law
+        // (`enforce_bitmap_boundary`'s `ships_local` at the negotiated k,
+        // against the render without it), exactly as a spatial tile is.
         let frame_after = fit::look_err_with_evidence(&boundary.pixels, &target_px, &report.evidence);
-        // R39. The SHRUNK mask must still leave its footprint no worse than
-        // the frame it was attached to (`AcceptedZone::still_accepted`;
-        // `judged_before` is that frame's reading, the masks being
-        // sequential), exactly as a spatial tile is held; the numbers go in
-        // their own note, the refusal in this producer's ledger.
-        if !accepted.still_accepted(
-            &boundary.pixels, &target_px, accepted.judged_before, frame_before, frame_after,
-        ) {
-            let note = accepted.shrunk_refusal_note(
-                &boundary.pixels, &target_px, accepted.judged_before, boundary.k, frame_before, frame_after,
-            );
-            owned.remove();
-            report.recipe.rationale.truncate(rationale_before_attach);
-            report.notes.truncate(notes_before_attach);
-            report.recipe.masks.truncate(first_mask);
-            crate::rationale::push_note(&mut report.recipe.rationale, &mut report.notes, note);
-            push_refusal(report, &[FreeMaskRefusal { n: number, why: FreeMaskWhy::Shrunk }]);
-            disclosed += 1;
-            continue;
-        }
         report.err_after = frame_after;
         crate::rationale::push_note(
             &mut report.recipe.rationale, &mut report.notes,

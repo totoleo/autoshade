@@ -94,7 +94,7 @@ impl Commands<'_> {
                 // The canvas's own film edge: the Detail passes ran before this
                 // mask on the canvas, at that scale, so the range must too.
                 let film = self.editor.film_short_edge();
-                let raw_source = self.editor.source_is_raw();
+                let Ok(frame) = self.editor.source_frame() else { return };
                 let composed = autoshade::render::geometry_profile(&self.editor.doc().recipe);
                 let img = autoshade::render::develop_preview_framed(
                     &base,
@@ -102,7 +102,7 @@ impl Commands<'_> {
                     &autoshade::diag::pixels(),
                     self.editor.sampled_frame(&composed),
                     film,
-                    raw_source,
+                    &frame,
                 );
                 self.workspace.overlay_mut().overlay_ref = Some((pre, img));
             }
@@ -662,7 +662,7 @@ impl Commands<'_> {
                 // reasons as the overlay build above, and they must MATCH it —
                 // they share cache.
                 let film = self.editor.film_short_edge();
-                let raw_source = self.editor.source_is_raw();
+                let Ok(frame) = self.editor.source_frame() else { return };
                 let composed = autoshade::render::geometry_profile(&self.editor.doc().recipe);
                 let img = autoshade::render::develop_preview_framed(
                     &base,
@@ -670,7 +670,7 @@ impl Commands<'_> {
                     &autoshade::diag::pixels(),
                     self.editor.sampled_frame(&composed),
                     film,
-                    raw_source,
+                    &frame,
                 );
                 self.workspace.overlay_mut().overlay_ref = Some((pre, img));
             }
@@ -704,7 +704,7 @@ impl Commands<'_> {
             let Some(base) = self.editor.photo().base_preview.clone() else { return };
             let reference = autoshade::render::point_color_sampling_recipe(&self.editor.doc().recipe);
             let film = self.editor.film_short_edge();
-            let raw_source = self.editor.source_is_raw();
+            let Ok(frame) = self.editor.source_frame() else { return };
             let composed = autoshade::render::geometry_profile(&self.editor.doc().recipe);
             let img = autoshade::render::develop_preview_framed(
                 &base,
@@ -712,7 +712,7 @@ impl Commands<'_> {
                 &autoshade::diag::pixels(),
                 self.editor.sampled_frame(&composed),
                 film,
-                raw_source,
+                &frame,
             );
             let (bx, by) = self.editor.orig_to_base_norm((nx, ny));
             let Some(px) = sample_5x5_mean(&img, bx, by) else { return };

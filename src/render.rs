@@ -58,11 +58,13 @@ mod geometry;
 mod layers;
 mod lens_blur;
 mod luma;
+mod mask_band;
 mod mask_falloff;
 mod mask_raster;
 mod mask_warp;
 mod mask_weight;
 mod mask_gains;
+mod mask_owed;
 mod masks;
 mod orient;
 mod resample;
@@ -70,6 +72,10 @@ mod source;
 mod tone;
 mod wb;
 pub use detail::FilmScale;
+pub(crate) use detail::{chroma_nr_flat_noise_share, upsample_at};
+// The colour stage's law test reads the display pass's own form beside it.
+#[cfg(test)]
+pub(crate) use detail::{chroma_nr, ChromaNrParams};
 pub use finish::{frame_and_finish, CropPolicy};
 
 const LUT_N: usize = 4096;
@@ -110,7 +116,9 @@ pub use develop::{
     develop_preview, develop_preview_film, develop_preview_framed, develop_preview_with,
     retouch_spots,
 };
-pub(crate) use develop::{apply_colour_field, field_axis, field_guide_luma};
+pub(crate) use develop::{
+    FieldFrame, apply_colour_field, field_guide_luma, field_owned_weights,
+};
 use develop::{apply_develop_with_rasters, dehaze_airlight, dehaze_px, luma601};
 #[cfg(test)]
 use develop::{
@@ -189,12 +197,16 @@ pub use mask_weight::{
 };
 pub(crate) use mask_weight::{MASK_SAMPLE_CENTRE};
 use mask_weight::{Bmp, combined_mask_weight};
+// The band of a raster mask (J149): the reverse fit's boundary ruler reads its
+// zones by the mask pass's own reach, step floor and light share.
+pub(crate) use mask_owed::{MASK_BAND_REACH, MASK_BAND_STEP_FLOOR, light_fraction};
+use mask_owed::{Layers, BandShares};
 #[cfg(test)]
 use mask_weight::{mask_weight, mask_weight_in};
 pub use masks::{MaskFrame, corrected_raster_to_sensor, engine_active, sensor_raster_to_corrected, sensor_rgba_to_corrected};
-pub(crate) use masks::{linear_to_oklab, tint_from_push, tint_luma, tint_window};
+pub(crate) use masks::{linear_to_oklab, preview_field_sky_coverage, tint_from_push, tint_luma, tint_push, tint_window};
 #[cfg(test)]
-pub(crate) use masks::{TINT_WINDOW_CENTRE, oklab_to_linear, tint_push, tint_px};
+pub(crate) use masks::{TINT_WINDOW_CENTRE, oklab_to_linear, tint_px};
 use masks::{MaskUnwarp, apply_masks};
 #[cfg(test)]
 use masks::{LOCAL_NR_GATE, is_lr_post_correction_geometry};
@@ -216,9 +228,9 @@ pub use canvas::{
     Master, Plate,
 };
 pub use baked::{
-    carry_baked_geometry, fit_raster_frame, open_mask_raster, read_baked_geometry, save_mask_raster,
-    stamp_baked_geometry, stamp_mask_frame, BakedGeometry, MaskRaster, RasterFrame, SourceFrame,
-    BAKED_GEOMETRY_KEY, BAKED_GEOMETRY_TIFF_TAG,
+    carry_baked_geometry, fit_raster_frame, open_mask_raster, read_baked_geometry, read_colour_nr, save_mask_raster,
+    stamp_baked_geometry, stamp_colour_nr, stamp_mask_frame, BakedColourNr, BakedGeometry, MaskRaster, RasterFrame,
+    SourceFrame, BAKED_GEOMETRY_KEY, BAKED_GEOMETRY_TIFF_TAG, COLOUR_NR_KEY, COLOUR_NR_TIFF_TAG,
 };
 use source::{apply_crop, render_frame, rgb16_source};
 #[cfg(test)]
@@ -233,9 +245,9 @@ pub(crate) use mask_gains::gains_as_white;
 #[cfg(test)]
 pub(crate) use tone::{limit_tone_sliders, parametric_lut};
 pub use wb::{local_temp_to_kelvin, solve_wb_for, solve_wb_from_neutral};
-pub(crate) use wb::{WbLaw, linear_to_srgb, srgb_to_linear, wb_gains};
+pub(crate) use wb::{WHITE_CLIP, WbLaw, blown_white, linear_to_srgb, srgb_to_linear, wb_gains};
 use wb::{
-    apply_recipe_wb, colour_gain_luts, decode_wide, encode_wide, ramp, smoothstep, transfer_luts,
+    apply_recipe_wb, colour_gain_luts, decode_wide, encode_wide, keep_blown_white, ramp, smoothstep, transfer_luts,
 };
 #[cfg(test)]
 use wb::{kelvin_to_rgb};

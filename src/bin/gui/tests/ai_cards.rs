@@ -1223,7 +1223,7 @@
         // it; the reimagine develops the negative, master included.
         assert!(src.contains("let negative = self.fit_negative();"));
         assert!(
-            src.contains("(Some(p), Some(master)) => {") && src.contains("fit_source_baked(master, pixels)"),
+            src.contains("(Some(p), Some(master)) => {") && src.contains("fit_source_baked(master, pixels, &cal)"),
             "the solve's source frame is the master when the negative carries one"
         );
         assert!(
@@ -1295,12 +1295,16 @@
             );
         }
 
-        // The reverse-fit block reads its own dial at both entry points; the
+        // The shared fit run receives the reverse-fit dial; the
         // Analysis dial is read once, in `analysis_strength`.
         let worker = &src[src.find("pub(crate) fn start_fit(").expect("start_fit moved")..];
         let worker = &worker[..worker.find("\n    pub(crate) fn ").unwrap()];
         assert!(worker.contains("let fit_strength = self.aip.fit_strength();"), "the reverse-fit block must read its own dial through fit_strength()");
-        assert_eq!(worker.matches("strength: fit_strength,").count(), 2, "both fit entry points (zoned and global) must receive the fit's dial");
+        assert!(worker.contains("pipeline::run_fit(") && worker.contains("strength: fit_strength,"));
+        let run = include_str!("../../../pipeline/fit_run.rs");
+        assert!(run.contains("fit_recipe_from_with(run.plate, &run.target.image, run.base, run.options)"));
+        let zoned = run.split_once("fit_recipe_zoned_with_regions(").unwrap().1.split_once(");").unwrap().0;
+        assert!(zoned.contains("run.options,"), "the zoned fit must receive the same options");
         let fit_strength = &src[src.find("pub(crate) fn fit_strength(").expect("fit_strength moved")..];
         assert_eq!(fit_strength.matches("GradeStrength::new(self.fit_strength)").count(), 1, "exactly one reading of the fit's dial: fit_strength() itself");
         let analysis_strength = &src[src.find("pub(crate) fn analysis_strength(").expect("analysis_strength moved")..];

@@ -987,7 +987,7 @@ autoshade eval <dir> [--xmp-dir DIR] [--limit N] [--jobs N] [--fresh] [--state F
 autoshade library-build <dir> [--describe] [--raw-root DIR]
 autoshade library-search <photo> [--style 0..1]
 autoshade reimagine <src> --prompt TEXT [--fidelity high|low] [--quality low|medium|high|auto] [--fidelity-retry] [-o|--out FILE]
-autoshade match <src> <target> [--render] [--zoned] [--regions 2..4] [--strength 0..1] [--style-prompt] [--ai-judge] [--deep] [--negative RAW] [-o|--out FILE]
+autoshade match <src> <target> [--render] [--zoned] [--regions 2..4] [--strength 0..1] [--level 1-5|light|standard|strong|full|reviewed] [--style-prompt] [--ai-judge] [--deep] [--negative RAW] [-o|--out FILE]
 autoshade correspond <source> <target> [-o|--out FILE]
 autoshade retouch <src> --mask FILE [--prompt TEXT] [--quality low|medium|high|auto] [--full-res] [-o|--out FILE]
 autoshade heal <src> [--mask FILE] [--no-auto] [--full-res] [-o|--out FILE]
@@ -999,6 +999,14 @@ autoshade session
 autoshade recipe-schema
 autoshade controls [--json]
 ```
+
+The reverse-fit preset menu and `match --level` share five settings.
+Light fits the whole frame. Standard adds local areas. Strong increases the
+strength. Full uses maximum strength and up to four regions. Reviewed adds
+a paid AI review with one possible retry. Manual changes in the app can
+produce a custom combination. The CLI rejects a level combined with
+`--strength`, `--zoned`, `--regions`, `--ai-judge` or `--deep`.
+
 
 `autoshade python-env` prints whether the managed Python environment is
 prepared; `--install` prepares it with `uv` — the same action as Settings'

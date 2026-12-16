@@ -331,6 +331,12 @@ fn decode_peak_bytes(need: u64, orientation: image::metadata::Orientation) -> u6
 /// The chain has been tuned to that ceiling deliberately (the A7 batch), so
 /// "12 + 6 + 6" is one path to 24 rather than the whole account.
 ///
+/// v1.18.0 (J149) put one byte on top of it. The band of a zone-owned colour
+/// field's partition is read before the mask pass, on the frame the masks
+/// find, and taken after it (`render`'s `field_sky_band`), so its list — 8 B
+/// an entry, over an eighth of the frame at most — rides through a mask's
+/// spatial passes and the field's own guide, each 24 without it.
+///
 /// A further full-frame stage raises this constant only if it is alive AT THE
 /// SAME TIME as the planes: SEQUENTIAL spatial passes (clarity, texture, the
 /// three Detail passes) each drop their planes before the next allocates
@@ -363,7 +369,7 @@ fn decode_peak_bytes(need: u64, orientation: image::metadata::Orientation) -> u6
 /// `develop_peak_accounts_for_every_pass` — not a pixel count. That
 /// enumeration is what a new stage must update; the 61 MP number never enters
 /// the arithmetic.
-const PIPELINE_BYTES_PER_PIXEL: u64 = 24;
+const PIPELINE_BYTES_PER_PIXEL: u64 = 25;
 
 /// [`decode_peak_bytes`] plus the develop chain's own full-frame buffers —
 /// what the baked develop entry point really allocates for a source of
@@ -1214,7 +1220,7 @@ fn decode_baked(path: &Path) -> Result<Decoded> {
         // recipe's 5500 K instead (see `render::render_baked_to_image`).
         as_shot_wb_coeffs: [1.0, 1.0, 1.0, 1.0],
     };
-    let histogram = compute_histogram(&hist_copy(&preview));
+    let histogram = histogram_of(&preview);
     Ok(Decoded { preview, meta, histogram, embedded_xmp: None })
 }
 
@@ -1555,6 +1561,22 @@ pub fn source_window(path: &Path) -> Result<SourceWindow> {
     let d = default_crop(&raw).d;
     let legacy_shift = legacy_window_shift(raw.crop_area, raw.active_area, raw.width, raw.height);
     Ok(SourceWindow { size: (d.w, d.h), exif: raw_orientation_of(&md), legacy_shift })
+}
+
+/// Does the RAW at `path` carry a mosaic the linear colour stage reads
+/// (`denoise::linear_chroma::reads`: one sample per site on a 2×2 RGB
+/// Bayer)? Metadata only, as [`source_window`]: the dummy decode declares the
+/// pattern and the samples per pixel without decompressing the sensor.
+pub fn linear_colour_stage_reads(path: &Path) -> Result<bool> {
+    guard_tiff_chain(path)?;
+    guard_raw_plane_extent(path)?;
+    let src = RawSource::new(path).with_context(|| format!("open RAW {}", path.display()))?;
+    let decoder = decoder_for(path, &src)?;
+    let params = RawDecodeParams { image_index: 0 };
+    let raw = guard_parser_panic(path, "mosaic pattern", || {
+        decoder.raw_image(&src, &params, true).map_err(|e| anyhow!("raw_image(dummy): {e}"))
+    })?;
+    Ok(crate::denoise::linear_chroma::reads(&raw))
 }
 
 /// [`source_window`]'s frame and turn alone, for the callers that need no
@@ -2278,7 +2300,7 @@ pub fn decode_raw_turned(path: &Path, quarter_turns: u8) -> Result<Decoded> {
 
     // Histogram on a downscale-only copy of the preview — representative and
     // fast even for a 60 MP embedded JPEG (see hist_copy).
-    let histogram = compute_histogram(&hist_copy(&preview));
+    let histogram = histogram_of(&preview);
 
     // ONE implementation ([`embedded_xmp`]): the per-decoder `xpacket` this
     // call used covers only CR2/CR3/RAF/TFR (rawler 0.7.2's default is
@@ -2487,6 +2509,14 @@ pub fn embedded_preview_turned(path: &Path, quarter_turns: u8) -> Result<Option<
         return Ok(None);
     }
     camera_rendition(path, quarter_turns)
+}
+
+/// The histogram a decode would report for `img` — the same downscale-only
+/// working copy and the same counts — for pixels that did not come from a
+/// decode (the analysis chain's render of a recipe, which a revision round
+/// shows the proposer beside the source's numbers).
+pub(crate) fn histogram_of(img: &DynamicImage) -> Histogram {
+    compute_histogram(&hist_copy(img))
 }
 
 fn compute_histogram(img: &DynamicImage) -> Histogram {
@@ -3234,7 +3264,7 @@ mod tests {
     /// a fifth `raw_image` call site without one.
     #[test]
     fn every_raw_image_door_measures_the_plane_first() {
-        for (file, doors_expected) in [("src/decode.rs", 2usize), ("src/render.rs", 2usize)] {
+        for (file, doors_expected) in [("src/decode.rs", 3usize), ("src/render.rs", 2usize)] {
             // LF-normalised: this repo has MIXED line endings by design. The engine is
             // read as the one text `render.rs` was before it was split into files.
             let text = if file == "src/render.rs" {
@@ -3454,7 +3484,13 @@ mod tests {
     /// every source plane to `box_mean_owned`, and colour NR works at 1/s² of
     /// the frame with s ≥ 2; `rgb16_source` BORROWS an already-Rgb16 frame, and
     /// `rotate_straighten` writes an INSCRIBED (never larger) output, so a
-    /// resampler costs exactly one fresh frame.
+    /// resampler costs exactly one fresh frame. A mask band's lists (v1.18.0)
+    /// are entries of 32 B (`render::tests` pins the size) and the colour
+    /// field's of 8, each over at most one pixel in eight of a frame past
+    /// 2^23 pixels (`render::mask_owed`'s `BAND_LIST_SHARE` and
+    /// `BAND_LIST_FLOOR`); the field's guide holds its luma, its horizontal
+    /// pass and its output together, and the partition's plane is allocated
+    /// after the first two are dropped (`render::develop`).
     ///
     /// The one 61 MP peak measured on real hardware in R24
     /// (`render::tests::portrait_rotation_peak_on_a_61mp_frame`, 1384 MB) is
@@ -3464,9 +3500,13 @@ mod tests {
     #[test]
     fn develop_peak_accounts_for_every_pass() {
         use image::metadata::Orientation;
-        let stages: [(&str, u64); 9] = [
+        let stages: [(&str, u64); 13] = [
             ("transcode: to_rgb16 staging 6 + the f32 planes 12", 6 + 12),
+            ("mask band: planes 12 + a mask's owed weights, two lists of 32 B over an eighth of the frame at most 8 + the colour field's band 1", 12 + 8 + 1),
             ("spatial pass: planes 12 + luma 4 + blur_plane's two chained planes 8", 12 + 4 + 8),
+            ("a mask's spatial pass: the same 24 + the colour field's band, a list of 8 B over an eighth of the frame at most 1", 12 + 4 + 8 + 1),
+            ("colour field's guide: planes 12 + luma, its horizontal pass and the output 12 + the field's band 1", 12 + 12 + 1),
+            ("colour field's partition: planes 12 + the guide 4 + the partition's plane 4 + the field's band 1", 12 + 4 + 4 + 1),
             ("sharpening: planes 12 + luma 4 + the Gaussian's intermediate 4 + blur 4", 12 + 4 + 4 + 4),
             ("luminance NR: planes 12 + three of luma / box pass / coefficient planes 12", 12 + 12),
             ("colour NR: planes 12 + eight planes at 1/s², s ≥ 2 — two full planes 8", 12 + 8),
@@ -3644,7 +3684,7 @@ mod tests {
             .save(&png)
             .expect("write fixture");
         let mb = cheap_develop_peak_mb(&png).expect("a readable PNG answers");
-        // 400x300 RGB8: decode 360,000 B + 120,000 px x 24 B = 3,240,000 B.
+        // 400x300 RGB8: decode 360,000 B + 120,000 px x 25 B = 3,360,000 B.
         let want = develop_peak_bytes(
             400 * 300 * 3,
             image::metadata::Orientation::NoTransforms,

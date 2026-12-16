@@ -669,3 +669,18 @@
             assert!(!seen.iter().any(|t| t == verb), "{lang:?}: a short analysis offers no {verb:?}");
         }
     }
+
+    #[test]
+    fn fit_presets_preserve_custom_values_until_selected_and_review_is_opt_in() {
+        use autoshade::fit::FitLevel;
+        let mut app = AutoShadeApp::default();
+        let fit = app.workspace_mut().fit_mut();
+        let mut strength = 0.42;
+        assert_eq!(fit.level(strength), None);
+        for level in FitLevel::ALL.into_iter().rev() {
+            fit.apply_level(&mut strength, level);
+            assert_eq!(fit.level(strength), Some(level));
+            assert_eq!(fit.fit_ai_judge, level == FitLevel::Reviewed);
+            assert_eq!(fit.fit_deep, level == FitLevel::Reviewed);
+        }
+    }

@@ -220,10 +220,6 @@ const RANGE_SMOOTH_CROSSING: f32 = 2.5 / 255.0;
 /// Native bands reuse the global evidence model's measured 1.5% population
 /// floor; a smaller interval is not a two-sided measurement.
 pub(super) const RANGE_MIN_EVIDENCE_SHARE: f32 = 0.015;
-/// Range bands must pay for themselves on the composed evidence-weighted
-/// frame: the live regression measured `0.018 -> 0.024` after two bands.
-/// Equality is acceptable, but any worse frame restores the running recipe.
-const RANGE_FRAME_REGRESSION_TOL: f32 = 0.0;
 
 const RANGE_HOST: MaskGeometry = MaskGeometry::Linear {
     zero_x: 0.5,
@@ -563,7 +559,6 @@ fn bands_from_runs(
                 inverted: false,
                 label: name,
                 min_share: MIN_ZONE_SHARE,
-                frame_regression_tol: RANGE_FRAME_REGRESSION_TOL,
             },
             source,
             target,
@@ -1517,7 +1512,6 @@ fn derive_colour_bands(
                     inverted: false,
                     label: String::new(),
                     min_share: MIN_ZONE_SHARE,
-                    frame_regression_tol: RANGE_FRAME_REGRESSION_TOL,
                 },
                 source,
                 target,
@@ -1729,7 +1723,15 @@ fn attach_band_stage(
             BoundaryGateResult::Dropped => return nothing,
         };
         let final_frame_err = final_range_frame_err(&pixels, tgt_px, &report.evidence);
-        if final_frame_err > entry_frame_err + RANGE_FRAME_REGRESSION_TOL {
+        // A LOCAL correction's do-no-harm reads the one objective as the frame
+        // does (2026-11-07: hue and structure are gates, not terms); its seams
+        // stay with the boundary / ramp rulers and its structural gate is the
+        // existing D threshold only.
+        // R19: on the range set's own population (`fit::ships_local`).
+        let own = super::accept::masks_coverage(s_img, report, &report.recipe.masks[first_range..], tgt_px.len());
+        let own_with = super::accept::own_reading(report, &pixels, tgt_px, &own, &own);
+        let own_without = super::accept::own_reading(report, reference_px, tgt_px, &own, &own);
+        if !fit::ships_local(own_with, own_without, final_frame_err, entry_frame_err) {
             report.recipe.masks.truncate(first_range);
             crate::rationale::push_note(
                 &mut report.recipe.rationale,
@@ -1738,9 +1740,11 @@ fn attach_band_stage(
                     crate::rationale::keys::RANGE_FRAME_REFUSED,
                     vec![
                         ("n", accepted.len().to_string()),
-                        ("global", format!("{entry_frame_err:.3}")),
-                        ("after", format!("{final_frame_err:.3}")),
-                        ("tol", format!("{RANGE_FRAME_REGRESSION_TOL:+.3}")),
+                        ("global", format!("{entry_frame_err:.5}")),
+                        ("after", format!("{final_frame_err:.5}")),
+                        ("own_before", format!("{own_without:.5}")),
+                        ("own_after", format!("{own_with:.5}")),
+                        ("quant", format!("{:.4}", fit::FIT_QUANT)),
                     ],
                 ),
             );
@@ -1904,11 +1908,14 @@ mod tests {
             width: n as u32,
             height: 1,
             spatial_supported: vec![true; n],
+            paired: vec![true; n],
             presence: None,
             source_weights: vec![1.0; n],
             target_weights: vec![1.0; n],
             source_hue_weights: vec![0.0; n],
             target_hue_weights: vec![0.0; n],
+            source_presence_weights: vec![1.0; n],
+            target_presence_weights: vec![1.0; n],
             luma,
             hue: Vec::new(),
             source_chroma_vector: [0.0; 2],
@@ -2462,25 +2469,43 @@ mod tests {
             });
         assert!(note.args.iter().any(|(key, _)| *key == "before"));
         assert!(
-            report.err_after <= global_err + RANGE_FRAME_REGRESSION_TOL,
+            report.err_after <= global_err,
             "the post-shrink stack escaped the global-only frame ceiling"
         );
     }
 
-    #[cfg_attr(not(feature = "slow-tests"), ignore = "slow raster/engine tier: real frames or segmentation; --features slow-tests or --ignored")]
+    /// R19 (v1.18.0): the range set is a LOCAL correction, so after the final
+    /// boundary pass the composed frame is its guard — it may not rise by more
+    /// than FIT_QUANT — and its own gain is read on the range masks' coverage
+    /// (`fit::ships_local`). A post-shrink frame regression past the guard
+    /// reverts the whole stack, and the note prints the readings the law
+    /// made: the set's own pixels before and after, the frame pair, and the
+    /// FIT_QUANT both are read against (the removed per-caller tolerance is
+    /// gone with its "tol" argument). The regression is forced one
+    /// thousandth past the guard; a +0.001 regression, the pin before R19,
+    /// is inside it.
     #[test]
-    fn range_final_frame_ceiling_refuses_a_post_shrink_regression() {
+    fn range_final_frame_ceiling_refuses_a_post_shrink_regression_past_the_guard() {
         let (source, target) = compact_rank_wave_fixture();
         let mut report = neutral_report(&source, &target);
         let global_frame_err = report.err_after;
-        RANGE_FINAL_FRAME_ERR_OVERRIDE.with(|value| value.set(Some(global_frame_err + 0.001)));
+        RANGE_FINAL_FRAME_ERR_OVERRIDE
+            .with(|value| value.set(Some(global_frame_err + fit::FIT_QUANT + 0.001)));
         attach_ranges(&source, &target, &mut report, &[]);
         assert!(report.recipe.masks.is_empty(), "the complete range stack must be reverted");
         assert_eq!(report.err_after, global_frame_err);
-        assert!(report.notes.iter().any(|note| {
-            note.key == crate::rationale::keys::RANGE_FRAME_REFUSED
-                && note.args.iter().any(|(key, value)| *key == "tol" && value == "+0.000")
-        }));
+        let note = report
+            .notes
+            .iter()
+            .find(|note| note.key == crate::rationale::keys::RANGE_FRAME_REFUSED)
+            .unwrap_or_else(|| panic!("the reverted stack must say why: {:?}", report.notes));
+        let arg = |name: &str| {
+            note.args.iter().find(|(key, _)| *key == name).map(|(_, value)| value.clone())
+        };
+        assert_eq!(arg("quant").as_deref(), Some(format!("{:.4}", fit::FIT_QUANT).as_str()));
+        assert_eq!(arg("after").as_deref(), Some(format!("{:.5}", global_frame_err + fit::FIT_QUANT + 0.001).as_str()));
+        assert!(arg("own_before").is_some() && arg("own_after").is_some(), "the set's own reading: {note:?}");
+        assert!(arg("tol").is_none(), "the removed tolerance is not printed: {note:?}");
     }
 
     #[cfg_attr(not(feature = "slow-tests"), ignore = "slow raster/engine tier: real frames or segmentation; --features slow-tests or --ignored")]
@@ -2580,6 +2605,7 @@ mod tests {
             true,
             None,
         );
+        super::super::entry::local_verdicts_unzoned(&source, &source, &crate::recipe::EditRecipe::default(), &mut deferred);
         attach_ranges(&source, &source, &mut deferred, &[]);
         assert_eq!(
             serde_json::to_vec(&deferred.recipe).unwrap(),
@@ -2589,9 +2615,19 @@ mod tests {
         assert_eq!(deferred.err_after, global.err_after);
     }
 
-    #[cfg_attr(not(feature = "slow-tests"), ignore = "slow raster/engine tier: real frames or segmentation; --features slow-tests or --ignored")]
+    /// R19 (v1.18.0): a band is a LOCAL correction, so it ships on its OWN
+    /// population (`fit::ships_local`): its own pixels must gain FIT_QUANT,
+    /// and the composed frame is a guard only — it may not rise by more than
+    /// FIT_QUANT over the frame the band was handed. The band's own gain is
+    /// the fixture's (printed below, far past the quantum), so the arms are
+    /// the guard's: a frame rise of FIT_QUANT + 0.001 drops the band and its
+    /// note prints the rise; a rise of 0.001, a tie and a frame gain under
+    /// the quantum all keep it — the frame is no longer the band's earning
+    /// reading. Between R1 and R19 the frame gain WAS the earning reading
+    /// (`range_band_ships_only_on_a_composed_frame_gain_of_fit_quant`: the
+    /// +0.001 rise, the tie and the half-quantum gain dropped the band).
     #[test]
-    fn range_band_composed_frame_regression_is_dropped_while_neutral_or_better_is_kept() {
+    fn range_band_ships_on_its_own_gain_with_the_composed_frame_as_guard() {
         let (w, h) = (64u32, 64u32);
         let build = |target: bool| DynamicImage::ImageRgb8(RgbImage::from_fn(w, h, |x, y| {
             let v = 0.30 + 0.30 * x as f32 / (w - 1) as f32;
@@ -2633,12 +2669,11 @@ mod tests {
             inverted: false,
             label: "Luminance range 01".to_string(),
             min_share: MIN_ZONE_SHARE,
-            frame_regression_tol: RANGE_FRAME_REGRESSION_TOL,
         };
 
         // Obtain the deterministic candidate frame without making its
-        // composed-frame arm binding; both assertions replay this attachment
-        // against either side of the zero-tolerance line.
+        // composed-frame arm binding; the arms below replay this attachment
+        // against either side of the FIT_QUANT line.
         let mut probe = neutral_report(&source, &target);
         let mut loose_frame_err = f32::MAX;
         let candidate = attach_one_zone(
@@ -2654,8 +2689,19 @@ mod tests {
         let candidate_err =
             fit::look_err_with_evidence(&candidate.rendered, &tgt_px, &probe.evidence);
 
+        // The band's own reading, on the ruler the verdict reads it on.
+        let own = |px: &[[f32; 3]]| {
+            super::super::accept::own_reading(&probe, px, &tgt_px, &attachment.source_weights, &attachment.target_weights)
+        };
+        let (own_with, own_without) = (own(&candidate.rendered), own(&fit::pixels_of(&s_img)));
+        eprintln!("RANGE_BAND own {own_without:.5} -> {own_with:.5}, frame with the band {candidate_err:.5}");
+        assert!(
+            own_without - own_with >= fit::FIT_QUANT,
+            "premise: the band earns FIT_QUANT on its own pixels ({own_without} -> {own_with})"
+        );
+
         let mut regressing = neutral_report(&source, &target);
-        let mut better_running_frame = candidate_err - 0.001;
+        let mut better_running_frame = candidate_err - fit::FIT_QUANT - 0.001;
         let dropped = attach_one_zone(
             &s_img,
             &tgt_px,
@@ -2665,7 +2711,7 @@ mod tests {
             divergence,
             None,
         );
-        assert!(dropped.is_none(), "a +0.001 composed-frame regression must drop the band");
+        assert!(dropped.is_none(), "a composed-frame rise past FIT_QUANT must drop the band");
         assert!(regressing.recipe.masks.is_empty(), "the dropped band must be removed");
         let note = regressing
             .notes
@@ -2675,22 +2721,29 @@ mod tests {
                     || note.key == crate::rationale::keys::ZONE_ATMOSPHERE_DROPPED
             })
             .expect("the dropped band must disclose its measured frame drift");
-        assert!(note.args.iter().any(|(key, value)| *key == "drift" && value == "+0.00100"));
-        assert!(note.args.iter().any(|(key, value)| *key == "tol" && value == "+0.00000"));
+        let drift = note
+            .args
+            .iter()
+            .find(|(key, _)| *key == "drift")
+            .map(|(_, value)| value.parse::<f32>().unwrap())
+            .expect("the drop note prints the frame move");
+        assert!((drift - (fit::FIT_QUANT + 0.001)).abs() < 2e-5, "the note prints the guard's reading: {drift}");
 
-        let mut nonregressing = neutral_report(&source, &target);
-        let mut no_worse_running_frame = candidate_err;
-        let kept = attach_one_zone(
-            &s_img,
-            &tgt_px,
-            &mut nonregressing,
-            &mut no_worse_running_frame,
-            &attachment,
-            divergence,
-            None,
-        );
-        assert!(kept.is_some(), "a neutral-or-better composed frame must keep the band");
-        assert_eq!(nonregressing.recipe.masks.len(), 1);
+        // Inside the guard the frame is not the band's earning reading: a
+        // rise of 0.001, a tie and a gain under the quantum all keep it.
+        for (arm, handed) in [
+            ("rise 0.001", candidate_err - 0.001),
+            ("tie", candidate_err),
+            ("under", candidate_err + 0.5 * fit::FIT_QUANT),
+        ] {
+            let mut report = neutral_report(&source, &target);
+            let mut running = handed;
+            let outcome = attach_one_zone(
+                &s_img, &tgt_px, &mut report, &mut running, &attachment, divergence, None,
+            );
+            assert!(outcome.is_some(), "{arm}: a band that earns on its own pixels inside the guard ships");
+            assert_eq!(report.recipe.masks.len(), 1, "{arm}");
+        }
         path.remove();
     }
 

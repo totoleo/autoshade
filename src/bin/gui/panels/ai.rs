@@ -834,6 +834,25 @@ impl Commands<'_> {
             if clear_ref {
                 self.workspace.fit_mut().fit_ref = None;
             }
+            use autoshade::fit::FitLevel;
+            let level_name = |level| tr(lang, match level {
+                FitLevel::Light => K_AI_FIT_LEVEL_LIGHT,
+                FitLevel::Standard => K_AI_FIT_LEVEL_STANDARD,
+                FitLevel::Strong => K_AI_FIT_LEVEL_STRONG,
+                FitLevel::Full => K_AI_FIT_LEVEL_FULL,
+                FitLevel::Reviewed => K_AI_FIT_LEVEL_REVIEWED,
+            });
+            let current = self.workspace.fit().level(self.aip.fit_strength);
+            let selected = current.map(level_name).unwrap_or_else(|| tr(lang, K_AI_FIT_LEVEL_CUSTOM));
+            ui.enabled(!self.workspace.busy(), |ui| {
+                ui.menu("fit_level", selected, None, |ui| {
+                    for level in FitLevel::ALL {
+                        if ui.selectable_label(current == Some(level), level_name(level)).clicked() {
+                            self.workspace.fit_mut().apply_level(&mut self.aip.fit_strength, level);
+                        }
+                    }
+                });
+            });
             // The fit's OWN Strength, directly above the verb that reads it (user
             // decision 2026-09-12: a control belongs to the section whose function
             // it serves). Through v1.3.1 the fit silently read the Analysis dial two

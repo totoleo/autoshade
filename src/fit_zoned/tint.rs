@@ -57,6 +57,36 @@ pub(super) fn read_zone_tint(
     weights: &dyn Fn(usize) -> f32,
     coverage: &dyn Fn(usize) -> f32,
 ) -> Option<ZoneTint> {
+    read_zone_tint_over((0.0, 0.0), rendered, target, weights, coverage)
+}
+
+/// [`read_zone_tint`] of a zone that already CARRIES the tint `(hue,
+/// amount 0..1)` in `rendered`: the render is linear in the push, so what the
+/// pairs still ask adds to the push the zone carries, and the sum goes back
+/// through the wheel once. With nothing carried it is the plain read.
+pub(super) fn read_zone_tint_over(
+    carried: (f32, f32),
+    rendered: &[[f32; 3]],
+    target: &[[f32; 3]],
+    weights: &dyn Fn(usize) -> f32,
+    coverage: &dyn Fn(usize) -> f32,
+) -> Option<ZoneTint> {
+    let (v, pairs, neutral) = read_zone_push(rendered, target, weights, coverage)?;
+    let held = render::tint_push(carried.0).map(|c| c * carried.1);
+    let (hue, amount) = render::tint_from_push([held[0] + v[0], held[1] + v[1]]);
+    let amount = amount.min(1.0);
+    (amount >= TINT_MIN_AMOUNT).then_some(ZoneTint { hue, amount, pairs, neutral })
+}
+
+/// The Oklab (a, b) push per unit of ramp the zone's pairs ask
+/// ([`read_zone_tint`] says how), with the pairs and the neutral pairs it was
+/// read from; `None` where no pair has a ramp to read on.
+fn read_zone_push(
+    rendered: &[[f32; 3]],
+    target: &[[f32; 3]],
+    weights: &dyn Fn(usize) -> f32,
+    coverage: &dyn Fn(usize) -> f32,
+) -> Option<([f32; 2], usize, usize)> {
     let ok = |p: &[f32; 3]| render::linear_to_oklab(p.map(render::srgb_to_linear));
     let paired: Vec<usize> = (0..rendered.len().min(target.len()))
         .filter(|&i| weights(i) > 0.0)
@@ -109,30 +139,26 @@ pub(super) fn read_zone_tint(
         }
         v = solve(&rw);
     }
-    let (hue, amount) = render::tint_from_push(v);
-    let amount = amount.min(1.0);
-    (amount >= TINT_MIN_AMOUNT).then_some(ZoneTint {
-        hue,
-        amount,
-        pairs: samples.len() * stride,
-        neutral: neutral * stride,
-    })
+    Some((v, samples.len() * stride, neutral * stride))
 }
 
 /// A semantic zone's colour, solved three ways and kept the best.
 ///
 /// The PLAIN solve is [`attach_one_zone`]'s per-channel gains and saturation
 /// chase. Two TINT trials read one mask Color tint from every paired pixel
-/// after the tone solve ([`read_zone_tint`]) and differ only in what the
+/// ([`read_zone_tint`]) and differ in when it is read and in what the
 /// zone-mean gains are asked:
 ///
-/// * [`ZoneColour::Tint`] reads the tint FIRST, on the zone as its tone left
-///   it, and then solves the gains and the saturation on the TINTED
+/// * [`ZoneColour::Tint`] reads the tint FIRST — before the zone's tone,
+///   which then answers what the tint leaves, and once more on the toned
+///   zone for what it still asks ([`read_zone_tint_over`]) — and then solves
+///   the gains and the saturation on the TINTED
 ///   candidate — the order for a gap that is a tint and nothing else, where
 ///   gains solved first would take the mean of it and leave the tint only
 ///   the difference between the two populations;
 /// * [`ZoneColour::TintOnGains`] keeps the plain solve's gains, read before
-///   the tone as always, and reads the tint on what THEY leave — the order
+///   the tone as always, and reads the tint after the tone on what THEY
+///   leave — the order
 ///   for a gap that is a cast plus a tint. Measured on the seaside street
 ///   (2026-10-27): the fit's own global stage leaves that sky 35 b* warmer
 ///   than its target, read first the tint swallowed the cast and stopped at
@@ -148,12 +174,9 @@ pub(super) fn read_zone_tint(
 /// Each trial goes through the very same function as the plain solve, so the
 /// same probes, voucher, quality, acceptance and frame gates judge it. A
 /// trial counts only when it shipped a tint and, against the plain solve,
-/// lands the zone's mean ΔE to its target lower by
-/// `ZONE_GLOBAL_REGRESSION_TOL` and leaves the frame within the zone's own
-/// regression tolerance of what the plain solve left — the subzone bands'
-/// replacement rule until v1.17.1; a band set that replaces a shipped single
-/// zone is now held to the finished-frame margin of 1e-4
-/// (`subzones::replace_zone`). Of the trials that
+/// lands the zone's mean ΔE to its target lower by [`ZONE_DELTA_E_MARGIN`]
+/// and ships on the zone's own pixels against the plain solve's render
+/// (`fit::ships_local`, the frame a guard). Of the trials that
 /// count, the one with the lower zone ΔE replaces the plain solve; when none
 /// does, the plain solve stands exactly as it would have without them — its
 /// recipe, notes and running frame error are restored to the byte. The tint
@@ -180,6 +203,7 @@ pub(super) fn attach_zone_tint_or_plain(
     // The zone's own pixels as `attach_one_zone` reads them: its weights
     // where the target can pair, nowhere else.
     let sw = report.evidence.present_weights(&attachment.source_weights).into_owned();
+    let tw = report.evidence.present_weights(&attachment.target_weights).into_owned();
     let plain_de = subzones::delta_e(plain.as_ref().map_or(&entry_px, |z| &z.rendered), tgt_px, &sw);
     type Trial = (f32, Option<AcceptedZone>, (crate::recipe::EditRecipe, Vec<crate::rationale::Note>, f32));
     let mut best: Option<Trial> = None;
@@ -200,8 +224,17 @@ pub(super) fn attach_zone_tint_or_plain(
         let Some(zone) = tinted.as_ref() else { continue };
         let de = subzones::delta_e(&zone.rendered, tgt_px, &sw);
         let counts = report.recipe.masks[zone.mask_index].toning_amount > 0.0
-            && de < plain_de - ZONE_GLOBAL_REGRESSION_TOL
-            && *frame_err <= plain_exit.2 + attachment.frame_regression_tol;
+            && de < plain_de - ZONE_DELTA_E_MARGIN
+            // A LOCAL correction's do-no-harm reads the one objective as the frame
+            // does (2026-11-07: hue and structure are gates, not terms); its seams
+            // stay with the boundary / ramp rulers and its structural gate is the
+            // existing D threshold only.
+            // R19: tint against plain on the zone's own population.
+            && fit::ships_local(
+                super::accept::own_reading(report, &zone.rendered, tgt_px, &sw, &tw),
+                super::accept::own_reading(report, plain.as_ref().map_or(&entry_px, |z| &z.rendered), tgt_px, &sw, &tw),
+                *frame_err, plain_exit.2,
+            );
         if counts && best.as_ref().is_none_or(|b| de < b.0) {
             best = Some((de, tinted, (report.recipe.clone(), report.notes.clone(), *frame_err)));
         }

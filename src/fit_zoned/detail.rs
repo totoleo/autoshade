@@ -595,6 +595,10 @@ pub(super) fn attach_zone_detail(
             // (`ZONE_GLOBAL_REGRESSION_TOL`, 0.02), which is twice a finished
             // frame's error: a zone's clarity could leave the fit worse than
             // its own start and still ship.
+            // A LOCAL correction's do-no-harm reads the one objective as the frame
+            // does (2026-11-07: hue and structure are gates, not terms); its seams
+            // stay with the boundary / ramp rulers and its structural gate is the
+            // existing D threshold only.
             if frame_after > frame_before + fit::FIT_QUANT {
                 return Err(DetailRefusal::Frame);
             }

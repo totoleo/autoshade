@@ -14,11 +14,18 @@ pub(super) const ZONE_CONFIDENCE_SLOPE: f32 = 5.0;
 /// Fit + gate ONE zone; returns its verdict when the correction was kept.
 /// The zone is measured on a fresh render of the CURRENT recipe (including
 /// any zone already attached), so corrections stack the way the engine
-/// renders them. Judged by the ZONE-LOCAL error (see [`ZONE_ACCEPT_RATIO`]
-/// for the measured reason the frame-global metric cannot be the judge);
-/// `frame_err` carries the running frame-global look distance IN and OUT.
-/// Semantic zones use it for bounded-drift insurance; range bands require a
-/// neutral-or-better composed frame. It is deliberately not the report's own
+/// renders them. Judged on the zone's OWN population (`fit::ships_local`,
+/// the frame a guard) because the frame-global reading cannot be the judge —
+/// measured on the real pair (2026-07-09, P21 x reimagine-5): the sky
+/// correction landed the zone moments almost exactly on the target's (zone
+/// error 0.507 -> 0.015) while the FRAME-global metric moved 0.1768 ->
+/// 0.1792, because the generative target holds ~3x more sky area than the
+/// source (the composition differs — no zone repaint can reconcile
+/// frame-level distributions) and a correct blue->gold repaint migrates band
+/// mass, which the worst-band hue term can only read as damage.
+/// `frame_err` carries the running frame-global look distance IN and OUT:
+/// it is `ships_local`'s guard (the zone may raise it by at most FIT_QUANT)
+/// and advances when the zone ships. It is deliberately not the report's own
 /// field any more (R23-6).
 pub(super) fn attach_one_zone(
     s_img: &DynamicImage,
@@ -30,6 +37,33 @@ pub(super) fn attach_one_zone(
     corr: Option<&fit::PairCorrespondence>,
 ) -> Option<AcceptedZone> {
     attach_one_zone_as(s_img, tgt_px, report, frame_err, attachment, divergence, corr, ZoneColour::Gains, &mut None)
+}
+
+/// THE share ruler's reading of `weights` ([`attach_one_zone_as`]): the
+/// weighted fraction of the analysis frame the population covers.
+fn share_of(weights: &[f32]) -> f32 {
+    weights.iter().map(|w| w.max(0.0) as f64).sum::<f64>() as f32 / weights.len().max(1) as f32
+}
+
+/// The zone's source and target shares as the share gate reads them: its
+/// present populations, through [`share_of`]. The band re-cut
+/// (`subzones::recut_under_floor`) asks the gate's own question before a band
+/// is solved.
+pub(super) fn zone_shares(report: &FitReport, attachment: &ZoneAttachment) -> (f32, f32) {
+    let (sw, tw) = present_pair(report, attachment);
+    (share_of(&sw), share_of(&tw))
+}
+
+/// A zone's pair weights as every reader takes them: through the target's
+/// presence (a sensor pixel the target has no counterpart for is a member of
+/// no zone) — the one place they are read.
+fn present_pair<'w>(
+    report: &FitReport, attachment: &'w ZoneAttachment,
+) -> (std::borrow::Cow<'w, [f32]>, std::borrow::Cow<'w, [f32]>) {
+    (
+        report.evidence.present_weights(&attachment.source_weights),
+        report.evidence.present_weights(&attachment.target_weights),
+    )
 }
 
 /// The colour move a zone solve makes. `Gains` is the per-channel recolour
@@ -66,10 +100,7 @@ pub(super) fn attach_one_zone_as(
     let label = attachment.label.as_str();
     // Every producer's pair weights meet the target's presence HERE, once: a
     // sensor pixel the target has no counterpart for is a member of no zone.
-    let (sw, tw) = (
-        report.evidence.present_weights(&attachment.source_weights),
-        report.evidence.present_weights(&attachment.target_weights),
-    );
+    let (sw, tw) = present_pair(report, attachment);
     let (sw, tw) = (&*sw, &*tw);
     let cur_px = fit::pixels_of(&render::develop_preview(s_img, &report.recipe));
     // Mode is derived FIRST since step 7b: the correspondence composes only
@@ -143,10 +174,6 @@ pub(super) fn attach_one_zone_as(
     // is the question the do-no-harm and quality gates below already ask and
     // answer with their own numbers. Size is a question about the mask, so it
     // is asked once, of the mask, in the currency the producer used.
-    let share_of = |weights: &[f32]| {
-        weights.iter().map(|w| w.max(0.0) as f64).sum::<f64>() as f32
-            / weights.len().max(1) as f32
-    };
     // The SAME robust paired estimator the global tone stage runs (one
     // mechanism, two call sites): pixels the two zones do not share — the
     // divergent cloud deck, a moved subject — lose weight by the influence
@@ -271,20 +298,24 @@ pub(super) fn attach_one_zone_as(
         );
         return None;
     }
-    // Already-matched zone: attempting a fit would be dialling noise — the
-    // observed attempts regress (land 0.009 → 0.029 on the live pair), and
-    // the old outcome message ("dropped: needs ≤ 50%") read as a discarded
-    // improvement. Say what is true instead: there is nothing to correct.
-    // The EV companion keeps the linear-light skip line honest in dark
-    // zones (see [`ZONE_MATCHED_EV`]).
-    let ev_gap = (mt.luma_lin.max(1e-6) / ms.luma_lin.max(1e-6)).log2().abs();
-    if zone_skips(zone_before, ev_gap) {
+    // Already-matched zone, in the law's own unit (RULING-1180-joint-r2 §3):
+    // a correction ships when it earns FIT_QUANT on the zone's own pixels
+    // (`fit::ships_local`), so a zone whose own reading is already under the
+    // quantum has nothing a correction could earn, and attempting one would
+    // be dialling noise (the observed attempts regressed: land 0.009 → 0.029
+    // on the live pair, and the old outcome line "dropped: needs ≤ 50%" read
+    // as a discarded improvement). Say what is true instead: there is
+    // nothing to correct. Until v1.18.0 this read the linear-light moments
+    // against an observed matched domain (0.012 with a quarter-stop EV
+    // companion), a second ruler over the one that ships.
+    let own_before = super::accept::own_reading(report, &cur_px, tgt_px, sw, tw);
+    if own_before < fit::FIT_QUANT {
         crate::rationale::push_note(
             &mut report.recipe.rationale,
             &mut report.notes,
             crate::rationale::Note::new(
                 crate::rationale::keys::ZONE_ALREADY_MATCHED,
-                vec![("label", label.to_string()), ("before", format!("{zone_before:.3}"))],
+                vec![("label", label.to_string()), ("before", format!("{own_before:.5}"))],
             ),
         );
         return None;
@@ -360,6 +391,36 @@ pub(super) fn attach_one_zone_as(
     // answer and it used to be a silent one: the zone attached with its colour
     // move and a tone residual nothing had refused, explained, or named. The
     // count is taken inside the solve's own borrow and disclosed after it.
+    // THE TINT-FIRST TRIAL READS ITS TINT BEFORE THE ZONE'S TONE (2026-11-10).
+    // Its hypothesis is that the zone's colour gap is a tint, and a Color tint
+    // holds Oklab lightness while still moving the Rec.601 luma the tone solve
+    // below pairs: a tone solved first spends that luma on its own dials, and
+    // the tint read after it cannot give it back. Measured on the app's own
+    // render of a sky tint of 30 at hue 200 and nothing else
+    // (`self_consistency`): read after the tone the tint itself came out
+    // right (0.297 at 200) under a tone that was not (exposure -0.05, contrast
+    // +2.6, highlights +1.7) and the zone's own paired reading stopped at
+    // 0.0058; read first it is 0.300 at 200, the tone solves to nothing and
+    // the zone reads 0.0008. The tone then answers what the tint leaves, and
+    // the read after it (below) adds what the toned zone still asks to the
+    // tint it carries. The plain and the on-gains solves carry no tint here.
+    let mut carried_tint = (0.0f32, 0.0f32);
+    if colour == ZoneColour::Tint && mode == ZoneMode::Full {
+        let rp = fit::pixels_of(&render::develop_preview(s_img, &report.recipe));
+        let pair_weight = |i: usize| {
+            zw_source.get(i).copied().unwrap_or(0.0).min(zw_target.get(i).copied().unwrap_or(0.0))
+        };
+        let coverage = |i: usize| sw.get(i).copied().unwrap_or(0.0);
+        if let Some(first) = super::tint::read_zone_tint(&rp, tgt_eff, &pair_weight, &coverage) {
+            let m = report.recipe.masks.last_mut().expect("zone mask just pushed");
+            m.toning_hue = round1(first.hue);
+            m.toning_amount = round1(first.amount * 100.0);
+            carried_tint = (m.toning_hue, m.toning_amount / 100.0);
+            if crate::config::live_env_os("AUTOSHADE_FIT_TRACE").is_some() {
+                eprintln!("zone {label} tint read before the tone: hue {:.1} amount {:.3} over {} pairs", first.hue, first.amount, first.pairs);
+            }
+        }
+    }
     let mut unsupported_knots: Option<usize> = None;
     let mut diluted_spread: Option<(f32, f32)> = None;
     if mode == ZoneMode::Full {
@@ -413,7 +474,7 @@ pub(super) fn attach_one_zone_as(
             let spread = |cdf: &[f32]| fit::quantile(cdf, 0.9) - fit::quantile(cdf, 0.1);
             let population = (points.len() >= 6)
                 .then(|| (zone_luma_cdf(&rp, sw), zone_luma_cdf(tgt_eff, tw)));
-            let diluted = population
+            let spreads = population
                 .as_ref()
                 .map(|(_, t_pop)| {
                     let mapped: Vec<[f32; 3]> = rp
@@ -424,11 +485,35 @@ pub(super) fn attach_one_zone_as(
                         })
                         .collect();
                     (spread(&zone_luma_cdf(&mapped, sw)), spread(t_pop))
-                })
-                .filter(|&(mapped, target)| {
-                    mapped < super::limits::ZONE_PAIRED_SPREAD_FLOOR * target
                 });
+            let diluted = spreads.filter(|&(mapped, target)| {
+                mapped < super::limits::ZONE_PAIRED_SPREAD_FLOOR * target
+            });
             diluted_spread = diluted;
+            // ZONE DUMP (2026-11-08): what this guard read, for the NumPy
+            // prototype of the reliability-weighted ruler (RULING-1180-joint-r2,
+            // addendum 2026-11-08 22:30). Off unless `AUTOSHADE_ZONE_DUMP`
+            // names a directory.
+            if let Some(dir) = crate::config::live_env_os("AUTOSHADE_ZONE_DUMP") {
+                super::zone_dump::write(
+                    std::path::Path::new(&dir),
+                    &super::zone_dump::ZoneDump {
+                        label,
+                        d: divergence.map(|d| d.d),
+                        width: s_img.width(),
+                        height: s_img.height(),
+                        source: &rp,
+                        target: tgt_eff,
+                        sw,
+                        tw,
+                        zw_source: &zw_source,
+                        zw_target: &zw_target,
+                        refit: refit.as_ref(),
+                        spreads,
+                        fired: diluted.is_some(),
+                    },
+                );
+            }
             let points = if diluted.is_some() { Vec::new() } else { points };
             // Fired: the transport maps population onto population, and the
             // knots read their support there too — on the trimmed target the
@@ -535,7 +620,9 @@ pub(super) fn attach_one_zone_as(
             ),
         );
     }
-    // The tint trial's colour move, read on the zone as its tone left it and
+    // The tint trial's colour move, read on the zone as its tone left it —
+    // for the tint-first trial, what the toned zone still asks on top of the
+    // tint it carries from before the tone (above) — and
     // BEFORE the gains and the saturation chase, which then answer only what
     // the tint leaves (a chase run first turns a hue gap into a chroma one
     // the tint then misreads): every paired pixel, neutral and coloured
@@ -549,10 +636,16 @@ pub(super) fn attach_one_zone_as(
         // The mask's own alpha is the tint's coverage: the render scales the
         // shift by the mask weight.
         let coverage = |i: usize| sw.get(i).copied().unwrap_or(0.0);
-        let Some(tint) = super::tint::read_zone_tint(&rp, tgt_eff, &pair_weight, &coverage) else {
+        let Some(tint) = super::tint::read_zone_tint_over(carried_tint, &rp, tgt_eff, &pair_weight, &coverage) else {
             report.recipe.masks.pop();
             return None;
         };
+        if crate::config::live_env_os("AUTOSHADE_FIT_TRACE").is_some() {
+            eprintln!(
+                "zone {label} tint read ({colour:?}): hue {:.1} amount {:.3} over {} pairs ({} neutral)",
+                tint.hue, tint.amount, tint.pairs, tint.neutral
+            );
+        }
         let m = report.recipe.masks.last_mut().expect("zone mask just pushed");
         m.toning_hue = round1(tint.hue);
         m.toning_amount = round1(tint.amount * 100.0);
@@ -601,7 +694,13 @@ pub(super) fn attach_one_zone_as(
         ZoneMode::Atmosphere => &report.evidence,
         ZoneMode::Full => report.structural_evidence.as_ref().unwrap_or(&report.evidence),
     };
-    let zone_evidence = frame_evidence.scoped(tgt_px, moved_source, moved_target);
+    let mut zone_evidence = frame_evidence.scoped(tgt_px, moved_source, moved_target);
+    // R2 (v1.18.0): a zone's own model pairs by the zone's OWN D, not the
+    // frame's: an Atmosphere zone claims its structure was replaced, so none
+    // of its pixels pair and its terms read the distribution.
+    if mode == ZoneMode::Atmosphere {
+        zone_evidence.paired.fill(false);
+    }
     // Probe the two control classes independently. A one-sided hue band must
     // withhold only chroma movement; supported luminance evidence still earns
     // the zone correction.
@@ -790,6 +889,15 @@ pub(super) fn attach_one_zone_as(
     let tone_withheld = luma_ranges.is_some()
         && !luma_cells.is_some_and(|v| v.vouched())
         && luma_shrunk.is_none();
+    if crate::config::live_env_os("AUTOSHADE_FIT_TRACE").is_some() {
+        let m = report.recipe.masks.last().expect("zone mask just pushed");
+        eprintln!(
+            "zone {label} admit ({pairing:?}): solved ev {:+.3} con {:+.1} hi {:+.1} sh {:+.1} wh {:+.1} bl {:+.1} gains {:?} sat {:+.1}; tone ranges {:?} cells {:?} share {:?} withheld {tone_withheld}; colour bands {:?} cells {:?} share {:?} withheld {colour_withheld}",
+            m.exposure_ev, m.contrast, m.highlights, m.shadows, m.whites, m.blacks, m.color_gains, m.saturation,
+            luma_ranges, luma_cells, luma_shrunk.map(|(k, _)| k),
+            hue_bands, hue_cells, hue_shrunk.map(|(k, _)| k)
+        );
+    }
     if tone_withheld {
         let m = report.recipe.masks.last_mut().expect("zone mask just pushed");
         m.exposure_ev = 0.0;
@@ -1006,26 +1114,6 @@ pub(super) fn attach_one_zone_as(
         };
         crate::rationale::push_note(&mut report.recipe.rationale, &mut report.notes, note);
     }
-    // The skip line, re-asked of the class that can still move: with colour
-    // withheld the acceptance below judges the luma-only residual, so a zone
-    // already matched THERE is left alone with the honest note instead of
-    // being dialled for a hairline tone gain against a chroma gap it may not
-    // touch (the calibration land: luma 0.004, chroma-dominated 0.045).
-    if colour_withheld && !tone_withheld {
-        let luma_before = zone_luma_err(&ms, &mt);
-        if zone_skips(luma_before, ev_gap) {
-            report.recipe.masks.pop();
-            crate::rationale::push_note(
-                &mut report.recipe.rationale,
-                &mut report.notes,
-                crate::rationale::Note::new(
-                    crate::rationale::keys::ZONE_ALREADY_MATCHED,
-                    vec![("label", label.to_string()), ("before", format!("{luma_before:.3}"))],
-                ),
-            );
-            return None;
-        }
-    }
     if colour_withheld && !tone_withheld {
         let original = {
             let m = report.recipe.masks.last().expect("zone mask just pushed");
@@ -1088,7 +1176,6 @@ pub(super) fn attach_one_zone_as(
     // remeasurement below read a third.
     let m_after = zone_moments(&zoned_px, &zw_source);
     let zone_after = zone_err(&m_after, &mt);
-    let ev_after = (mt.luma_lin.max(1e-6) / m_after.luma_lin.max(1e-6)).log2().abs();
     let quality = local_quality(&cur_px, &zoned_px, sw, s_img.width(), s_img.height());
     if quality.passes() {
         crate::rationale::push_note(
@@ -1152,85 +1239,59 @@ pub(super) fn attach_one_zone_as(
     } else {
         zone_after
     };
-    // The distribution arm's ruler (2026-10-22): the zone's luma quantile gap
-    // to the target, read on the zone's POPULATION — the mask alphas `sw`/`tw`,
-    // as the dilution guard above reads it, not the robust-composed weights
-    // that trim exactly the target pixels a narrow tone map fails to reach.
-    let tonal = (mode == ZoneMode::Full).then(|| {
-        let target_cdf = zone_luma_cdf(tgt_eff, tw);
-        (
-            zone_tonal(&zone_luma_cdf(&cur_px, sw), &target_cdf),
-            zone_tonal(&zone_luma_cdf(&zoned_px, sw), &target_cdf),
-        )
-    });
-    let arm = match mode {
-        ZoneMode::Full => zone_accepts(
-            accepted_before,
-            accepted_after,
-            ev_after,
-            *frame_err,
-            zoned_err,
-            tonal.expect("read for every Full zone"),
-        ),
-        // Atmosphere keeps its own do-no-harm arm: a bounded atmosphere move
-        // is judged only on not making its zone worse, and the absolute-gain
-        // arm has no calibration there.
-        ZoneMode::Atmosphere => {
-            (accepted_after <= accepted_before).then_some(ZoneAcceptArm::AtmosphereDoNoHarm)
-        }
-    };
-    if arm.is_some() && zoned_err <= *frame_err + attachment.frame_regression_tol {
-        // The strictly-better arm is the one that changes what ships, so it
-        // says so — with the two readings it was decided on, in the zone's
-        // own unit and the frame's. Without this a reader cannot tell a
-        // correction that halved from one that was admitted by the R30
-        // relaxation (the free-mask lesson: a disclosure that never reaches
-        // the note table is a disclosure that was not made).
-        if arm == Some(ZoneAcceptArm::StrictlyBetter) {
-            crate::rationale::push_note(
-                &mut report.recipe.rationale,
-                &mut report.notes,
-                crate::rationale::Note::new(
-                    crate::rationale::keys::ZONE_STRICTLY_BETTER,
-                    vec![
-                        ("label", label.to_string()),
-                        ("before", format!("{accepted_before:.3}")),
-                        ("after", format!("{accepted_after:.3}")),
-                        ("gain", format!("{ZONE_MIN_ABS_GAIN:.3}")),
-                        ("frame_before", format!("{:.5}", *frame_err)),
-                        ("frame_after", format!("{zoned_err:.5}")),
-                        ("texture", format!("{:.3}", quality.texture_ratio)),
-                    ],
-                ),
-            );
-        }
-        // The fourth arm says so too, with the ruler it was decided on: a
-        // moments reading alone would print a residual no arm accepts.
-        if arm == Some(ZoneAcceptArm::DistributionMatched)
-            && let Some((tonal_before, tonal_after)) = tonal
-        {
-            crate::rationale::push_note(
-                &mut report.recipe.rationale,
-                &mut report.notes,
-                crate::rationale::Note::new(
-                    crate::rationale::keys::ZONE_DISTRIBUTION_MATCHED,
-                    vec![
-                        ("label", label.to_string()),
-                        ("before", format!("{tonal_before:.4}")),
-                        ("after", format!("{tonal_after:.4}")),
-                        ("floor", format!("{ZONE_TONAL_MATCHED:.3}")),
-                        ("frame_before", format!("{:.5}", *frame_err)),
-                        ("frame_after", format!("{zoned_err:.5}")),
-                        ("zone_before", format!("{accepted_before:.4}")),
-                        ("zone_after", format!("{accepted_after:.4}")),
-                    ],
-                ),
-            );
-        }
+    // ONE law at the zone's acceptance (RULING-1180-int-r5 (b)): R19's
+    // `fit::ships_local` alone. The four moments arms it used to be ANDed
+    // with (halve the zone error, land it matched, be strictly better by
+    // 0.012, land the luma distribution — 2026-07 to 2026-10-22, the display
+    // objective's readings) were a second objective; on the night pair's
+    // land the upper band's own J* read 0.15212 -> 0.12528 (11.7 FIT_QUANT)
+    // with the frame improving, and the moments arm refused it (its tone-only
+    // luma residual 0.024 -> 0.019 neither halved nor landed).
+    // A LOCAL correction's do-no-harm reads the one objective as the frame
+    // does (2026-11-07: hue and structure are gates, not terms); its seams
+    // stay with the boundary / ramp rulers and its structural gate is the
+    // existing D threshold only.
+    // R19: ON ITS OWN POPULATION (`fit::ships_local`): the zone ships when it
+    // earns FIT_QUANT on its own present pixels; the frame is a guard.
+    let own_before = super::accept::own_reading(report, &cur_px, tgt_px, sw, tw);
+    let own_after = super::accept::own_reading(report, &zoned_px, tgt_px, sw, tw);
+    if crate::config::live_env_os("AUTOSHADE_FIT_TRACE").is_some() {
+        let scoped = report.evidence.scoped(tgt_px, sw, tw);
+        eprintln!(
+            "zone {label} own terms: before {:?} after {:?}; zone residual {zone_before:.5} -> {zone_after:.5}",
+            fit::look_terms(&cur_px, tgt_px, &scoped),
+            fit::look_terms(&zoned_px, tgt_px, &scoped)
+        );
+    }
+    // An Atmosphere zone is the claim that the target's structure was
+    // replaced: its colour and tone are judged without the structure, so the
+    // one thing it may never do is leave its own pixels worse than it found
+    // them. That do-no-harm IS `ships_local`'s gain read on the same own
+    // pixels (own_after <= own_before - FIT_QUANT), so it is not stated a
+    // second time (RULING-1180-int-r6 (3): a condition implied by another is
+    // a second statement of one law).
+    if fit::ships_local(own_after, own_before, zoned_err, *frame_err) {
+        // The law that kept it says so, with the readings it was decided on:
+        // the zone's own pixels and the frame it guards.
+        crate::rationale::push_note(
+            &mut report.recipe.rationale,
+            &mut report.notes,
+            crate::rationale::Note::new(
+                crate::rationale::keys::ZONE_SHIPPED_ON_OWN_PIXELS,
+                vec![
+                    ("label", label.to_string()),
+                    ("own_before", format!("{own_before:.5}")),
+                    ("own_after", format!("{own_after:.5}")),
+                    ("frame_before", format!("{:.5}", *frame_err)),
+                    ("frame_after", format!("{zoned_err:.5}")),
+                    ("quant", format!("{:.4}", fit::FIT_QUANT)),
+                ],
+            ),
+        );
         // The running frame-global value advances so the NEXT zone's drift
         // budget is measured from here — but neither `err_after` nor
         // `confidence` is written from it any more (R23-6): see the comment
-        // in [`attach_zones`] and this module's own [`ZONE_ACCEPT_RATIO`]
+        // in [`attach_zones`] and this function's own doc ([`attach_one_zone`]) for the
         // proof that this number cannot judge a zone.
         *frame_err = zoned_err;
         Some(AcceptedZone {
@@ -1243,35 +1304,42 @@ pub(super) fn attach_one_zone_as(
             before: zone_before,
             after: zone_after,
             rendered: zoned_px,
-            judged_before: accepted_before,
-            luma_only: colour_withheld && !tone_withheld,
-            frame_regression_tol: attachment.frame_regression_tol,
+            own_weights: (sw.to_vec(), tw.to_vec()),
         })
     } else {
         report.recipe.masks.pop();
         crate::rationale::push_note(
             &mut report.recipe.rationale,
             &mut report.notes,
-            crate::rationale::Note::new(
-                match mode {
-                    ZoneMode::Full => crate::rationale::keys::ZONE_DROPPED,
-                    ZoneMode::Atmosphere => crate::rationale::keys::ZONE_ATMOSPHERE_DROPPED,
-                },
-                vec![
-                    ("label", label.to_string()),
-                    // The pair the verdict was decided on: with colour
-                    // withheld and tone kept that is the luma-only residual,
-                    // not the whole-zone one an accepted zone records.
-                    ("before", format!("{accepted_before:.3}")),
-                    ("after", format!("{accepted_after:.3}")),
-                    ("ratio", format!("{:.0}", ZONE_ACCEPT_RATIO * 100.0)),
-                    ("floor", format!("{ZONE_MATCHED_ERR:.3}")),
-                    ("gain", format!("{:.0}", (1.0 - ZONE_FLOOR_MIN_GAIN) * 100.0)),
-                    ("drift", format!("{:+.5}", zoned_err - *frame_err)),
-                    ("tol", format!("{:+.5}", attachment.frame_regression_tol)),
-                ],
+            zone_drop_note(
+                mode, label, accepted_before, accepted_after, own_before, own_after, zoned_err - *frame_err,
             ),
         );
         None
     }
+}
+
+/// The note a zone `ships_local` refused is dropped under, named by its mode
+/// and carrying the readings it was refused on: the zone's moments (a
+/// disclosure — with colour withheld and tone kept the luma-only residual,
+/// as the accepted zone records it), its own pixels' J* before and after,
+/// and the frame's drift.
+pub(super) fn zone_drop_note(
+    mode: ZoneMode, label: &str, before: f32, after: f32, own_before: f32, own_after: f32, drift: f32,
+) -> crate::rationale::Note {
+    crate::rationale::Note::new(
+        match mode {
+            ZoneMode::Full => crate::rationale::keys::ZONE_DROPPED,
+            ZoneMode::Atmosphere => crate::rationale::keys::ZONE_ATMOSPHERE_DROPPED,
+        },
+        vec![
+            ("label", label.to_string()),
+            ("before", format!("{before:.3}")),
+            ("after", format!("{after:.3}")),
+            ("own_before", format!("{own_before:.5}")),
+            ("own_after", format!("{own_after:.5}")),
+            ("drift", format!("{drift:+.5}")),
+            ("quant", format!("{:.4}", fit::FIT_QUANT)),
+        ],
+    )
 }

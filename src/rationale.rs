@@ -86,6 +86,15 @@ pub mod values {
     pub const HUE_BANDS: &str = "hue bands";
 
     // Native-carrier and residual-band outcomes are values, not prose.
+    pub const EVIDENCE_CELLS: &str = "evidence cells";
+    /// [`keys::FIT_NOTE_SEED_SCALED`]'s `class`: the four control classes the
+    /// validity law reads (`fit::validity`).
+    pub const CLASS_TONE: &str = "tone controls";
+    pub const CLASS_WHITE_BALANCE: &str = "white balance";
+    pub const CLASS_CHROMA_DIALS: &str = "chroma dials";
+    pub const CLASS_CHANNEL_CURVES: &str = "channel curves";
+
+    // Native-carrier and residual-band outcomes are values, not prose.
     pub const BITMAP_CARRIER: &str = "bitmap";
     pub const FOUR_GRADIENTS: &str = "four gradients";
     pub const UNMEASURED: &str = "unmeasured";
@@ -104,7 +113,7 @@ pub mod values {
         LUMA_RANGES, HUE_BANDS, BITMAP_CARRIER, FOUR_GRADIENTS, UNMEASURED,
         UNMEASURED_HARD_MASK, NATIVE_TRIAL_GATED, BAND_ESTIMATOR, BOUNDARY_BUDGET,
         DELTA_E_MARGIN, ZONE_DO_NO_HARM, FRAME_DO_NO_HARM, BOUNDARY_REGRESSION,
-        RAMP_STEEPER,
+        RAMP_STEEPER, EVIDENCE_CELLS, CLASS_TONE, CLASS_WHITE_BALANCE, CLASS_CHROMA_DIALS, CLASS_CHANNEL_CURVES,
     ];
 }
 
@@ -115,6 +124,14 @@ pub mod values {
 /// prose.
 pub mod keys {
     pub use crate::text::generated::rationale_keys::*;
+    pub const ZONE_VOUCHED: [crate::text::Key; 5] = [
+        ZONE_COLOUR_VOUCHED_BY_CELLS,
+        ZONE_TONE_VOUCHED_BY_CELLS,
+        ZONE_COLOUR_VOUCHED_BY_PIXELS,
+        ZONE_COLOUR_VOUCHED_AT_SHARE,
+        ZONE_TONE_VOUCHED_AT_SHARE,
+    ];
+
 }
 
 /// The note keys the GLOBAL reverse-fit solve OWNS: everything
@@ -148,7 +165,8 @@ pub(crate) const GLOBAL_SOLVE_KEYS: &[crate::text::Key] = &[
     keys::FIT_NOTE_CAST_HUE_FANNED, keys::FIT_NOTE_CAST_PROJECTED,
     keys::FIT_NOTE_CAST_PROJECTED_FAN, keys::FIT_NOTE_CAST_PROJECTED_FAN_NA,
     keys::FIT_NOTE_DELIVERED_FAN, keys::FIT_NOTE_DELIVERED_FAN_UNCAUSED,
-    keys::FIT_NOTE_CAST_HANDED_TO_WB,
+    keys::FIT_NOTE_CAST_HANDED_TO_WB, keys::FIT_NOTE_CAST_HANDED_TO_WB_NO_CURVES,
+    keys::FIT_NOTE_SEED_SCALED, keys::FIT_NOTE_WB_BUDGETED, keys::FIT_NOTE_UNEARNED,
     keys::FIT_NOTE_GLOBAL_CAST, keys::FIT_NOTE_VETO_DISCLOSED, keys::FIT_NOTE_STRENGTH,
     keys::FIT_DEGENERATE, keys::FIT_NOTE_REGRESSED, keys::FIT_NOTE_SAT_REDUCED,
     keys::FIT_NOTE_TONE_WITHHELD_HARM, keys::FIT_NOTE_CURVE_WITHHELD_HARM,
@@ -175,6 +193,19 @@ pub(crate) const GLOBAL_SOLVE_KEYS: &[crate::text::Key] = &[
 /// per rescored report; a set would cost more to build than to skip.
 pub(crate) fn is_global_solve_key(key: crate::text::Key) -> bool {
     GLOBAL_SOLVE_KEYS.contains(&key)
+}
+
+pub fn withdraw_notes(rationale: &mut String, notes: &mut Vec<Note>, withdrawn: impl Fn(&Note) -> bool) {
+    notes.retain(|note| {
+        if !withdrawn(note) {
+            return true;
+        }
+        let text = render_one(note);
+        if let Some(at) = rationale.find(&text) {
+            rationale.replace_range(at..at + text.len(), "");
+        }
+        false
+    });
 }
 
 /// Render ONE note's English text: substitute each `{name}` with its arg,
@@ -368,15 +399,18 @@ mod tests {
     #[test]
     fn rescore_report_carries_every_key_this_module_files_under_the_solve() {
         // The reverse-fit section's consts are the `rationale.fit_*` family,
-        // minus the zoned producers filed under it by name (they are pushed by
-        // the zoned pass and must ride through like every local note).
-        const ZONED_FIT_KEYS: &[&str] = &["FIT_RESIDUAL_PRE_CALIBRATION"];
+        // minus the local and full-size readings added after the solve (they
+        // must ride through a rescore like every local note).
+        const POST_SOLVE_KEYS: &[&str] = &[
+            "FIT_RESIDUAL_PRE_CALIBRATION", "FIT_TERMINAL_FULL_SIZE",
+            "FIT_TERMINAL_FULL_SIZE_BASE", "FIT_TERMINAL_UNEARNED",
+        ];
         let declared: Vec<crate::text::Key> = crate::text::generated::RATIONALE_KEYS
             .iter()
             .copied()
             .filter(|key| crate::text::name(*key).starts_with("rationale.fit_"))
             .filter(|key| {
-                !ZONED_FIT_KEYS
+                !POST_SOLVE_KEYS
                     .iter()
                     .any(|zoned| crate::text::name(*key) == format!("rationale.{}", zoned.to_ascii_lowercase()))
             })

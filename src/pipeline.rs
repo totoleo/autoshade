@@ -15,6 +15,9 @@ use crate::decode;
 use crate::recipe::{DirectionAdherence, EditRecipe, GradeStrength, StrengthTier};
 use crate::xmp;
 
+mod fit_run;
+pub use fit_run::{FitRun, ZonedRun, run_fit};
+
 /// The TASTE dials one develop is asked for — the two independent axes plus the
 /// reference library's opt-in images.
 ///
@@ -202,6 +205,49 @@ pub fn direction_adherence_tier(
         .map(|_| adherence.tier().as_str())
 }
 
+/// Which picture the analysis chain looked at ([`analysis_frame`]).
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum FrameSource {
+    /// The camera's embedded preview: a baked source, an ADJUST, AI pixels —
+    /// or a RAW whose analysis never asked for the develop.
+    CameraPreview,
+    /// The RAW's neutral develop with the photo's calibration composed: the
+    /// picture the deliverable starts from.
+    CalibratedDevelop,
+    /// The develop was asked for and failed (the reason, for the rationale);
+    /// the embedded preview stood in, exactly as before.
+    FellBack(String),
+}
+
+/// THE frame a fresh analysis of a RAW shows the proposer, reads its
+/// histogram off, and has the judge render on: the RAW's neutral develop with
+/// the photo's calibration composed (`develop`), so every reviewer looks at
+/// the picture the deliverable starts from rather than at the camera's own
+/// rendering of it. `wants_develop` is false for every source that keeps the
+/// embedded preview (a baked file, an ADJUST, AI pixels); a develop that fails
+/// falls back to that preview and says why.
+pub(crate) fn analysis_frame(
+    embedded: image::DynamicImage,
+    wants_develop: bool,
+    develop: impl FnOnce() -> anyhow::Result<image::DynamicImage>,
+) -> (image::DynamicImage, FrameSource) {
+    if !wants_develop {
+        return (embedded, FrameSource::CameraPreview);
+    }
+    match develop() {
+        Ok(img) => (img, FrameSource::CalibratedDevelop),
+        Err(e) => (embedded, FrameSource::FellBack(crate::rationale::error_line(&e))),
+    }
+}
+
+pub(crate) fn calibrated_preview(raw: &Path, edge: u32, sink: &dyn crate::diag::Sink) -> Result<image::DynamicImage> {
+    let _permit = decode::DecodePermit::acquire();
+    crate::render::render_to_image_in(
+        raw, &calibration_recipe(photo_calibration(raw)), None, Some(edge),
+        crate::render::ExportColorSpace::Srgb, sink,
+    )
+}
+
 /// Encode one reference photo as the JPEG preview the vision model receives —
 /// the same decode → resize → JPEG path the photo being developed takes
 /// ([`ADVISOR_PREVIEW_EDGE`]), so the two frames arrive comparable.
@@ -339,7 +385,12 @@ pub fn produce_recipe(
     });
     let guidance = refine_owned.as_deref().or(guidance);
 
-    let preview_img = decoded.preview_resized(ADVISOR_PREVIEW_EDGE);
+    let (preview_img, frame_source) = analysis_frame(
+        decoded.preview_resized(ADVISOR_PREVIEW_EDGE),
+        pixels.is_none() && base.is_none() && decode::is_raw(raw),
+        || calibrated_preview(raw, ADVISOR_PREVIEW_EDGE, sink),
+    );
+    let calibrated_frame = frame_source == FrameSource::CalibratedDevelop;
     let mut jpeg = Vec::new();
     preview_img
         .write_to(&mut std::io::Cursor::new(&mut jpeg), image::ImageFormat::Jpeg)
@@ -451,6 +502,7 @@ pub fn produce_recipe(
             println!("direction: {g}");
         }
 
+    let histogram = if calibrated_frame { decode::histogram_of(&preview_img) } else { histogram };
     let (meta, hist) = (&meta, &histogram);
 
     // The WB anchor, ONE read for all THREE of its consumers (the single-read
@@ -1171,15 +1223,13 @@ pub fn produce_recipe(
         crate::rationale::push_note(&mut recipe.rationale, &mut det_notes, note);
     }
 
-    // Base look, stamped in ONE place for every surface: the proposal and the
-    // verification above both ran over the camera's embedded preview — the
-    // very base the curve approximates — so the AI's JSON round-trip never
-    // decides it. A saved recipe.json owns its curve verbatim (a legacy save
-    // must keep rendering as it was tuned); otherwise a fresh estimate.
-    // Without this, a CLI-written analyze recipe carried an empty curve and
-    // the open-time "recipe.json keeps its saved curve" rule then pinned the
-    // dark pre-base-look rendering onto that photo forever.
-    //
+    if let FrameSource::FellBack(e) = frame_source {
+        crate::rationale::push_note(
+            &mut recipe.rationale, &mut det_notes,
+            crate::rationale::Note::new(crate::rationale::keys::ANALYSIS_FRAME_FELL_BACK, vec![("e", e)]),
+        );
+    }
+
     // Its OWN read of the saved recipe (the WB anchor above took an earlier one
     // because the prompt needed it): this stamp is the snapshot's only consumer,
     // so it stays as late — and as fresh — as it has always been.
@@ -1228,7 +1278,9 @@ pub fn produce_recipe(
     // the user actually had — and, for the three manual lens fields the schema
     // DOES carry since R23-1b, keep the photographer's value only where this
     // proposal said nothing about them.
-    carry_over_then_note_domain(&mut recipe, base, opinions, &mut det_notes);
+    if !calibrated_frame {
+        carry_over_then_note_domain(&mut recipe, base, opinions, &mut det_notes);
+    }
     Ok((recipe, verdict, det_notes))
 }
 
@@ -2986,21 +3038,24 @@ pub const FIT_SOURCE_EDGE: u32 = 2048;
 /// one frame into the other on the way.
 pub fn fit_source(raw: &Path) -> Result<(crate::render::Plate, crate::recipe::EditRecipe)> {
     let base = calibration_recipe(fit_calibration(raw));
+    if !crate::decode::is_raw(raw) {
+        return Ok((fit_source_baked(raw, crate::decode::preview_only(raw)?, &base)?, base));
+    }
     Ok((fit_source_of(raw, &base)?, base))
 }
 
 /// [`fit_source`]'s plate of `raw` under `base`.
 fn fit_source_of(raw: &Path, base: &EditRecipe) -> Result<crate::render::Plate> {
-    crate::render::source_plate(raw, &crate::render::BasePart::of(base), FIT_SOURCE_EDGE)
+    crate::render::source_plate(raw, base, FIT_SOURCE_EDGE)
 }
 
 /// The fit source of a BAKED file (a master, a bare raster) whose pixels are
 /// `image`: a plate in the frame the file's marker says its pixels are in
 /// ([`crate::render::SourceFrame::corrected`]), so its candidates read their
 /// masks where the pixels are.
-pub fn fit_source_baked(path: &Path, image: image::DynamicImage) -> Result<crate::render::Plate> {
+pub fn fit_source_baked(path: &Path, image: image::DynamicImage, base: &EditRecipe) -> Result<crate::render::Plate> {
     let corrected = crate::render::SourceFrame::of(path)?.corrected();
-    Ok(crate::render::Plate::baked_in(image, corrected))
+    Ok(crate::render::Plate::fit_plate(image, corrected, base))
 }
 
 /// A calibration-only [`EditRecipe`] — the `base` the R16 fit composes
@@ -3135,6 +3190,153 @@ pub fn fit_target(
         return as_exported(TargetGeometry::AsShot { corrected, as_shot });
     }
     as_exported(TargetGeometry::Ambiguous { corrected, as_shot })
+}
+
+/// The TERMINAL re-read at full size (v1.18.0, R13b). The fit judges every
+/// candidate on its preview at the analysis size; the export renders at the
+/// working edge and is resampled after. A tone with a clamp does not commute
+/// with that average, and measured on the corpus's FINISHED recipes on the
+/// clamped plate the search reads (R14) the gap between the two readings of
+/// one recipe was 0.0032-0.0214 of J* — above FIT_QUANT on every pair
+/// (rel1180 msg8, R14's measurement). So the finished recipe and the
+/// calibration-only base are each rendered once as the export renders them,
+/// resampled as the fit resamples the target, and read by J* on the frame's
+/// own evidence model; the finished recipe ships only when it ships against
+/// the base on THAT reading (`fit::ships`), and the report carries it as its
+/// residual. One render per side, not a search — and one more per control
+/// priced by its reach, each read against its own absence on the same
+/// reading (J135, `fit::confirm_at_export`: a mixer band value or a regional
+/// wheel is kept for less than FIT_QUANT of the frame, which is less than
+/// this gap, so it is confirmed where it ships; what is set back is named
+/// in the report). A baked source (a master, a
+/// bare raster) renders as its export does, in the frame its marker says
+/// (review D D-5: the ship criterion does not depend on the source kind); a
+/// source with no file behind it, or an export whose frame does not match
+/// the plate's, is left as fitted.
+///
+/// When the base ships, the report is composed again for the base
+/// (`fit::rescore_report`): a rationale written for the solved recipe does
+/// not describe a recipe that carries none of it (D-1), the discarded
+/// recipe's own rasters are deleted (D-6), and the reading that ships sets
+/// the confidence and the far-from-target note (D-2,
+/// [`crate::fit::FitReport::set_terminal_reading`]). The line goes to `sink`
+/// (D-7, R29-1).
+pub fn reread_at_full_size(
+    report: &mut crate::fit::FitReport,
+    source: Option<&Path>,
+    src: &image::DynamicImage,
+    target: &image::DynamicImage,
+    base: &EditRecipe,
+    sink: &dyn crate::diag::Sink,
+) {
+    use crate::rationale::{Note, keys};
+    use image::GenericImageView;
+    let Some(path) = source else { return };
+    let started = std::time::Instant::now();
+    let (s_img, t_img) = crate::fit::analysis_pair(src, target);
+    let tp = crate::fit::pixels_of(&t_img);
+    let evidence = crate::fit::evidence_model_paired(
+        &crate::fit::pixels_of(&s_img),
+        &tp,
+        crate::fit::presence_of(&t_img).as_deref(),
+        s_img.width(),
+        s_img.height(),
+    );
+    let read = |recipe: &EditRecipe| -> Option<f32> {
+        let export = export_read(path, recipe, FIT_SOURCE_EDGE, sink)?;
+        if export.dimensions() != src.dimensions() {
+            return None;
+        }
+        let (e_img, _) = crate::fit::analysis_pair(&export, target);
+        (e_img.dimensions() == s_img.dimensions())
+            .then(|| crate::fit::look_err_with_evidence(&crate::fit::pixels_of(&e_img), &tp, &evidence))
+    };
+    let (Some(full), Some(full_base)) = (read(&report.recipe), read(base)) else { return };
+    let three = |v: f32| format!("{v:.4}");
+    let base_px = crate::fit::pixels_of(&crate::render::develop_preview(&s_img, base));
+    // The controls priced by their reach are confirmed where they ship (J135,
+    // `fit::confirm_at_export`). What is set back is named, the sentences
+    // that state the mixer and the grade are stated again from the recipe,
+    // and the preview's reading is taken again on the recipe that is left.
+    let (full, unearned) = crate::fit::confirm_at_export(&mut report.recipe, base, &base_px, full, &read);
+    let preview = if unearned.is_empty() {
+        report.err_after
+    } else {
+        report.restate_mixer_and_grade();
+        crate::rationale::push_note(
+            &mut report.recipe.rationale,
+            &mut report.notes,
+            Note::new(keys::FIT_TERMINAL_UNEARNED, vec![("controls", unearned.join(", "))]),
+        );
+        crate::fit::look_err_with_evidence(
+            &crate::fit::pixels_of(&crate::render::develop_preview(&s_img, &report.recipe)),
+            &tp,
+            &report.evidence,
+        )
+    };
+    // The gain the finished recipe owes here is its own price (2026-11-10,
+    // `fit::terminal_price`): one quantum for a recipe with a full-reach
+    // control or a local layer, as it always was; the reach of its bands and
+    // wheels where it carries nothing else.
+    let owed = crate::fit::terminal_price(&report.recipe, base, &base_px);
+    let ships = full_base - full >= crate::fit::FIT_QUANT * owed;
+    crate::diag::Diag::about(sink, path).emit(
+        crate::diag::Mark::Bare,
+        format!(
+            "terminal re-read at full size: J* {} (preview {}), base {} -> {} ({:.1} s)",
+            three(full),
+            three(preview),
+            three(full_base),
+            if ships { "ships" } else { "the base ships" },
+            started.elapsed().as_secs_f32()
+        ),
+    );
+    let note = if ships {
+        report.set_terminal_reading(full);
+        Note::new(keys::FIT_TERMINAL_FULL_SIZE, vec![("full", three(full)), ("preview", three(preview)), ("base", three(full_base))])
+    } else {
+        discard_rasters(&report.recipe, base);
+        let notes = std::mem::take(&mut report.notes);
+        *report = crate::fit::rescore_report(src, target, base, base, report.err_before, &notes);
+        report.set_terminal_reading(full_base);
+        Note::new(keys::FIT_TERMINAL_FULL_SIZE_BASE, vec![("full", three(full)), ("base", three(full_base))])
+    };
+    crate::rationale::push_note(&mut report.recipe.rationale, &mut report.notes, note);
+}
+
+/// The export read of a fit source at `edge`, for the terminal reading: a
+/// RAW develops as the export develops it; a baked file renders as its
+/// export does (`render::export`'s baked arm), in the frame its marker says.
+/// `None` when the file cannot be read that way — the fit is then left as
+/// fitted, which is what every refusal here means.
+fn export_read(path: &Path, recipe: &EditRecipe, edge: u32, sink: &dyn crate::diag::Sink) -> Option<image::DynamicImage> {
+    if decode::is_raw(path) {
+        return crate::render::render_to_image_in(path, recipe, None, Some(edge), crate::render::ExportColorSpace::Srgb, sink).ok();
+    }
+    let frame = crate::render::SourceFrame::of(path).ok()?;
+    frame.check(recipe).ok()?;
+    // baked-by-construction: `is_raw` returned above, so this path is a baked file.
+    let img = decode::load_image_for_develop(path).ok()?;
+    let diag = crate::diag::Diag::about(sink, path);
+    crate::render::render_baked_to_image(&img, recipe, None, Some(edge), frame.baked(), frame.colour_nr_in_pixels(), &diag).ok()
+}
+
+/// The bitmap rasters a discarded fit candidate claimed and `kept` does not
+/// reference, deleted (review D D-6): a fit claims a fresh raster per run,
+/// so a candidate that does not ship leaves its raster referenced by
+/// nothing. Best effort: a failure leaves an inert greyscale PNG.
+pub fn discard_rasters(dropped: &EditRecipe, kept: &EditRecipe) {
+    use crate::recipe::MaskGeometry;
+    let referenced = |path: &str| {
+        kept.masks.iter().any(|m| matches!(&m.mask, MaskGeometry::Bitmap { path: p } if p == path))
+    };
+    for m in &dropped.masks {
+        if let MaskGeometry::Bitmap { path } = &m.mask
+            && !referenced(path)
+        {
+            let _ = std::fs::remove_file(path);
+        }
+    }
 }
 
 /// The verdict, said once per fit in the rationale.
@@ -6262,6 +6464,24 @@ pub fn find_sources_counted(dir: &Path) -> Result<(Vec<PathBuf>, usize)> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_analysis_frame_is_the_calibrated_develop_for_a_fresh_raw_analysis_only() {
+        let embedded = image::DynamicImage::new_rgb8(4, 3);
+        let developed = image::DynamicImage::new_rgb8(8, 6);
+        let (img, src) = analysis_frame(embedded.clone(), true, || Ok(developed.clone()));
+        assert_eq!(src, FrameSource::CalibratedDevelop);
+        assert_eq!(img.width(), 8, "the develop is the frame");
+        let (img, src) = analysis_frame(embedded.clone(), false, || panic!("a baked source never develops"));
+        assert_eq!(src, FrameSource::CameraPreview);
+        assert_eq!(img.width(), 4);
+        let (img, src) = analysis_frame(embedded, true, || Err(anyhow::anyhow!("decoder said no")));
+        assert_eq!(img.width(), 4, "the embedded preview stands in");
+        match src {
+            FrameSource::FellBack(e) => assert!(e.contains("decoder said no"), "{e}"),
+            other => panic!("a failed develop must be disclosed, got {other:?}"),
+        }
+    }
+
     use super::*;
 
     /// **v1.5.0 F5, reversing R29's ruling** (user decision 2026-09-17): the

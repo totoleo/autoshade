@@ -699,6 +699,26 @@ pub(crate) struct FitState {
     pub(crate) fit_prompt: Option<FitPrompt>,
 }
 
+impl FitState {
+    pub(crate) fn level(&self, strength: f32) -> Option<autoshade::fit::FitLevel> {
+        autoshade::fit::FitLevel::ALL.into_iter().find(|level| {
+            let settings = level.settings();
+            settings.strength == strength && settings.zoned == self.zoned_fit
+                && (settings.regions == autoshade::fit_zoned::semantic::MAX_SEMANTIC_REGIONS) == self.zoned_four_regions
+                && settings.ai_judge == self.fit_ai_judge && settings.deep == self.fit_deep
+        })
+    }
+
+    pub(crate) fn apply_level(&mut self, strength: &mut f32, level: autoshade::fit::FitLevel) {
+        let settings = level.settings();
+        *strength = settings.strength;
+        self.zoned_fit = settings.zoned;
+        self.zoned_four_regions = settings.regions == autoshade::fit_zoned::semantic::MAX_SEMANTIC_REGIONS;
+        self.fit_ai_judge = settings.ai_judge;
+        self.fit_deep = settings.deep;
+    }
+}
+
 impl Default for FitState {
     fn default() -> Self {
         Self {

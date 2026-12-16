@@ -38,17 +38,21 @@ pub fn develop_preview(preview: &DynamicImage, recipe: &EditRecipe) -> DynamicIm
 /// the canvas shows (the GUI's Range-mask references and Point Color samples,
 /// the fill's picture of a card) passes the source's own edge so its pixels
 /// are the canvas's pixels;
-/// `None` treats the preview itself as the film. `raw_source` is
-/// [`develop_preview_film`]'s too: the kind of source these pixels came from.
+/// `None` treats the preview itself as the film. `source` is
+/// [`develop_preview_film`]'s too: the frame of the source these pixels came
+/// from — its kind (the Sharpening default) and whether its pixels already
+/// carry the one colour noise reduction (a RAW's base, a marked master;
+/// [`SourceFrame::colour_nr_in_pixels`]), so a surface that samples the
+/// canvas's pixels develops them exactly as the canvas does.
 pub fn develop_preview_framed(
     preview: &DynamicImage,
     recipe: &EditRecipe,
     diag: &crate::diag::Diag<'_>,
     frame: MaskFrame<'_>,
     film_short_edge: Option<u32>,
-    raw_source: bool,
+    source: &SourceFrame,
 ) -> DynamicImage {
-    develop_preview_inner(preview, recipe, diag, Some(frame), film_short_edge, raw_source, false)
+    develop_preview_inner(preview, recipe, diag, Some(frame), film_short_edge, source.is_raw(), false, source.colour_nr_in_pixels())
 }
 
 /// [`develop_preview_with`] for a VIEWING surface that knows how large the
@@ -76,7 +80,7 @@ pub fn develop_preview_film(
     source: &SourceFrame,
 ) -> DynamicImage {
     let corrected = source.corrected();
-    develop_preview_inner(preview, recipe, diag, None, film_short_edge, source.is_raw(), corrected)
+    develop_preview_inner(preview, recipe, diag, None, film_short_edge, source.is_raw(), corrected, source.colour_nr_in_pixels())
 }
 
 /// [`develop_preview`] with the caller's own diagnostics channel — the injected
@@ -87,12 +91,15 @@ pub fn develop_preview_with(
     recipe: &EditRecipe,
     diag: &crate::diag::Diag<'_>,
 ) -> DynamicImage {
-    develop_preview_inner(preview, recipe, diag, None, None, false, false)
+    develop_preview_inner(preview, recipe, diag, None, None, false, false, false)
 }
 
 /// The preview develop. `frame` is `None` for the two entry points that let the
 /// RECIPE answer "will geometry follow?" and `Some` for the caller that knows
-/// better — see [`develop_preview_framed`].
+/// better — see [`develop_preview_framed`]. `colour_nr_in_pixels`: the pixels
+/// already carry the develop's one colour noise reduction (a RAW's base, a
+/// marked master — `SourceFrame::colour_nr_in_pixels`).
+#[allow(clippy::too_many_arguments)] // the preview's frame plus the source's two facts
 fn develop_preview_inner(
     preview: &DynamicImage,
     recipe: &EditRecipe,
@@ -101,7 +108,36 @@ fn develop_preview_inner(
     film_short_edge: Option<u32>,
     raw_source: bool,
     corrected: bool,
+    colour_nr_in_pixels: bool,
 ) -> DynamicImage {
+    with_preview_frame(preview, recipe, diag, frame, film_short_edge, corrected, |data, (w, h), recipe, frame, film| {
+        apply_develop(data, w, h, recipe, diag, frame, film, raw_source, colour_nr_in_pixels);
+        let mut buf = vec![0u8; w * h * 3];
+        buf.par_chunks_mut(3).zip(data.par_iter()).for_each(|(o, px)| {
+            o[0] = to_u8(px[0]);
+            o[1] = to_u8(px[1]);
+            o[2] = to_u8(px[2]);
+        });
+        DynamicImage::ImageRgb8(RgbImage::from_raw(w as u32, h as u32, buf).expect("preview buffer size matches"))
+    })
+}
+
+/// The preview develop's own start, and `then` over what it leaves: the
+/// preview's pixels white-balanced, their size, the recipe as the develop
+/// reads it (clamped, its automatic lateral CA solved), the frame its masks
+/// are read in and its film scale. One start for the develop itself
+/// ([`develop_preview_inner`]) and for a reader of a frame inside it
+/// ([`preview_before_masks`]), so the two cannot come to disagree about any
+/// of the five.
+fn with_preview_frame<T>(
+    preview: &DynamicImage,
+    recipe: &EditRecipe,
+    diag: &crate::diag::Diag<'_>,
+    frame: Option<MaskFrame<'_>>,
+    film_short_edge: Option<u32>,
+    corrected: bool,
+    then: impl FnOnce(&mut [[f32; 3]], (usize, usize), &EditRecipe, MaskFrame<'_>, FilmScale) -> T,
+) -> T {
     // Entry-point sanitisation: ONE construction, ONE disclosure — the
     // ValidatedRecipe token (arch item c) replaces four hand-rolled
     // clone+clamp+eprintln triplets that had already drifted apart.
@@ -140,14 +176,37 @@ fn develop_preview_inner(
     // (`SourceFrame::corrected`, decided by the caller).
     let frame = frame.unwrap_or_else(|| MaskFrame::of_base(&geom, recipe.lens_distortion, corrected));
     let film = FilmScale::of(film_short_edge, w as usize, h as usize);
-    apply_develop(&mut data, w as usize, h as usize, recipe, diag, frame, film, raw_source);
-    let mut buf = vec![0u8; (w * h * 3) as usize];
-    buf.par_chunks_mut(3).zip(data.par_iter()).for_each(|(o, px)| {
-        o[0] = to_u8(px[0]);
-        o[1] = to_u8(px[1]);
-        o[2] = to_u8(px[2]);
-    });
-    DynamicImage::ImageRgb8(RgbImage::from_raw(w, h, buf).expect("preview buffer size matches"))
+    then(&mut data, (w as usize, h as usize), recipe, frame, film)
+}
+
+/// The frame [`develop_preview`] hands its masks: `preview` through that
+/// develop's own start and its steps before them ([`develop_before_masks`]),
+/// handed to `then` with its size, the recipe as that develop reads it and the
+/// frame its masks are read in. For a reader of what the masks FIND — the
+/// colour field's partition, whose band is read there
+/// (`masks::preview_field_sky_coverage`). Nothing is disclosed: the develop
+/// this stands in for says what there is to say.
+pub(super) fn preview_before_masks<T>(
+    preview: &DynamicImage,
+    recipe: &EditRecipe,
+    then: impl FnOnce(&[[f32; 3]], (usize, usize), &EditRecipe, MaskFrame<'_>) -> T,
+) -> T {
+    with_preview_frame(preview, recipe, &crate::diag::dropped(), None, None, false, |data, (w, h), recipe, frame, film| {
+        let corrected = corrected_map(frame, w, h);
+        develop_before_masks(data, w, h, recipe, corrected.as_ref(), film, false, false);
+        then(data, (w, h), recipe, frame)
+    })
+}
+
+/// The map into a frame the camera stage already corrected
+/// (`MaskFrame::Corrected`, v1.17.0), for the passes that read a stored
+/// POSITION; `None` in every other frame, where the geometry stage that
+/// follows the develop carries them.
+fn corrected_map(frame: MaskFrame<'_>, w: usize, h: usize) -> Option<MaskUnwarp> {
+    match frame {
+        MaskFrame::Corrected { .. } => frame.unwarp((w as f32, h as f32)),
+        _ => None,
+    }
 }
 
 /// The full per-pixel + spatial develop pipeline (everything except WB, crop,
@@ -157,7 +216,8 @@ fn develop_preview_inner(
 ///
 /// `diag` is the caller's channel for the mask-raster loader's refusals — the
 /// only thing in here that can say anything. `raw_source` is the kind of the
-/// source (see [`develop_preview_film`]).
+/// source (see [`develop_preview_film`]); `colour_nr_in_pixels` whether its
+/// pixels already carry the develop's one colour noise reduction.
 #[allow(clippy::too_many_arguments)] // one value each of the develop's own frame: pixels, size, recipe, channel, mask frame, film scale, source kind
 fn apply_develop(
     data: &mut [[f32; 3]],
@@ -168,9 +228,10 @@ fn apply_develop(
     frame: MaskFrame<'_>,
     film: FilmScale,
     raw_source: bool,
+    colour_nr_in_pixels: bool,
 ) {
     let rasters = best_effort_mask_raster_snapshot(r, diag);
-    apply_develop_with_rasters(data, w, h, r, &rasters, frame, film, raw_source);
+    apply_develop_with_rasters(data, w, h, r, &rasters, frame, film, raw_source, colour_nr_in_pixels);
 }
 
 /// [`apply_develop`] on pixels with no owner and no caller to route to — the
@@ -182,7 +243,7 @@ pub(super) fn apply_develop_anon(data: &mut [[f32; 3]], w: usize, h: usize, r: &
     // `AsRendered`: these fixtures construct a raw pixel buffer and inspect it
     // directly — no geometry stage runs after them, so every mask belongs at
     // its stored coordinates (`MaskFrame`).
-    apply_develop(data, w, h, r, &crate::diag::pixels(), MaskFrame::AsRendered, FilmScale::NATIVE, false);
+    apply_develop(data, w, h, r, &crate::diag::pixels(), MaskFrame::AsRendered, FilmScale::NATIVE, false, false);
 }
 
 /// The recipe's retouch areas as heal spots for a `w`×`h` working frame
@@ -293,6 +354,26 @@ pub(super) fn apply_develop_with_rasters(
     frame: MaskFrame<'_>,
     film: FilmScale,
     raw_source: bool,
+    colour_nr_in_pixels: bool,
+) {
+    let corrected = corrected_map(frame, w, h);
+    let corrected = corrected.as_ref();
+    develop_before_masks(data, w, h, r, corrected, film, raw_source, colour_nr_in_pixels);
+    develop_from_masks(data, w, h, r, rasters, frame, film, corrected);
+}
+
+/// The develop up to its masks — steps 0- to 4 — in place: the frame the
+/// masks find. `corrected` is [`corrected_map`]'s answer for the frame.
+#[allow(clippy::too_many_arguments)] // `apply_develop_with_rasters`'s frame less the masks' own two
+fn develop_before_masks(
+    data: &mut [[f32; 3]],
+    w: usize,
+    h: usize,
+    r: &EditRecipe,
+    corrected: Option<&MaskUnwarp>,
+    film: FilmScale,
+    raw_source: bool,
+    colour_nr_in_pixels: bool,
 ) {
     // 0-) spot removal (v1.5.0 F9) — Lightroom's `crs:RetouchAreas`, which
     //    this engine re-solves from the frame's own pixels. FIRST, for two
@@ -321,11 +402,6 @@ pub(super) fn apply_develop_with_rasters(
     //    the stored areas are mapped into it instead ([`retouch_spots_in`]) —
     //    and so are the other passes below that read a stored POSITION: the
     //    colour field's grid, the pixel layers and the lens blur's rasters.
-    let corrected = match frame {
-        MaskFrame::Corrected { .. } => frame.unwarp((w as f32, h as f32)),
-        _ => None,
-    };
-    let corrected = corrected.as_ref();
     if !r.retouch.is_empty() {
         crate::retouch::heal_planar(data, w, h, &retouch_spots_in(r, w, h, corrected));
     }
@@ -454,7 +530,12 @@ pub(super) fn apply_develop_with_rasters(
     //    `film`, which retires the V2 §4c/§4d rules (sharpening σ =
     //    clamp(0.0008·min(w,h), 0.7, 2.0), NR at a raster-pixel radius) under
     //    which one slider value meant two structures at preview and at export.
-    if let Some(p) = detail::ChromaNrParams::global(r) {
+    //    Colour noise has ONE stage per develop (E3 of v1.18.0): a RAW's runs
+    //    on its linear mosaic before the demosaic (`denoise::linear_chroma`,
+    //    in the base these pixels came from), and a master baked with it says
+    //    so in its file (`BakedColourNr`); here it runs only over pixels that
+    //    carry none — a JPEG, a TIFF, a phone picture, an older master.
+    if let Some(p) = detail::ChromaNrParams::global(r).filter(|_| !colour_nr_in_pixels) {
         detail::chroma_nr(data, w, h, &p, film);
     }
     if let Some(p) = detail::LumaNrParams::global(r) {
@@ -463,6 +544,29 @@ pub(super) fn apply_develop_with_rasters(
     if let Some(p) = detail::SharpenParams::global(r, raw_source) {
         detail::sharpen(data, w, h, &p, film, |_, _, _| 1.0);
     }
+}
+
+/// The develop from its masks on — steps 6 to 10 — in place, on the frame
+/// [`develop_before_masks`] left.
+#[allow(clippy::too_many_arguments)] // `apply_develop_with_rasters`'s frame less the source's own two
+fn develop_from_masks(
+    data: &mut [[f32; 3]],
+    w: usize,
+    h: usize,
+    r: &EditRecipe,
+    rasters: &MaskRasterSnapshot,
+    frame: MaskFrame<'_>,
+    film: FilmScale,
+    corrected: Option<&MaskUnwarp>,
+) {
+    // 6-) the band of the colour field's own partition (J149, v1.18.0), read
+    //    HERE: where the sky zone's raster steps across a content edge the
+    //    partition takes each pixel at its content's coverage, and the two
+    //    contents are told apart on the frame as the masks find it — the masks
+    //    below may leave them at one level (`masks::field_sky_band`). A sparse
+    //    list, so it rides beside the frame through the mask pass.
+    let owned = r.colour_field.as_ref().is_some_and(|f| f.renderable() && !f.owners.is_empty());
+    let field_band = if owned { masks::field_sky_band(r, rasters, frame, w, h, data) } else { Vec::new() };
     // 6) local masked adjustments (linear/radial gradients).
     if !r.masks.is_empty() {
         apply_masks(data, w, h, r, rasters, frame, film);
@@ -472,7 +576,20 @@ pub(super) fn apply_develop_with_rasters(
     //    frame they produced. Its guide is the render's own smoothed luma at
     //    the render's own resolution, which is what makes it a pure function
     //    of the pixels in front of it at any size.
-    apply_colour_field_in(data, w, h, r.colour_field.as_ref(), corrected);
+    //    v1.18.0: a field that carries zone owners reads each pixel on its own
+    //    zone's vertices, the zone being the recipe's sky zone mask geometry in
+    //    THIS frame at THIS size (`masks::field_sky_coverage`, the coverage
+    //    machinery the mask pass above reads). Owners but no readable zone mask
+    //    (deleted, or its raster lost) read plain: with no partition there is no
+    //    "own zone" to read on, and the plain read is the field as it was before
+    //    the owners existed.
+    //    The partition's plane is asked for INSIDE, once the guide is built:
+    //    the guide's three planes are this step's peak and two of them are gone
+    //    by then (the colour-field row of `decode::PIPELINE_BYTES_PER_PIXEL`).
+    apply_colour_field_in(data, w, h, r.colour_field.as_ref(), corrected, || {
+        owned.then(|| masks::field_sky_coverage(r, rasters, frame, w, h, &field_band)).flatten()
+    });
+    drop(field_band);
     // 8) the SDR rendition (v1.5.0 F8), the last EDIT because that is what it is: not
     //    another edit but the mapping of the finished edit into the range this
     //    engine can publish. Lightroom derives it from the completed HDR
@@ -547,46 +664,181 @@ pub(super) fn apply_develop_with_rasters(
 /// far less than that except on hard edges, where the trilinear read blends
 /// the two bins anyway. It is measured rather than asserted — see the report
 /// for the 2048-vs-384 discrepancy on the reference pair.
+///
+/// v1.18.0: `sky` is the frame's sky / land partition, each pixel's coverage
+/// `c` by the sky zone's geometry. With a field that carries
+/// [`owners`](crate::recipe::ColourField::owners), each corner is read at
+/// the pixel's share in that corner's zone, the owner count transposed
+/// ([`field_owned_weights`]); `None`, or a field with no owners, is the plain
+/// read, bit for bit.
+///
+/// v1.18.0 (J133): `frame` states where this frame's pixels read the grid's
+/// two spatial axes ([`FieldFrame`]) — each pixel's own place by default, the
+/// original-frame point it shows on a lens-corrected plate — so the fit that
+/// solves a field on a frame reads it exactly as every develop of that frame
+/// will.
 pub(crate) fn apply_colour_field(
     data: &mut [[f32; 3]],
     w: usize,
     h: usize,
     field: Option<&crate::recipe::ColourField>,
+    frame: &FieldFrame,
+    sky: Option<&[f32]>,
 ) {
-    apply_colour_field_in(data, w, h, field, None);
+    apply_colour_field_in(data, w, h, field, frame.corrected(), || sky);
+}
+
+/// The frame a colour field is read in: where each pixel of the frame finds
+/// its place on the grid's two spatial axes.
+///
+/// A stored field's grid spans the ORIGINAL frame (the sensor's), like every
+/// other stored position in a recipe. On pixels nothing has moved, a pixel's
+/// own place is that point; on a lens-corrected frame
+/// ([`MaskFrame::Corrected`]) it is the original-frame point the pixel shows.
+/// The engine has read it so since v1.17.0. The FIT did not (until v1.18.0,
+/// J133): it solved the field at each analysis pixel's own place whatever
+/// frame its source plate was in, so on a corrected plate — a RAW whose
+/// camera stage resamples the lens, a source moved into a corrected target's
+/// frame — the grid was solved on one frame's coordinates and read on the
+/// other's by every develop of the recipe it wrote: the field landed
+/// displaced by the lens's distortion, and the solve's own render was not
+/// the render `develop_preview` gives the same recipe on the same pixels.
+/// This value is the ONE statement of the frame both sides read: the fit
+/// builds it for its analysis plate ([`FieldFrame::of_preview`]) and solves,
+/// renders and judges the field through it ([`FieldFrame::axes`],
+/// [`apply_colour_field`]). The default is the pixel's own place.
+#[derive(Clone, Default)]
+pub(crate) struct FieldFrame(Option<std::sync::Arc<MaskUnwarp>>);
+
+impl std::fmt::Debug for FieldFrame {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_some() { "FieldFrame(lens-corrected)" } else { "FieldFrame(own place)" })
+    }
+}
+
+impl FieldFrame {
+    /// The frame [`develop_preview`] reads a field in on `reference` under
+    /// `recipe`: the decision [`apply_develop`] makes for the stored-position
+    /// passes — a registered plate in the corrected frame reads through the
+    /// camera stage's resample, every other preview at its own place.
+    pub(crate) fn of_preview(reference: &DynamicImage, recipe: &EditRecipe) -> Self {
+        let validated = crate::recipe::ValidatedRecipe::new(recipe);
+        let geom = geometry_profile(&validated);
+        let frame = MaskFrame::of_base(&geom, validated.lens_distortion, super::canvas::plate_corrected(reference));
+        Self(match frame {
+            MaskFrame::Corrected { .. } => {
+                frame.unwarp((reference.width() as f32, reference.height() as f32)).map(std::sync::Arc::new)
+            }
+            _ => None,
+        })
+    }
+
+    fn corrected(&self) -> Option<&MaskUnwarp> {
+        self.0.as_deref()
+    }
+
+    /// This frame's read of a `w`×`h` raster on a grid `x` by `y` vertices.
+    pub(crate) fn axes(&self, w: usize, h: usize, x: usize, y: usize) -> FieldAxes<'_> {
+        FieldAxes::new(w, h, x, y, self.corrected())
+    }
+}
+
+/// A frame's read of the colour field's two spatial axes ([`FieldFrame`]):
+/// ONE implementation, for the engine's read ([`apply_colour_field_in`]) and
+/// the fit's splat (`fit_field`).
+pub(crate) struct FieldAxes<'a> {
+    xs: Vec<f32>,
+    ys: Vec<f32>,
+    w: usize,
+    h: usize,
+    limits: (usize, usize),
+    corrected: Option<&'a MaskUnwarp>,
+}
+
+impl<'a> FieldAxes<'a> {
+    fn new(w: usize, h: usize, x: usize, y: usize, corrected: Option<&'a MaskUnwarp>) -> Self {
+        Self { xs: field_axis(w, x), ys: field_axis(h, y), w, h, limits: (x, y), corrected }
+    }
+
+    /// Pixel `i`'s coordinate on the grid's x and y axes: its own place
+    /// (pixel `i` of `n` at `i·(limit − 1)/(n − 1)`, [`field_axis`]), or, on a
+    /// corrected frame, the original-frame point it shows on the same axis law.
+    pub(crate) fn at(&self, i: usize) -> (f32, f32) {
+        let Some(u) = self.corrected else { return (self.xs[i % self.w], self.ys[i / self.w]) };
+        // Pixel position `p` (continuous, `p = i` at a pixel centre) on the axis.
+        let on_axis = |p: f32, n: usize, limit: usize| {
+            if n <= 1 { 0.0 } else { (p * (limit - 1) as f32 / (n - 1) as f32).clamp(0.0, (limit - 1) as f32) }
+        };
+        let (w, h) = (self.w, self.h);
+        let (sx, sy) = u.source_point(((i % w) as f32 + 0.5) / w as f32, ((i / w) as f32 + 0.5) / h as f32);
+        (on_axis(sx * w as f32 - 0.5, w, self.limits.0), on_axis(sy * h as f32 - 0.5, h, self.limits.1))
+    }
+}
+
+/// The field's read is the owner count transposed (v1.18.0, "a zone's
+/// correction is read on its own pixels"). The count (`fit_field`'s
+/// `vertex_owners`) gives vertex `k` a pixel's mass `tri_k × c` on the sky
+/// side and `tri_k × (1 − c)` on the land side, `c` its sky coverage. The read
+/// turns that around: corner `k` carries `tri_k` × the pixel's share in corner
+/// `k`'s zone — `c` for a sky-owned corner, `1 − c` for a land-owned one, `1`
+/// for a corner owned by neither — renormalised ONCE over the eight, so the
+/// result is still a convex combination of the pixel's corners and `weights`
+/// is rewritten in place. Each corner's weight vanishes on the plane its
+/// trilinear weight vanishes on, so the read is continuous across every
+/// vertex plane (a read renormalised per zone onto that zone's own corners
+/// holds the far plane's value across a cell and jumps at the next one — bars
+/// on the field's lattice), and continuous in `c` (a hard cut at one half
+/// draws the soft mask's half-way line into the picture — a staircase). At
+/// `c = 1` a sky pixel reads no land-owned corner and at `c = 0` a land pixel
+/// reads no sky-owned one. Where that mass is zero (a pixel whose every
+/// corner belongs to the zone it has no share in) the eight plain weights
+/// are kept: the only read available. ONE implementation, called by the
+/// engine's read and by the solve's splat (`fit_field`), so the field the fit
+/// solves — forward map and adjoint — is the field the export reads.
+pub(crate) fn field_owned_weights(weights: &mut [f32; 8], owners: &[u8; 8], sky_coverage: f32) {
+    use crate::recipe::ColourField as F;
+    let c = sky_coverage.clamp(0.0, 1.0);
+    let share = |owner: u8| match owner {
+        F::OWNER_SKY => c,
+        F::OWNER_LAND => 1.0 - c,
+        _ => 1.0,
+    };
+    let mass: [f32; 8] = std::array::from_fn(|k| weights[k] * share(owners[k]));
+    let total: f32 = mass.iter().sum();
+    if total > 0.0 {
+        for (w, m) in weights.iter_mut().zip(mass) {
+            *w = m / total;
+        }
+    }
 }
 
 /// [`apply_colour_field`] on a frame `corrected` maps (`MaskFrame::Corrected`,
 /// v1.17.0): the grid is solved on the original frame, so each corrected pixel
 /// reads it at the original-frame point it shows, on the same axis law
 /// (pixel `i` of `n` at grid coordinate `i·(limit − 1)/(n − 1)`). `None` reads
-/// it at the pixel's own place, bit-identically to before.
-fn apply_colour_field_in(
+/// it at the pixel's own place, bit-identically to before. `sky` hands over
+/// the partition ([`apply_colour_field`]'s `sky`) when it is ASKED — after the
+/// guide, whose three planes are this read's peak — so a partition that is a
+/// plane of its own is not held beside them; a field with no owners never asks.
+fn apply_colour_field_in<S: std::ops::Deref<Target = [f32]>>(
     data: &mut [[f32; 3]],
     w: usize,
     h: usize,
     field: Option<&crate::recipe::ColourField>,
     corrected: Option<&MaskUnwarp>,
+    sky: impl FnOnce() -> Option<S>,
 ) {
     let Some(field) = field.filter(|f| f.renderable()) else { return };
     if w == 0 || h == 0 || data.len() != w * h {
         return;
     }
     let guide = field_guide_luma(data, w, h);
-    let (xs, ys) = (field_axis(w, field.x), field_axis(h, field.y));
-    // Pixel position `p` (continuous, `p = i` at a pixel centre) on the axis.
-    let on_axis = |p: f32, n: usize, limit: usize| {
-        if n <= 1 { 0.0 } else { (p * (limit - 1) as f32 / (n - 1) as f32).clamp(0.0, (limit - 1) as f32) }
-    };
+    let sky = if field.owners.is_empty() { None } else { sky() };
+    let sky = sky.as_deref().filter(|s| s.len() == data.len());
+    let axes = FieldAxes::new(w, h, field.x, field.y, corrected);
     let amount = field.amount.clamp(0.0, 1.0);
     for (i, c) in data.iter_mut().enumerate() {
-        let (gx, gy) = match corrected {
-            None => (xs[i % w], ys[i / w]),
-            Some(u) => {
-                let (sx, sy) = u.source_point(((i % w) as f32 + 0.5) / w as f32, ((i / w) as f32 + 0.5) / h as f32);
-                (on_axis(sx * w as f32 - 0.5, w, field.x), on_axis(sy * h as f32 - 0.5, h, field.y))
-            }
-        };
+        let (gx, gy) = axes.at(i);
         let coords = [gx, gy, guide[i].clamp(0.0, 1.0) * (field.b - 1) as f32];
         let limits = [field.x, field.y, field.b];
         let (mut low, mut high, mut frac) = ([0usize; 3], [0usize; 3], [0.0f32; 3]);
@@ -595,24 +847,37 @@ fn apply_colour_field_in(
             (low[axis], high[axis]) = (floor, (floor + 1).min(limit - 1));
             frac[axis] = coords[axis] - floor as f32;
         }
-        let mut p = [0.0f64; 5];
+        let (mut ids, mut weights) = ([0usize; 8], [0.0f32; 8]);
         for slot in 0..8 {
             let up = [slot >> 2 & 1, slot >> 1 & 1, slot & 1];
             let at = |a: usize| if up[a] == 1 { high[a] } else { low[a] };
             let mass = |a: usize| if up[a] == 1 { frac[a] } else { 1.0 - frac[a] };
-            let weight = (mass(0) * mass(1) * mass(2)) as f64;
-            let vertex = &field.grid[(at(1) * field.x + at(0)) * field.b + at(2)];
+            ids[slot] = (at(1) * field.x + at(0)) * field.b + at(2);
+            weights[slot] = mass(0) * mass(1) * mass(2);
+        }
+        if let Some(sky) = sky {
+            field_owned_weights(&mut weights, &ids.map(|id| field.owners[id]), sky[i]);
+        }
+        let mut p = [0.0f64; 5];
+        for (&id, &weight) in ids.iter().zip(&weights) {
+            let vertex = &field.grid[id];
             for (q, slot) in p.iter_mut().enumerate() {
-                *slot += weight * vertex[q] as f64;
+                *slot += weight as f64 * vertex[q] as f64;
             }
         }
         let g = guide[i];
+        let before = *c;
         for ch in 0..3 {
             let d = std::f64::consts::LN_2 * c[ch] as f64 * p[0]
                 + c[ch] as f64 * p[1 + ch]
                 + (c[ch] - g) as f64 * p[4];
             c[ch] = (c[ch] + amount * d as f32).clamp(0.0, 1.0);
         }
+        // A pixel blown in every channel takes its brightness from the field
+        // and no hue (`keep_blown_white`); for that reason the solve asks
+        // nothing of such a pixel's channels one by one
+        // (`fit_field::testifying`, on the same predicate, `blown_white`).
+        *c = keep_blown_white(&before, *c);
     }
 }
 
@@ -742,6 +1007,21 @@ pub(super) fn vignette_gain_lut(r: &EditRecipe) -> Option<Vec<f32>> {
 /// channels) on every preview tick and export; three LUTs replace them. Rows
 /// are independent, so the pass is row-parallel.
 pub(super) fn apply_radial_gain(data: &mut [[f32; 3]], w: usize, h: usize, gain_lut: &[f32]) {
+    radial_gain(data, w, h, gain_lut, false);
+}
+
+/// [`apply_radial_gain`] with nothing cut at white: a channel the gain lifts
+/// past it keeps its value (the exact transfer outside 0..1, [`decode_wide`]
+/// and [`encode_wide`]), so the inverse gain undoes the pass. Equal to
+/// [`apply_radial_gain`] bit for bit wherever that one's clamp cuts nothing.
+/// For a fit plate's base encoding (`canvas::BaseEncoding`).
+pub(super) fn apply_radial_gain_open(data: &mut [[f32; 3]], w: usize, h: usize, gain_lut: &[f32]) {
+    radial_gain(data, w, h, gain_lut, true);
+}
+
+/// The one traversal of the two radial gains above. `open`: nothing is cut
+/// at white.
+fn radial_gain(data: &mut [[f32; 3]], w: usize, h: usize, gain_lut: &[f32], open: bool) {
     if w == 0 || h == 0 {
         return; // par_chunks_mut(0) asserts even on an empty slice (U14)
     }
@@ -758,7 +1038,11 @@ pub(super) fn apply_radial_gain(data: &mut [[f32; 3]], w: usize, h: usize, gain_
                 continue;
             }
             for c in px.iter_mut() {
-                *c = sample_lut(enc, (sample_lut(dec, *c) * gain).clamp(0.0, 1.0));
+                *c = if open {
+                    encode_wide(enc, decode_wide(dec, *c) * gain)
+                } else {
+                    sample_lut(enc, (sample_lut(dec, *c) * gain).clamp(0.0, 1.0))
+                };
             }
         }
     });

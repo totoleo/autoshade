@@ -25,7 +25,7 @@
         assert!(app.editor().session().dirty, "the in-flight guard swallows a second dispatch (edit stays armed)");
 
         // A matching frame is accepted and bumps the counter + sets the texture.
-        let good = build_preview(base.clone(), app.editor().doc().recipe.clone(), false, None, autoshade::render::SourceFrame::Baked(None));
+        let good = build_preview(base.clone(), app.editor().doc().recipe.clone(), false, None, autoshade::render::SourceFrame::Baked(None, None));
         app.commands().finish_redevelop(&ctx, Ok(good));
         assert_eq!(app.editor().scheduler().count, 1, "matching frame accepted");
         assert!(app.editor().plates().after_tex.is_some(), "after texture set");
@@ -36,7 +36,7 @@
         // AND the pending edit re-armed. `dirty` is cleared first — it was
         // still true from the swallowed dispatch above, so the re-arm
         // assertion used to be vacuously satisfiable (L26).
-        let stale = build_preview(base, app.editor().doc().recipe.clone(), false, None, autoshade::render::SourceFrame::Baked(None));
+        let stale = build_preview(base, app.editor().doc().recipe.clone(), false, None, autoshade::render::SourceFrame::Baked(None, None));
         app.editor_mut().doc_mut().recipe.masks[0].exposure_ev = 1.9; // user kept dragging
         app.editor_mut().session_mut().dirty = false;
         app.commands().finish_redevelop(&ctx, Ok(stale));
@@ -60,7 +60,7 @@
         let mut ctx = harness::Ctx::new();
         let base = app.editor().photo().base_preview.clone().unwrap();
         let frame = |app: &AutoShadeApp| {
-            build_preview(base.clone(), app.editor().doc().recipe.clone(), false, None, autoshade::render::SourceFrame::Baked(None))
+            build_preview(base.clone(), app.editor().doc().recipe.clone(), false, None, autoshade::render::SourceFrame::Baked(None, None))
         };
 
         { let f = frame(&app); app.commands().finish_redevelop(&ctx, Ok(f)); }

@@ -131,7 +131,16 @@ impl Server {
             Ok(d) => d,
             Err(e) => return tool_failure("decode_failed", format!("{e:#}")),
         };
-        let img = decoded.preview_resized(1536);
+        use crate::pipeline::{FrameSource, analysis_frame, calibrated_preview};
+        let (img, source) = analysis_frame(
+            decoded.preview_resized(1536), crate::decode::is_raw(&path),
+            || calibrated_preview(&path, 1536, crate::diag::silent()),
+        );
+        let (frame, fallback) = match source {
+            FrameSource::CameraPreview => ("preview", None),
+            FrameSource::CalibratedDevelop => ("calibrated", None),
+            FrameSource::FellBack(reason) => ("preview", Some(reason)),
+        };
         let mut jpeg = Vec::new();
         if let Err(e) =
             img.write_to(&mut std::io::Cursor::new(&mut jpeg), image::ImageFormat::Jpeg)
@@ -146,7 +155,9 @@ impl Server {
             "width": meta.width,
             "height": meta.height,
             "meta": meta,
-            "histogram": decoded.histogram,
+            "histogram": crate::decode::histogram_of(&img),
+            "frame": frame,
+            "fallback": fallback,
             "as_shot_wb": meta.as_shot_wb_coeffs,
         });
         json!({
@@ -876,6 +887,8 @@ mod mcp_tool_tests {
                 .expect("frame.read"),
         );
         assert_eq!(read["width"], 8);
+        assert_eq!(read["frame"], "preview");
+        assert!(read["fallback"].is_null());
         assert!(read["key"].as_str().is_some_and(|k| !k.is_empty()));
         // The preview rides as a real image content block.
         let reply = server

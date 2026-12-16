@@ -20,7 +20,7 @@ pub(crate) fn find_people(
     photo: &std::path::Path,
     recipe: &EditRecipe,
     film: Option<u32>,
-    raw_source: bool,
+    frame: &autoshade::render::SourceFrame,
 ) -> PortraitFind {
     let cfg = autoshade::config::Config::load();
     let staged = match crate::masks::stage_preview_png(original, "portrait") {
@@ -49,7 +49,7 @@ pub(crate) fn find_people(
         let (w, h) = (original.width(), original.height());
         let face_mask = autoshade::face::face_mask(&report, w, h);
         let eyes_mask = autoshade::face::eyes_mask(&report, w, h);
-        let seed = panel_skin_seed(base, &face_mask, recipe, film, raw_source, lens);
+        let seed = panel_skin_seed(base, &face_mask, recipe, film, frame, lens);
         let face = autoshade::face::save_mask(&face_mask, photo, "mask-face")?;
         let eyes = autoshade::face::save_mask(&eyes_mask, photo, "mask-eyes")?;
         Ok(Some(FoundFaces { n: report.faces.len(), face, eyes, seed }))
@@ -71,11 +71,11 @@ pub(crate) fn panel_skin_seed(
     face_mask: &image::GrayImage,
     recipe: &EditRecipe,
     film: Option<u32>,
-    raw_source: bool,
+    frame: &autoshade::render::SourceFrame,
     lens: Option<&autoshade::recipe::LensProfile>,
 ) -> Option<([f32; 3], [f32; 2])> {
     let before = recipe.masks.iter().position(|m| m.role == MaskRole::Skin).unwrap_or(recipe.masks.len());
-    let reference = autoshade::face::skin_seed_reference(base, recipe, before, film, raw_source, lens);
+    let reference = autoshade::face::skin_seed_reference(base, recipe, before, film, frame, lens);
     match lens {
         Some(p) => {
             autoshade::face::skin_seed(&reference, &autoshade::render::sensor_raster_to_corrected(face_mask, p))
@@ -98,13 +98,13 @@ pub(crate) fn start_find_people(&mut self) {
         let lens = self.editor.base_corrected().then(|| autoshade::render::geometry_profile(&self.editor.doc().recipe).into_owned());
         let recipe = self.editor.doc().recipe.clone();
         let film = self.editor.film_short_edge();
-        let raw_source = self.editor.source_is_raw();
+        let Ok(frame) = self.editor.source_frame() else { return };
         self.workspace.set_busy(true);
         self.workspace.portrait_mut().line = PortraitLine::Finding;
         self.workspace.set_status(tr(self.lang, K_ACTIONS_FINDING_THE_PEOPLE_AND_FACES_THE_FIRST_RUN_DOWNL).into());
         self.services.spawn_worker(
             move || {
-                Msg::PortraitFound(Box::new(find_people(&original, &base, lens.as_ref(), &photo, &recipe, film, raw_source)))
+                Msg::PortraitFound(Box::new(find_people(&original, &base, lens.as_ref(), &photo, &recipe, film, &frame)))
             },
             |e| Msg::PortraitFound(Box::new(PortraitFind { photo: PathBuf::new(), subject: Err(e.to_string()), faces: Err(e.to_string()) })),
         );

@@ -8,7 +8,6 @@ use crate::rationale::values;
 pub(super) const SPATIAL_MAX_DEPTH: u8 = 2;
 pub(super) const SPATIAL_MAX_ATTACHMENTS: usize = 4;
 pub(super) const SPATIAL_RESIDUAL_MIN: f32 = 2.0 / 255.0;
-pub(super) const SPATIAL_FRAME_REGRESSION_TOL: f32 = 0.0;
 pub(super) const TILE_RASTER_EDGE: u32 = 2048;
 /// Half a pixel of the tile analysis raster, in normalised frame units.
 /// The Zero/Full ramp fits between adjacent pixel centres, preserving the
@@ -456,7 +455,6 @@ fn tile_attachment(
         inverted: false,
         label: reading.id.label(),
         min_share: MIN_ZONE_SHARE,
-        frame_regression_tol: SPATIAL_FRAME_REGRESSION_TOL,
     }
 }
 
@@ -506,8 +504,9 @@ fn boundary_args(
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum BitmapBoundaryWhy {
-    /// The composed frame at the surviving `k` regressed by more than the
-    /// caller's own admission tolerance (`BitmapBoundaryInput::frame_tol`).
+    /// At the surviving `k` the correction did not earn FIT_QUANT on its own
+    /// population, or it raised the composed frame by more than FIT_QUANT
+    /// (`fit::ships_local`, R19 v1.18.0: the frame is the guard).
     Frame,
     Rim,
     /// The mask reaches the gate with a contour that could not be sampled at
@@ -551,6 +550,11 @@ pub(super) struct BitmapBoundaryAccepted {
 pub(super) struct BitmapBoundaryRefusal {
     pub(super) why: BitmapBoundaryWhy,
     pub(super) initial: BoundaryReading,
+    /// The `k` and reading the boundary rulers settled on, for a refusal
+    /// taken AFTER the negotiation (`Inert`, `Frame`): what the refusal note
+    /// prints as the final reading. `None` when the rulers refused
+    /// (`Rim`) or never measured (`Unmeasured`).
+    pub(super) negotiated: Option<(f32, BoundaryReading)>,
 }
 
 /// Which ruler measures this mask family's boundary. These are two readings
@@ -603,21 +607,11 @@ pub(super) struct BitmapBoundaryInput<'a> {
     pub(super) target_boundary: Option<&'a [[f32; 3]]>,
     pub(super) initial_px: Vec<[f32; 3]>,
     pub(super) frame_before: f32,
-    /// The composed-frame regression this caller's ADMISSION allowed: the
-    /// gate re-checks the frame at the surviving `k` under the same
-    /// tolerance the candidate was admitted on, never a stricter one of its
-    /// own. Spatial tiles and free masks pass
-    /// [`SPATIAL_FRAME_REGRESSION_TOL`]; a semantic region passes
-    /// [`ZONE_GLOBAL_REGRESSION_TOL`] (2026-10-22: the gate used to apply 0.0
-    /// to every family, so a region `attach_one_zone` had admitted within its
-    /// 0.02 drift budget was silently refused here).
-    pub(super) frame_tol: f32,
 }
 
 /// One bitmap boundary/composed-frame gate shared by tiles, free masks and
-/// the multi-region semantic path, each naming its own ruler and its own
-/// frame tolerance (`frame_tol`, the caller's admission tolerance — one
-/// tolerance per gate family).
+/// the multi-region semantic path, each naming its own ruler; the composed
+/// frame is judged by the one stage-vs-absence law (`fit::ships`, R1 v1.18.0).
 ///
 /// For [`BoundaryRuler::CrossBoundaryStep`] a reading of `0` transitions is a
 /// REFUSAL. That combination is precisely what shipped a seam: every hard
@@ -630,7 +624,7 @@ pub(super) fn enforce_bitmap_boundary(
     first_mask: usize,
     input: BitmapBoundaryInput<'_>,
 ) -> Result<BitmapBoundaryAccepted, BitmapBoundaryRefusal> {
-    let BitmapBoundaryInput { ruler, target_boundary, initial_px, frame_before, frame_tol } = input;
+    let BitmapBoundaryInput { ruler, target_boundary, initial_px, frame_before } = input;
     let presence = report.evidence.presence.clone();
     let measure = |rendered: &[[f32; 3]]| match ruler {
         BoundaryRuler::TransitionBand { weights, reference } => {
@@ -672,7 +666,7 @@ pub(super) fn enforce_bitmap_boundary(
     let hard_edged = matches!(ruler, BoundaryRuler::CrossBoundaryStep { .. });
     if hard_edged && initial.transitions == 0 {
         report.recipe.masks.truncate(first_mask);
-        return Err(BitmapBoundaryRefusal { why: BitmapBoundaryWhy::Unmeasured, initial });
+        return Err(BitmapBoundaryRefusal { why: BitmapBoundaryWhy::Unmeasured, initial, negotiated: None });
     }
     let original = report.recipe.masks[first_mask].clone();
     let render_at = |report: &mut FitReport, k: f32| {
@@ -719,7 +713,7 @@ pub(super) fn enforce_bitmap_boundary(
     };
     let Some((k, reading, pixels, frame)) = kept else {
         report.recipe.masks.truncate(first_mask);
-        return Err(BitmapBoundaryRefusal { why: BitmapBoundaryWhy::Rim, initial });
+        return Err(BitmapBoundaryRefusal { why: BitmapBoundaryWhy::Rim, initial, negotiated: None });
     };
     // Both rulers now carry the frame rendered WITHOUT this correction, so
     // the question "did the surviving k actually do anything" is answerable
@@ -730,11 +724,21 @@ pub(super) fn enforce_bitmap_boundary(
     };
     if pixels == reference {
         report.recipe.masks.truncate(first_mask);
-        return Err(BitmapBoundaryRefusal { why: BitmapBoundaryWhy::Inert, initial });
+        return Err(BitmapBoundaryRefusal { why: BitmapBoundaryWhy::Inert, initial, negotiated: Some((k, reading)) });
     }
-    if frame > frame_before + frame_tol {
+    // A LOCAL correction's do-no-harm reads the one objective as the frame
+    // does (2026-11-07: hue and structure are gates, not terms); its seams
+    // stay with the boundary / ramp rulers and its structural gate is the
+    // existing D threshold only.
+    // R19: on the correction's own population (`fit::ships_local`).
+    let own = super::accept::masks_coverage(s_img, report, &report.recipe.masks[first_mask..], tgt_px.len());
+    let (own_with, own_without) = (
+        super::accept::own_reading(report, &pixels, tgt_px, &own, &own),
+        super::accept::own_reading(report, reference, tgt_px, &own, &own),
+    );
+    if !fit::ships_local(own_with, own_without, frame, frame_before) {
         report.recipe.masks.truncate(first_mask);
-        return Err(BitmapBoundaryRefusal { why: BitmapBoundaryWhy::Frame, initial });
+        return Err(BitmapBoundaryRefusal { why: BitmapBoundaryWhy::Frame, initial, negotiated: Some((k, reading)) });
     }
     shrink_zone_corrections(
         &mut report.recipe.masks[first_mask..=first_mask],
@@ -966,7 +970,6 @@ pub(super) fn attach_tiles(
                 target_boundary: Some(&tgt_px[..]),
                 initial_px: std::mem::take(&mut accepted.rendered),
                 frame_before,
-                frame_tol: SPATIAL_FRAME_REGRESSION_TOL,
             },
         );
         let mut boundary = match boundary {
@@ -987,7 +990,14 @@ pub(super) fn attach_tiles(
                     &mut report.notes,
                     crate::rationale::Note::new(
                         crate::rationale::keys::TILE_BOUNDARY_REFUSED,
-                        boundary_args(reading.id, 0.0, refusal.initial, refusal.initial),
+                        // The final reading is the one the rulers settled on
+                        // when the refusal came after them (k and its step);
+                        // a ruler refusal has none, and prints k = 0 on the
+                        // candidate's own step.
+                        match refusal.negotiated {
+                            Some((k, settled)) => boundary_args(reading.id, k, refusal.initial, settled),
+                            None => boundary_args(reading.id, 0.0, refusal.initial, refusal.initial),
+                        },
                     ),
                 );
                 owned.remove();
@@ -1034,7 +1044,6 @@ pub(super) fn attach_tiles(
                         ruler: BoundaryRuler::CrossBoundaryStep { geometry: &weights, reference: &current },
                         target_boundary: Some(&tgt_px[..]),
                         initial_px: std::mem::take(&mut native.rendered), frame_before,
-                        frame_tol: SPATIAL_FRAME_REGRESSION_TOL,
                     });
                 if let Ok(trial) = trial {
                     let raster_pixels = render::develop_preview(&guide, &saved_recipe).to_rgb8();
@@ -1100,30 +1109,12 @@ pub(super) fn attach_tiles(
             &zone_moments(&boundary.pixels, &attachment.source_weights),
             &target_moments,
         );
+        // The tile that ships is the SHRUNK one, judged where it ships by
+        // the one law (`enforce_bitmap_boundary`'s `ships_local` at the
+        // negotiated k, on the tile's coverage, against the render without
+        // it); nothing is read a second time here.
         let frame_after =
             fit::look_err_with_evidence(&boundary.pixels, &tgt_px, &report.evidence);
-        // R39. The tile that ships is the SHRUNK one, and it must still leave
-        // its cell no worse than the frame it was attached to
-        // (`AcceptedZone::still_accepted`; `judged_before` IS that frame's
-        // reading here, the tiles being sequential): a correction the
-        // boundary gate has negotiated down to a fraction of itself can fail
-        // to help its own cell while the frame reading drifts a hair the
-        // right way.
-        if !accepted.still_accepted(
-            &boundary.pixels, &tgt_px, accepted.judged_before, frame_before, frame_after,
-        ) {
-            crate::rationale::push_note(
-                &mut report.recipe.rationale,
-                &mut report.notes,
-                accepted.shrunk_refusal_note(
-                    &boundary.pixels, &tgt_px, accepted.judged_before, boundary.k, frame_before, frame_after,
-                ),
-            );
-            report.recipe.masks.truncate(first_tile);
-            owned.remove();
-            refused.insert(reading.id);
-            continue;
-        }
         report.err_after = frame_after;
         crate::rationale::push_note(
             &mut report.recipe.rationale,
@@ -1270,6 +1261,19 @@ mod tests {
         read_tile(id, current, target, evidence, &mut TileEvidenceCache::new())
     }
 
+    /// R1 (v1.18.0): the composed-frame arm of [`enforce_bitmap_boundary`]
+    /// is the stage-vs-absence law (`fit::ships`). On this module's 64-px
+    /// boundary fixtures the whole frame residual is of the order of
+    /// FIT_QUANT, so a tile negotiated down towards the floor gains under the
+    /// quantum and ties to absence (measured 2026-11-04 at each fixture's
+    /// negotiated k: gains 0.0002-0.0014 against FIT_QUANT 0.0023, one arm a
+    /// loss of 0.00002, and the flat grey frame unidentifiable, 1.0 on both
+    /// sides). The tests whose subject is the BOUNDARY negotiation hand the
+    /// gate this `frame_before`, under which every finite frame ships, so the
+    /// boundary rulers alone decide k; the frame arm is pinned on the honest
+    /// reading by `a_negotiated_tile_under_fit_quant_ties_to_absence`.
+    const FRAME_ARM_OFF: f32 = f32::INFINITY;
+
     type BoundaryFixture = (
         DynamicImage,
         Vec<[f32; 3]>,
@@ -1295,27 +1299,6 @@ mod tests {
         evidence.globally_same_content = true;
         evidence.source_weights.fill(1.0);
         evidence.target_weights.fill(1.0);
-    }
-
-    fn localized_residual() -> (Vec<[f32; 3]>, Vec<[f32; 3]>, fit::EvidenceModel) {
-        let (width, height) = (64u32, 64u32);
-        let id = TileId { depth: 2, row: 2, col: 0 };
-        let mut source = flat_pixels(width, height, 120);
-        let mut current = source.clone();
-        let mut target = source.clone();
-        for y in 0..height {
-            for x in 0..width {
-                if in_tile(id, x, y, width, height) {
-                    let i = (y * width + x) as usize;
-                    source[i] = [130.0 / 255.0; 3];
-                    current[i] = [140.0 / 255.0; 3];
-                    target[i] = [160.0 / 255.0; 3];
-                }
-            }
-        }
-        let mut evidence = fit::evidence_model_for(&source, &target, width, height);
-        pretend_full_support(&mut evidence);
-        (current, target, evidence)
     }
 
     /// Both share gates own a falsifier. The first case removes support from
@@ -1605,30 +1588,6 @@ mod tests {
 
     #[cfg_attr(not(feature = "slow-tests"), ignore = "slow raster/engine tier: real frames or segmentation; --features slow-tests or --ignored")]
     #[test]
-    fn tile_attachment_cannot_regress_the_composed_frame() {
-        let (current, target, evidence) = localized_residual();
-        let reading = read_tile_uncached(
-            TileId { depth: 2, row: 2, col: 0 },
-            &current,
-            &target,
-            &evidence,
-        );
-        let attachment = tile_attachment(
-            &reading,
-            (64, 64),
-            reading.source_weights.clone(),
-            reading.target_weights.clone(),
-            ZoneCoverage {
-                source: tile_geometry(reading.id, 64, 64),
-                target: tile_geometry(reading.id, 64, 64),
-            },
-        );
-        assert_eq!(SPATIAL_FRAME_REGRESSION_TOL.to_bits(), 0.0f32.to_bits());
-        assert_eq!(attachment.frame_regression_tol.to_bits(), 0.0f32.to_bits());
-    }
-
-    #[cfg_attr(not(feature = "slow-tests"), ignore = "slow raster/engine tier: real frames or segmentation; --features slow-tests or --ignored")]
-    #[test]
     fn four_gradient_tiles_equal_integer_rasters_and_frozen_evidence_shares() {
         for (w, h) in [(384, 256), (385, 257), (2048, 1365)] {
             let src = DynamicImage::ImageRgb8(RgbImage::from_fn(w, h, |x, y| {
@@ -1694,12 +1653,6 @@ mod tests {
         let shifted = GrayImage::from_fn(32, 32, |x,_| Luma([if x > 0 && x <= 16 { 255 } else { 0 }]));
         assert_eq!(hard.as_raw().iter().map(|v| *v as u32).sum::<u32>(), shifted.as_raw().iter().map(|v| *v as u32).sum::<u32>());
         assert!(refinement_alpha_delta(&hard, &shifted) > ZONE_BOUNDARY_STEP_MAX);
-    }
-
-    fn tile_geometry(id: TileId, width: u32, height: u32) -> Vec<f32> {
-        (0..width * height)
-            .map(|i| if in_tile(id, i % width, i / width, width, height) { 1.0 } else { 0.0 })
-            .collect()
     }
 
     /// The vetoes are asked over the raster a tile MOVES, not over its
@@ -1966,6 +1919,77 @@ mod tests {
     const GRADIENT_K: f32 = 0.0126953125;
     const GRADIENT_RIM: f32 = 0.0034745336;
 
+    /// R19 (v1.18.0), the frame arm on the honest reading. The sloping-field
+    /// tile is negotiated down to the floor (k = `GRADIENT_K`); there it gains
+    /// on the frame by less than FIT_QUANT (0.00036), which under R1 tied it
+    /// to absence (`a_negotiated_tile_under_fit_quant_ties_to_absence`). A
+    /// tile is a LOCAL correction: it ships on its own population's gain of
+    /// FIT_QUANT (`fit::ships_local`), the frame a guard only. Its own pixels
+    /// sit +0.75 EV from the target, so even the floor-budgeted move earns
+    /// the quantum there (printed below); the gate keeps it at `GRADIENT_K`,
+    /// and the frame's small gain is inside the guard.
+    #[test]
+    fn a_negotiated_tile_ships_on_its_own_gain_while_the_frame_gains_under_fit_quant() {
+        let gate = |name: &str, frame_arm: Option<f32>| {
+            let (source, target, mut report, path, geometry, reference, candidate) =
+                gradient_fixture(1.5, name);
+            let frame_before = fit::look_err_with_evidence(&reference, &target, &report.evidence);
+            let outcome = enforce_bitmap_boundary(
+                &source,
+                &target,
+                &mut report,
+                0,
+                BitmapBoundaryInput {
+                    target_boundary: None,
+                    ruler: BoundaryRuler::CrossBoundaryStep { geometry: &geometry, reference: &reference },
+                    initial_px: candidate,
+                    frame_before: frame_arm.unwrap_or(frame_before),
+                },
+            );
+            path.remove();
+            let outcome = outcome.map(|accepted| {
+                (accepted.k, frame_before - fit::look_err_with_evidence(&accepted.pixels, &target, &report.evidence))
+            });
+            (outcome, report.recipe.masks.len())
+        };
+        let (negotiated, _) = gate("tile-law-negotiated", Some(FRAME_ARM_OFF));
+        let Ok((k, gain)) = negotiated else { panic!("premise: the boundary rulers negotiate this tile") };
+        assert_eq!(k, GRADIENT_K, "premise: the floor-budgeted k");
+        assert!(gain > 0.0 && gain < fit::FIT_QUANT, "a real gain, under the quantum: {gain}");
+        let (honest, masks) = gate("tile-law-honest", None);
+        let Ok((honest_k, honest_gain)) = honest else {
+            panic!("a tile that earns on its own pixels ships: {honest:?}")
+        };
+        assert_eq!(honest_k, GRADIENT_K, "the boundary rulers alone decide k");
+        assert!(honest_gain > 0.0 && honest_gain < fit::FIT_QUANT, "the frame half reads a gain under the quantum: {honest_gain}");
+        assert_eq!(masks, 1, "the shipped tile keeps its mask");
+        // The earning reading: the tile's own pixels, on the ruler the gate
+        // reads them on, with and without it.
+        let (source, target, mut report, path, geometry, reference, candidate) =
+            gradient_fixture(1.5, "tile-law-own");
+        let accepted = enforce_bitmap_boundary(
+            &source,
+            &target,
+            &mut report,
+            0,
+            BitmapBoundaryInput {
+                target_boundary: None,
+                ruler: BoundaryRuler::CrossBoundaryStep { geometry: &geometry, reference: &reference },
+                initial_px: candidate,
+                frame_before: FRAME_ARM_OFF,
+            },
+        )
+        .expect("premise: the rulers negotiate this tile");
+        // The coverage is read off the mask raster, so it is read before the
+        // scratch raster goes.
+        let own = super::super::accept::masks_coverage(&source, &report, &report.recipe.masks[0..], target.len());
+        path.remove();
+        let own_with = super::super::accept::own_reading(&report, &accepted.pixels, &target, &own, &own);
+        let own_without = super::super::accept::own_reading(&report, &reference, &target, &own, &own);
+        eprintln!("NEGOTIATED_TILE k {honest_k} frame gain {honest_gain:.6} own {own_without:.6} -> {own_with:.6}");
+        assert!(own_without - own_with >= fit::FIT_QUANT, "its own pixels gain the quantum: {own_without} -> {own_with}");
+    }
+
     /// R40 (v1.6.0), reversing A22 (v1.2.4). A hard tile edge over a SMOOTH
     /// sloping field buys no budget from the slope: a gradient is not a
     /// discontinuity, so the de-trended reading of the scene there is ~0,
@@ -2002,7 +2026,6 @@ mod tests {
             with_frozen.charged > ZONE_BOUNDARY_STEP_MAX,
             "a smooth gradient is no context: the step is charged at the floor's rate: {with_frozen:?}",
         );
-        let frame_before = fit::look_err_with_evidence(&reference, &target, &report.evidence);
         let accepted = enforce_bitmap_boundary(
             &source,
             &target,
@@ -2015,8 +2038,7 @@ mod tests {
                     reference: &reference,
                 },
                 initial_px: candidate,
-                frame_before,
-                frame_tol: SPATIAL_FRAME_REGRESSION_TOL,
+                frame_before: FRAME_ARM_OFF,
             },
         )
         .expect("a sloping-sky seam is negotiated down, not dropped");
@@ -2135,8 +2157,6 @@ mod tests {
             "premise: a -0.40 EV hard tile steps across its own border: {measured:?}"
         );
 
-        let frame_before =
-            fit::look_err_with_evidence(&reference, &target, &report.evidence);
         let accepted = enforce_bitmap_boundary(
             &source,
             &target,
@@ -2149,8 +2169,7 @@ mod tests {
                     reference: &reference,
                 },
                 initial_px: candidate,
-                frame_before,
-                frame_tol: SPATIAL_FRAME_REGRESSION_TOL,
+                frame_before: FRAME_ARM_OFF,
             },
         )
         .expect("a shrinkable tile must be negotiated, not dropped");
@@ -2175,8 +2194,6 @@ mod tests {
         // sampling is made one-sided.
         let (source, target, mut report, feather, geometry, reference, candidate) =
             feathered_fixture(0.55, "tile-boundary-feathered");
-        let frame_before =
-            fit::look_err_with_evidence(&reference, &target, &report.evidence);
         let luma = |p: &[f32; 3]| 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2];
         // x=33 is the inside foot of the crossing at the 50% contour (x=32).
         let inside = 32 * 64 + 33;
@@ -2215,8 +2232,7 @@ mod tests {
                     reference: &reference,
                 },
                 initial_px: candidate,
-                frame_before,
-                frame_tol: SPATIAL_FRAME_REGRESSION_TOL,
+                frame_before: FRAME_ARM_OFF,
             },
         )
         .expect("a continuous ramp must not be refused");
@@ -2254,7 +2270,6 @@ mod tests {
                     geometry: &[f32],
                     reference: &[[f32; 3]],
                     candidate: Vec<[f32; 3]>| {
-            let frame_before = fit::look_err_with_evidence(reference, target, &report.evidence);
             enforce_bitmap_boundary(
                 source,
                 target,
@@ -2264,8 +2279,7 @@ mod tests {
                     target_boundary: None,
                     ruler: BoundaryRuler::CrossBoundaryStep { geometry, reference },
                     initial_px: candidate,
-                    frame_before,
-                    frame_tol: SPATIAL_FRAME_REGRESSION_TOL,
+                    frame_before: FRAME_ARM_OFF,
                 },
             )
         };
@@ -2318,10 +2332,19 @@ mod tests {
             measured.rim.to_bits(),
             "texture at 39x the ceiling charges nothing: {measured:?}"
         );
-        let accepted =
-            gate(&source, &target, &mut report, &geometry, &reference, candidate)
-                .expect("the textured arm was never in question");
+        // R19 (v1.18.0): past the rulers the tile is judged on its own
+        // population, and this arm's +0.09 EV dial against a target asking
+        // half of it gains its own pixels less than FIT_QUANT at the settled
+        // k, so it is refused as `Frame` AFTER the negotiation. The rulers'
+        // path is what this arm pins, and the refusal carries where they
+        // settled (`negotiated`).
+        let refusal = match gate(&source, &target, &mut report, &geometry, &reference, candidate) {
+            Err(refusal) => refusal,
+            Ok(accepted) => panic!("R19: the textured arm's own gain is under the quantum, yet it shipped at k={}", accepted.k),
+        };
         path.remove();
+        assert_eq!(refusal.why, BitmapBoundaryWhy::Frame, "{refusal:?}");
+        let (k, settled) = refusal.negotiated.expect("a refusal after the rulers carries where they settled");
         // Bit-identity with a scalar ceiling, pinned as literals: on this
         // arm `charged == rim` at every bisection step by construction (the
         // branch returns the raw step verbatim), so the gate walks the exact
@@ -2329,15 +2352,14 @@ mod tests {
         // `<= budget` assertion here would be worthless — any tightening
         // satisfies it, which is precisely how the original defect shipped.
         assert_eq!(
-            accepted.reading.charged.to_bits(),
-            accepted.reading.rim.to_bits(),
-            "texture must still charge nothing at the accepted k: {:?}",
-            accepted.reading
+            settled.charged.to_bits(),
+            settled.rim.to_bits(),
+            "texture must still charge nothing at the settled k: {settled:?}"
         );
         assert_eq!(
-            (accepted.k, accepted.reading.rim),
+            (k, settled.rim),
             (ARM_B_SHIPPED_K, ARM_B_SHIPPED_RIM),
-            "the textured arm must land on the un-charged ceiling's exact bits"
+            "the textured arm must settle on the un-charged ceiling's exact bits"
         );
 
         // Arm C — texture earns AT MOST the ceiling, never more: the same
@@ -2428,13 +2450,14 @@ mod tests {
         let coin = against(Some(&flip));
         assert_eq!((coin.charged.to_bits(), coin.asked), (none.charged.to_bits(), 0.0), "{coin:?}");
 
-        // The gate. The frame gate is given the candidate itself so it
-        // improves with every k and cannot decide these arms.
+        // The gate. The target is the candidate itself, and the frame arm is
+        // off (`FRAME_ARM_OFF`): under R1 a tile shrunk towards the floor here
+        // gains under FIT_QUANT and ties to absence, so the frame arm, not the
+        // boundary ruler, would decide the arms this test is about.
         let gate = |target: Option<&[[f32; 3]]>| -> (f32, f32, f32) {
             let target_image = render::develop_preview(&source, &recipe_at(EV));
             let mut report = super::super::tests::neutral_report(&source, &target_image);
             report.recipe = recipe_at(EV);
-            let frame_before = fit::look_err_with_evidence(&reference, &candidate, &report.evidence);
             let accepted = enforce_bitmap_boundary(
                 &source,
                 &candidate,
@@ -2444,8 +2467,7 @@ mod tests {
                     target_boundary: target,
                     ruler: BoundaryRuler::CrossBoundaryStep { geometry: &geometry, reference: &reference },
                     initial_px: candidate.clone(),
-                    frame_before,
-                    frame_tol: SPATIAL_FRAME_REGRESSION_TOL,
+                    frame_before: FRAME_ARM_OFF,
                 },
             )
             .unwrap_or_else(|refusal| panic!("negotiated, not dropped: {:?}", refusal.why));
@@ -2487,7 +2509,6 @@ mod tests {
                     geometry: &[f32],
                     reference: &[[f32; 3]],
                     candidate: Vec<[f32; 3]>| {
-            let frame_before = fit::look_err_with_evidence(reference, target, &report.evidence);
             enforce_bitmap_boundary(
                 source,
                 target,
@@ -2497,8 +2518,7 @@ mod tests {
                     target_boundary: None,
                     ruler: BoundaryRuler::CrossBoundaryStep { geometry, reference },
                     initial_px: candidate,
-                    frame_before,
-                    frame_tol: SPATIAL_FRAME_REGRESSION_TOL,
+                    frame_before: FRAME_ARM_OFF,
                 },
             )
         };
@@ -2675,7 +2695,6 @@ mod tests {
                 // The candidate render IS the reference: nothing moved.
                 initial_px: reference.clone(),
                 frame_before,
-                frame_tol: SPATIAL_FRAME_REGRESSION_TOL,
             },
         );
         let Err(refusal) = outcome else {
@@ -2707,7 +2726,6 @@ mod tests {
                 },
                 initial_px: candidate,
                 frame_before: 1.0,
-                frame_tol: SPATIAL_FRAME_REGRESSION_TOL,
             },
         );
         // Matched rather than `expect_err`: the Ok payload carries a full
@@ -2739,7 +2757,6 @@ mod tests {
                 },
                 initial_px: candidate,
                 frame_before: 0.0,
-                frame_tol: SPATIAL_FRAME_REGRESSION_TOL,
             },
         );
         assert!(result.is_err(), "a refined alpha cannot bypass composed-frame arbitration");
@@ -2855,7 +2872,7 @@ mod tests {
         let home = crate::store::OwnedRaster::scratch(dir.join("tile.png"));
         TILE_EVIDENCE_READS.with(|reads| reads.set(0));
         TILE_EVIDENCE_COMPUTES.with(|computes| computes.set(0));
-        let excluded = attach_tiles(&source, &target, &mut report, &home, false, 2);
+        attach_tiles(&source, &target, &mut report, &home, false, 2);
         let reads = TILE_EVIDENCE_READS.with(std::cell::Cell::get);
         let computes = TILE_EVIDENCE_COMPUTES.with(std::cell::Cell::get);
         std::fs::remove_dir_all(&dir).ok();
@@ -2871,10 +2888,18 @@ mod tests {
             computes <= 21,
             "each node is scoped once per fit, not once per generation: {computes}",
         );
-        assert!(
-            excluded.iter().any(|alpha| *alpha > 0.0),
-            "premise: this pair attaches a tile",
-        );
+        // Premise: the walk swept the tree more than once. Under R1 (v1.18.0)
+        // every candidate tile on this pair is refused (on the fixture's
+        // ruler each one moves the frame the wrong way, +0.0035 to +0.011, and
+        // a loss of any size refuses), so nothing attaches; the traversal
+        // still re-sweeps the tree after each refusal, which is what the
+        // cache serves. Before R1 the premise was an attached tile.
+        let tried = report
+            .notes
+            .iter()
+            .filter(|note| note.key == crate::rationale::keys::TILE_ELIGIBLE)
+            .count();
+        assert!(tried >= 2, "premise: the traversal tried more than one tile: {tried}");
     }
 
     #[cfg_attr(not(feature = "slow-tests"), ignore = "slow raster/engine tier: real frames or segmentation; --features slow-tests or --ignored")]

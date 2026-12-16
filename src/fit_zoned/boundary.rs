@@ -2,8 +2,14 @@
 
 use super::*;
 
+// The ruler's band: a zone's weight at or under LOW is settled land, at or
+// over HIGH settled sky. What the ruler owes a pixel between them the
+// renderer now delivers (J149, `render`'s `BandShares`) — reading a raster's
+// two sides where the raster is flat, whatever coverage they stand at.
 pub(super) const ZONE_BOUNDARY_LOW: f32 = 0.05;
 pub(super) const ZONE_BOUNDARY_HIGH: f32 = 0.95;
+// One floor for the ruler's trust in a mixture and the renderer's.
+const _: () = assert!(BOUNDARY_STEP_FLOOR == render::MASK_BAND_STEP_FLOOR);
 const ZONE_BOUNDARY_MID: f32 = 0.5;
 pub(super) const ZONE_BOUNDARY_PERCENTILE: f32 = 0.90;
 const ZONE_BOUNDARY_INTERIOR_MIN: usize = 4;
@@ -140,6 +146,34 @@ struct CrossingSample {
     cell: usize,
 }
 
+/// The treatment a band pixel is owed, EXACT (2026-11-10): the same recipe
+/// rendered with the gated corrections of one side at full weight over the
+/// whole frame and the other side's absent — `[inside, outside]`, for the
+/// render under measurement and for the frozen k=1 candidate. A gate that
+/// can name its corrections' sides hands them over ([`boundary_rim_owed`]);
+/// without them the soft ruler transports the reference through each side's
+/// settled median multiplier ([`boundary_line_rims`]), which is the same
+/// thing for a dial that IS one multiplier in linear light and for no other.
+///
+/// Why the multiplier was not enough. A mask Color tint moves Oklab a/b by an
+/// amount its lightness window sets from the pixel's own level
+/// (`render::tint_px`): a band pixel brighter or darker than the settled
+/// side's median is given a different move than the median's ratio predicts,
+/// at any mask weight. Measured on the app's own render of a sky tint of 30
+/// at hue 200 and nothing else, refitted with the same sky raster
+/// (`self_consistency`, 544 transitions): the candidate matched the target to
+/// 0.0001 of a channel over the settled sky and the frame read 0.0008, and
+/// the multiplier form read red steps of up to 0.075 (19 codes) in the band,
+/// either sign from one pixel to the next, so the paired target's own step —
+/// pooled as a cell MEAN ([`cell_share`]) — came out under one code in 155 of
+/// the 193 crossings charged past the ceiling and bought nothing; the gate
+/// shipped the tint's colour dials at 0.38 and the frame at 0.0155.
+#[derive(Clone, Copy)]
+pub(super) struct Owed<'a> {
+    pub(super) rendered: [&'a [[f32; 3]]; 2],
+    pub(super) frozen: [&'a [[f32; 3]]; 2],
+}
+
 /// The three frames one crossing is read from.
 #[derive(Clone, Copy)]
 struct StepFrames<'a> {
@@ -162,6 +196,8 @@ struct StepFrames<'a> {
     /// lens-corrected target leaves in the sensor frame is cropped from the
     /// delivered render, and a step measured there is a step nobody sees.
     presence: Option<&'a [f32]>,
+    /// The exact owed treatment, where the gate rendered it ([`Owed`]).
+    owed: Option<Owed<'a>>,
 }
 
 impl StepFrames<'_> {
@@ -295,6 +331,11 @@ pub(super) struct CellSums {
     target_sq: [f32; 4],
     /// The rendered step's Lab a*/b* part, for the sub-zone trial rulers.
     ab: [f32; 2],
+    /// Hard family: the render against `reference` at each crossing's INSIDE
+    /// foot (`[luma, R, G, B]`) and its Lab a*/b* — the mover's own side,
+    /// which [`cell_charged_gaps`] attributes the step's gap to.
+    own: [f32; 4],
+    own_ab: [f32; 2],
 }
 
 impl CellSums {
@@ -310,6 +351,14 @@ impl CellSums {
         }
         self.ab[0] += ab[0];
         self.ab[1] += ab[1];
+    }
+
+    fn add_own(&mut self, own: [f32; 4], own_ab: [f32; 2]) {
+        for (sum, v) in self.own.iter_mut().zip(own) {
+            *sum += v;
+        }
+        self.own_ab[0] += own_ab[0];
+        self.own_ab[1] += own_ab[1];
     }
 }
 
@@ -389,18 +438,42 @@ fn cell_gaps(cells: &[CellSums]) -> Vec<[f32; 3]> {
         .collect()
 }
 
-/// CIE Lab, D65, from the analysis raster's display sRGB. Keep signed a/b:
-/// equally strong warm/cool residuals have equal deltaE and opposite intent.
-pub(super) fn lab(rgb: &[f32; 3]) -> [f32; 3] {
-    let [r, g, b] = rgb.map(render::srgb_to_linear);
-    let f = |t: f32| if t > 216.0 / 24389.0 {
-        t.cbrt()
-    } else { (24389.0 / 27.0 * t + 16.0) / 116.0 };
-    let x = f((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047);
-    let y = f(0.2126729 * r + 0.7151522 * g + 0.0721750 * b);
-    let z = f((0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883);
-    [116.0 * y - 16.0, 500.0 * (x - y), 200.0 * (y - z)]
+/// A seam is charged to the side that is off (RULING-1180-int-r5 (c)): the
+/// sub-zone contour ruler's reading of [`cell_gaps`]' sums, each coordinate
+/// of a cell's mean step gap `g = (render - target)_inside - (render -
+/// target)_outside` charged only for the part the MOVER's side explains —
+/// its own mean residual at the inside foot `a`, clipped to `[0, g]`
+/// (`|clamp(a, min(0, g), max(0, g))|`). A trial moves the inside (the zone
+/// the bands replace); the outside is the zone beside it, shipped before and
+/// unchanged by the trial, so the part of the gap its residual carries is
+/// its debt, and refusing the mover for it leaves both sides wrong. A mover
+/// that lands on its target is charged nothing; one that overshoots is
+/// charged its overshoot; one alone against a correct neighbour is charged
+/// the whole gap, as before. Measured on the night pair's land bands (int-r5,
+/// both starts): at the contour the render's sky foot sat 52.3 / 54.5 / 72.6
+/// (master) and 52.8 / 52.8 / 61.1 (raw) codes under the target's, unchanged
+/// by the trial, while the land foot moved toward its target (master -24.7 /
+/// -23.0 / -42.3 -> -21.6 / -20.2 / -39.8); the gap grew by the land's
+/// approach and the ruler refused the land for the sky's shortfall.
+fn cell_charged_gaps(cells: &[CellSums]) -> Vec<[f32; 3]> {
+    let charged = |a: f32, g: f32| a.clamp(g.min(0.0), g.max(0.0)).abs();
+    cells
+        .iter()
+        .map(|cell| {
+            if cell.pixels == 0 {
+                return [0.0; 3];
+            }
+            let n = cell.pixels as f32;
+            let (gap, own) = (cell.rendered.map(|v| v / n), cell.own.map(|v| v / n));
+            let k: [f32; 4] = std::array::from_fn(|c| charged(own[c], gap[c]));
+            let ab = [0, 1].map(|c| charged(cell.own_ab[c] / n, cell.ab[c] / n));
+            [k[0], k[1].max(k[2]).max(k[3]), ab[0].hypot(ab[1]) / 100.0]
+        })
+        .collect()
 }
+
+/// CIE Lab, D65 — the objective's own conversion ([`fit::cie_lab`]).
+pub(super) use crate::fit::cie_lab as lab;
 
 /// The evidence cell a pixel index falls in, on the same grid the target's
 /// cell means are read on (`fit_cells`).
@@ -541,8 +614,9 @@ struct SideMultipliers {
 /// How far, in analysis pixels, [`ContentShare`] reaches for the settled sky
 /// and settled land a band pixel's content is read between. Past the widest
 /// soft band the night pair's keyed horizon leaves (2-3 px) and inside one
-/// evidence cell (32 px), so the two levels are this boundary's own.
-const CONTENT_REACH: usize = 6;
+/// evidence cell (32 px), so the two levels are this boundary's own. The mask
+/// pass reaches as far for the same two levels (J149).
+const CONTENT_REACH: usize = render::MASK_BAND_REACH;
 
 /// How much of each band pixel is SKY CONTENT, and how surely that can be
 /// told, read once per frame off the reference (the frame rendered WITHOUT the
@@ -562,8 +636,43 @@ const CONTENT_REACH: usize = 6;
 /// the two local levels are within one code ([`BOUNDARY_STEP_FLOOR`]) — haze,
 /// where the content cannot be told apart and the pixel is read as sky, the
 /// rule as it stood — fully at two codes.
+///
+/// What is stored is the sky content's share of the pixel's LIGHT, per
+/// channel and for luminance (R21 (2)): the owed treatment is "each content's
+/// light through its own multiplier", `owed = a·S·m_sky + (1 − a)·L·m_land`
+/// with `a` the AREA share read above and `S`, `L` the settled sky's and
+/// settled land's own levels in reach. Carried on the pixel's own light `v`
+/// that is `v · (b·m_sky + (1 − b)·m_land)` with `b = a·S / (a·S + (1 − a)·L)`
+/// — the ruling's form exactly where `v` is the mixture `a·S + (1 − a)·L`, and
+/// `v·m_sky` at `a = 1`, the rule as it stood. The area share applied to the
+/// whole light (the form this replaces) agrees with it only where sky and land
+/// have one level: on a night horizon (ref red 39, sky 47, land 11 codes,
+/// a = 0.64, a land gain of x14.5) it owed 97 codes where the light form owes
+/// 53, and the rendered pixel read 47.
+///
+/// J149 (v1.18.0): the mask pass now weighs a band pixel by this share itself
+/// (`render`'s `BandShares`: the same reach and [`light_share`]'s fraction,
+/// taken between the coverage of the raster's two sides — read where the
+/// raster is flat, not by this ruler's two thresholds — per mask on the frame
+/// as that mask finds it, and trusted by the sides' own spread besides).
+/// Until then the render blended by
+/// the AREA weight and this ruler was the only place the light form lived: on
+/// the night pair it read the rim that drew along the buttes (0.092 luma
+/// against a ceiling of 0.012) and R37 credited it to the target's own
+/// boundary. The ruler is unchanged — it still says what is owed and measures
+/// what was rendered against it.
 struct ContentShare {
+    /// The luminance light share `b_Y`, trust-blended (`1 − c·(1 − b)`).
     share: Vec<f32>,
+    /// The same per channel, `b_c` from each channel's own settled levels.
+    channel_share: Vec<[f32; 3]>,
+}
+
+/// The sky content's share of a pixel's light, `a·S / (a·S + (1 − a)·L)`,
+/// trusted by `c` (1 at a trusted mixture, 0 where the content cannot be told
+/// apart): R21 (2)'s light form ([`ContentShare`]).
+pub(super) fn light_share(area: f32, sky_level: f32, land_level: f32, trust: f32) -> f32 {
+    1.0 - trust * (1.0 - render::light_fraction(area, sky_level, land_level))
 }
 
 impl ContentShare {
@@ -585,11 +694,14 @@ impl ContentShare {
                     .collect::<Vec<_>>();
                 box_sum(&product, width, height, CONTENT_REACH)
             };
-            (box_sum(&member, width, height, CONTENT_REACH), weighted(&luma), weighted(&linear))
+            let channels: [Vec<f32>; 3] =
+                std::array::from_fn(|c| weighted(&|p: &[f32; 3]| render::srgb_to_linear(p[c])));
+            (box_sum(&member, width, height, CONTENT_REACH), weighted(&luma), weighted(&linear), channels)
         };
-        let (sky_n, sky_luma, sky_linear) = side(&|a| a >= ZONE_BOUNDARY_HIGH);
-        let (land_n, land_luma, land_linear) = side(&|a| a <= ZONE_BOUNDARY_LOW);
+        let (sky_n, sky_luma, sky_linear, sky_channels) = side(&|a| a >= ZONE_BOUNDARY_HIGH);
+        let (land_n, land_luma, land_linear, land_channels) = side(&|a| a <= ZONE_BOUNDARY_LOW);
         let mut share = vec![1.0f32; width * height];
+        let mut channel_share = vec![[1.0f32; 3]; width * height];
         for i in 0..n {
             if sky_n[i] <= 0.0 || land_n[i] <= 0.0 {
                 continue;
@@ -601,9 +713,12 @@ impl ContentShare {
                 continue;
             }
             let mix = ((linear(&reference[i]) - y_land) / (y_sky - y_land)).clamp(0.0, 1.0);
-            share[i] = 1.0 - c * (1.0 - mix);
+            share[i] = light_share(mix, y_sky, y_land, c);
+            channel_share[i] = std::array::from_fn(|k| {
+                light_share(mix, sky_channels[k][i] / sky_n[i], land_channels[k][i] / land_n[i], c)
+            });
         }
-        Self { share }
+        Self { share, channel_share }
     }
 }
 
@@ -781,13 +896,53 @@ fn boundary_line_rims(
     // share of it that is sky, the settled land's on the rest (`owed`). A
     // pixel that is all sky — every pixel of a boundary drawn through haze —
     // is owed exactly the settled sky's treatment, the rule as it stood.
-    let treat = |side: &SideMultipliers, sky_share: f32, channel: Option<usize>, v: f32| -> f32 {
+    // R21 (2): `at` is the pixel, so the share read is the sky content's
+    // share of THAT channel's light ([`ContentShare`]), not its area share.
+    let treat = |side: &SideMultipliers, at: usize, channel: Option<usize>, v: f32| -> f32 {
         let pick = |m: &Multipliers| channel.map_or(m.luma, |c| m.channels[c]);
         let (sky, land) = (pick(&side.sky), pick(&side.land));
+        let sky_share = channel.map_or(content.share[at], |c| content.channel_share[at][c]);
         if sky_share >= 1.0 || sky == land {
             transport(sky, v)
         } else {
             transport(sky_share * sky + (1.0 - sky_share) * land, v)
+        }
+    };
+    // What each frame OWES a band pixel. Exact where the gate rendered it
+    // ([`Owed`]): the frame's own recipe at full weight on each side, mixed by
+    // the pixel's content share in linear light — the quantity `treat` stands
+    // in for with one multiplier per side. The paired target has no recipe to
+    // render: where the candidate's exact treatment is known, it is that
+    // treatment re-levelled by the gap between the target's and the
+    // candidate's settled multipliers, so a target that carries the
+    // candidate's own law reads the very step the candidate does (the same
+    // number, bit for bit, where the two frames are one).
+    let value = |p: &[f32; 3], channel: Option<usize>| channel.map_or(luma(p), |c| p[c]);
+    let exact = |sides: [&[[f32; 3]]; 2], at: usize, channel: Option<usize>| -> f32 {
+        let (sky, land) = (value(&sides[0][at], channel), value(&sides[1][at], channel));
+        let sky_share = channel.map_or(content.share[at], |c| content.channel_share[at][c]);
+        if sky_share >= 1.0 || sky == land {
+            sky
+        } else {
+            render::linear_to_srgb(
+                sky_share * render::srgb_to_linear(sky) + (1.0 - sky_share) * render::srgb_to_linear(land),
+            )
+        }
+    };
+    let owed_rendered = |at: usize, channel: Option<usize>| match frames.owed {
+        Some(o) => exact(o.rendered, at, channel),
+        None => treat(&rendered_side, at, channel, value(&reference[at], channel)),
+    };
+    let owed_frozen = |at: usize, channel: Option<usize>| match frames.owed {
+        Some(o) => exact(o.frozen, at, channel),
+        None => treat(&frozen_side, at, channel, value(&reference[at], channel)),
+    };
+    let owed_target = |side: &SideMultipliers, at: usize, channel: Option<usize>| {
+        let v = value(&reference[at], channel);
+        let own = treat(side, at, channel, v);
+        match frames.owed {
+            Some(o) => exact(o.frozen, at, channel) + (own - treat(&frozen_side, at, channel, v)),
+            None => own,
         }
     };
     let inside = |i: usize| weights[i] >= ZONE_BOUNDARY_MID;
@@ -861,7 +1016,6 @@ fn boundary_line_rims(
         // crossings charged past the ceiling at full strength, all on the
         // blue channel, all in the two cell rows on the horizon, and the sky
         // shipped at k=0.066. In haze the share is 1, the rule as it stood.
-        let owed = |i: usize| -> f32 { content.share[i] };
         // Each argmax remembers WHERE it was read, so the target's own
         // shortfall is read at that same pixel and nowhere else.
         let mut introduced: Option<(f32, usize)> = None;
@@ -873,14 +1027,12 @@ fn boundary_line_rims(
             if weights[i] < ZONE_BOUNDARY_MID {
                 continue;
             }
-            let share = owed(i);
-            let here = luma(&rendered[i]) - treat(&rendered_side, share, None, luma(&reference[i]));
+            let here = luma(&rendered[i]) - owed_rendered(i, None);
             introduced = Some(match introduced {
                 Some((v, at)) if v.abs() >= here.abs() => (v, at),
                 _ => (here, i),
             });
-            let transported: [f32; 3] =
-                std::array::from_fn(|c| treat(&rendered_side, share, Some(c), reference[i][c]));
+            let transported: [f32; 3] = std::array::from_fn(|c| owed_rendered(i, Some(c)));
             for c in 0..3 {
                 let moved = rendered[i][c] - transported[c];
                 coloured = Some(match coloured {
@@ -890,19 +1042,21 @@ fn boundary_line_rims(
             }
             // R37: the cell sums — this pixel's own step on each frame, each
             // through ITS settled treatment, in its own cell.
-            let shortfall = |side: &SideMultipliers, frame: &[[f32; 3]]| -> [f32; 4] {
+            let shortfall = |frame: &[[f32; 3]], owed: &dyn Fn(usize, Option<usize>) -> f32| -> [f32; 4] {
                 [
-                    luma(&frame[i]) - treat(side, share, None, luma(&reference[i])),
-                    frame[i][0] - treat(side, share, Some(0), reference[i][0]),
-                    frame[i][1] - treat(side, share, Some(1), reference[i][1]),
-                    frame[i][2] - treat(side, share, Some(2), reference[i][2]),
+                    luma(&frame[i]) - owed(i, None),
+                    frame[i][0] - owed(i, Some(0)),
+                    frame[i][1] - owed(i, Some(1)),
+                    frame[i][2] - owed(i, Some(2)),
                 ]
             };
             let (own, moved) = (lab(&rendered[i]), lab(&transported));
             cells[cell_of(i, grid)].add(
-                shortfall(&rendered_side, rendered),
-                shortfall(&frozen_side, frozen),
-                target.zip(target_side.as_ref()).map(|(t, side)| shortfall(side, t)),
+                shortfall(rendered, &owed_rendered),
+                shortfall(frozen, &owed_frozen),
+                target
+                    .zip(target_side.as_ref())
+                    .map(|(t, side)| shortfall(t, &|at, channel| owed_target(side, at, channel))),
                 [own[1] - moved[1], own[2] - moved[2]],
             );
         }
@@ -957,12 +1111,8 @@ fn boundary_line_rims(
         );
         // The frozen candidate's own shortfall at the same pixels, through
         // ITS settled sky's transport (R37): what the cell's share is of.
-        let luma_frozen =
-            luma(&frozen[at]) - treat(&frozen_side, owed(at), None, luma(&reference[at]));
-        let colour_frozen = std::array::from_fn(|c| {
-            frozen[colour_at][c]
-                - treat(&frozen_side, owed(colour_at), Some(c), reference[colour_at][c])
-        });
+        let luma_frozen = luma(&frozen[at]) - owed_frozen(at, None);
+        let colour_frozen = std::array::from_fn(|c| frozen[colour_at][c] - owed_frozen(colour_at, Some(c)));
         let cell = cell_of(at, grid);
         cells[cell].crossings += 1;
         out.push(CrossingSample {
@@ -1022,13 +1172,35 @@ pub(super) fn boundary_rim_toward(
     height: u32,
     presence: Option<&[f32]>,
 ) -> BoundaryReading {
+    boundary_rim_owed(target, reference, rendered, frozen, weights, width, height, presence, None)
+}
+
+/// [`boundary_rim_toward`] with the EXACT owed treatment where the gate
+/// rendered it ([`Owed`]); `None` is the multiplier transport.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn boundary_rim_owed(
+    target: Option<&[[f32; 3]]>,
+    reference: &[[f32; 3]],
+    rendered: &[[f32; 3]],
+    frozen: &[[f32; 3]],
+    weights: &[f32],
+    width: u32,
+    height: u32,
+    presence: Option<&[f32]>,
+    owed: Option<Owed<'_>>,
+) -> BoundaryReading {
     let (w, h) = (width as usize, height as usize);
     debug_assert!(target.is_none_or(|t| t.len() == rendered.len()), "one geometry");
-    let frames = StepFrames { reference, rendered, frozen, target, presence };
+    debug_assert!(
+        owed.is_none_or(|o| o.rendered.iter().chain(&o.frozen).all(|f| f.len() == rendered.len())),
+        "one geometry"
+    );
+    let frames = StepFrames { reference, rendered, frozen, target, presence, owed };
     let (rims, cells) = rim_samples(frames, weights, (w, h));
     reading_of(&rims, &cells, ZONE_BOUNDARY_RIM_MAX)
 }
 
+/// Rank one ruler's samples into the numbers a gate and its disclosure need.
 /// Rank one ruler's samples into the numbers a gate and its disclosure need.
 /// Separate ORDERINGS on purpose — see [`CrossingSample`]. `ceiling` is the
 /// family's own constant, handed in rather than read from a shared one so the
@@ -1262,6 +1434,16 @@ fn boundary_line_steps(
             [disc(rendered, &lab_a) - disc(reference, &lab_a), disc(rendered, &lab_b) - disc(reference, &lab_b)],
         );
         cells[cell].crossings += 1;
+        let (lab_in, lab_ref) = (lab(&rendered[i_in]), lab(&reference[i_in]));
+        cells[cell].add_own(
+            [
+                luma(&rendered[i_in]) - luma(&reference[i_in]),
+                rendered[i_in][0] - reference[i_in][0],
+                rendered[i_in][1] - reference[i_in][1],
+                rendered[i_in][2] - reference[i_in][2],
+            ],
+            [lab_in[1] - lab_ref[1], lab_in[2] - lab_ref[2]],
+        );
         out.push(CrossingSample {
             luma: introduced,
             luma_frozen,
@@ -1315,7 +1497,7 @@ pub(super) fn boundary_step_toward(
 ) -> BoundaryReading {
     let (w, h) = (width as usize, height as usize);
     debug_assert!(target.is_none_or(|t| t.len() == rendered.len()), "one geometry");
-    let frames = StepFrames { reference, rendered, frozen, target, presence };
+    let frames = StepFrames { reference, rendered, frozen, target, presence, owed: None };
     let (mut steps, mut cells) = (Vec::new(), cells_grid());
     for y in 0..h {
         boundary_line_steps(frames, geometry, ScanLine::row(y, (w, h)), &mut steps, &mut cells);
@@ -1342,13 +1524,15 @@ pub(crate) fn rim_cell_gaps(
     presence: Option<&[f32]>,
 ) -> Vec<[f32; 3]> {
     let (w, h) = (width as usize, height as usize);
-    let frames = StepFrames { reference, rendered, frozen: rendered, target: None, presence };
+    let frames = StepFrames { reference, rendered, frozen: rendered, target: None, presence, owed: None };
     let (_, cells) = rim_samples(frames, weights, (w, h));
     cell_gaps(&cells)
 }
 
 /// [`rim_cell_gaps`]' hard-family counterpart: the render's cross-contour
-/// step against `reference`'s, per cell ([`boundary_line_steps`]).
+/// step against `reference`'s, per cell ([`boundary_line_steps`]), charged to
+/// the inside — the mover — for the part its own side explains
+/// ([`cell_charged_gaps`]).
 pub(crate) fn step_cell_gaps(
     reference: &[[f32; 3]],
     rendered: &[[f32; 3]],
@@ -1358,7 +1542,7 @@ pub(crate) fn step_cell_gaps(
     presence: Option<&[f32]>,
 ) -> Vec<[f32; 3]> {
     let (w, h) = (width as usize, height as usize);
-    let frames = StepFrames { reference, rendered, frozen: rendered, target: None, presence };
+    let frames = StepFrames { reference, rendered, frozen: rendered, target: None, presence, owed: None };
     let (mut steps, mut cells) = (Vec::new(), cells_grid());
     for y in 0..h {
         boundary_line_steps(frames, geometry, ScanLine::row(y, (w, h)), &mut steps, &mut cells);
@@ -1366,5 +1550,5 @@ pub(crate) fn step_cell_gaps(
     for x in 0..w {
         boundary_line_steps(frames, geometry, ScanLine::column(x, (w, h)), &mut steps, &mut cells);
     }
-    cell_gaps(&cells)
+    cell_charged_gaps(&cells)
 }

@@ -809,7 +809,7 @@
 > `field_proposal_spans_are_mapped_through_the_pixels_that_occupy_them`; in
 > `src/fit_zoned/spatial.rs`, `tile_attachment_cap_is_parameterized`; and in
 > `src/fit_zoned.rs`, `field_disabled_layer_is_byte_identical`,
-> `field_stop_rule_skips_the_tile_producer_and_names_it` and
+> `a_stale_field_ceiling_stops_no_tile_and_only_a_reread_one_stops_the_free_masks` and
 > `calibration_local_field_discloses_ceiling_and_realized_share`; nothing
 > removed. THREE suites are ADDITIONAL and env-gated, so a bare `cargo test`
 > does not include them. The F1 release reproof adds +22 default test names
@@ -4555,53 +4555,12 @@ divergence pass — the coarse reading was measured for this job first and
 refused it (0.417 vs 0.413 at 12×8 is a wash, so a second 96-cell instrument
 per admission would have moved the weights by 0.004).
 
-Two stages consume it. **Full mode now has a white balance** (R33 §E):
-`temperature_k` was assigned in exactly one function, on the Atmosphere branch,
-so the commonest pair there is — the same frame regraded — could never be told
-its light had changed and had to express the whole cast through saturation, the
-mixer and three channel curves, which the hue gates then correctly refused. The
-stage is `solve_white_balance`, extracted line for line and called by both
-modes (Atmosphere unchanged), placed after tone and before saturation for the
-reason the cast stage already gives about itself. What decides whether it SHIPS
-is the cells: the WB is solved from the population as before, rendered, and
-returned to as-shot unless the target's own cell means vouch the render it
-produced. Both outcomes are disclosed. Since 2026-10-21 a refusal on SIZE is
-not a refusal on DIRECTION (R36 for the white balance, after the zone probes'
-`vouched_share`): where `CellVouch::direction_agrees` holds and the full move
-fails, the stage bisects the as-shot-to-solved path (Kelvin in log space,
-tint linear, quantised as the solve quantises; `WB_VOUCH_SHRINK_STEPS` = 6
-renders) and ships the largest share the same voucher admits AND that
-carries size evidence — its diverged share at most half the full move's
-(`WB_SHARE_SIZE_EVIDENCE`): cells still diverging at the share were not pushed
-past their targets but away from them. Under `FIT_NOTE_WB_CELLS_VOUCHED_AT_SHARE`
-the refused full verdict rides beside the shipped share's three shares
-(`WbCellVerdict::shipped_at`). Measured on the seaside street: 0.883
-converged / 0.105 diverged / 0.960 aligned along chromaticity — the diverging
-tenth is the blue sky under a cast the sunlit walls asked for — and the
-threshold alone shipped 0.969 of it at 0.097 diverged, an orange sky; the
-size rule refuses it and the cast returns to as-shot.
-The tone stage and the residual curve stage each carry their own do-no-harm
-now (`SolveFacts::tone_harm` / `curve_harm`, `FIT_NOTE_TONE_WITHHELD_HARM` /
-`FIT_NOTE_CURVE_WITHHELD_HARM`): the sliders are rendered against the untouched
-source and withheld where they read worse, the curve against the sliders alone
-— on the TONAL term of the objective (`look::tonal_err_with_evidence`), the
-term a tone move controls. Held to the whole objective, a correct luma move on
-a muted frame with a vivid target was charged for the colour-mean drift the
-later stages exist to correct (the land-and-sky toy: 0.1233 → 0.1240 on the
-sliders alone, and its zones lost the global move they were solved beside).
-Measured on the lantern street: the tone stage alone took the look error from
-0.0595 to 0.0815 and its tonal term from 0.0468 to 0.0748 (+1.65 EV against a
-darker target), the curve on top of the withheld sliders to 0.0837 against
-the untouched source, and the terminal do-no-harm — the only
-such check until then — returned the whole recipe to neutral, the cell-vouched
-40000 K white balance included; with the stage checks the white balance and
-the cast ship (0.0595 → 0.0532). The same instrument reopens the mixer's
-hardest case — a band the frozen evidence calls one-sided is admitted when it
-is two-sided ON THE RENDER THE STAGE SOLVES FROM (the WB having corrected the
-light first) AND the cells holding those members vouch the stages so far. That
-is the anti-laundering rule kept, not dropped: an edit may not create its own
-evidence unless the paired target says the created pixels went the right way.
-Atmosphere passes no cells, deliberately.
+The fit reads the source in the target's geometry. A calibrated RAW and
+a baked master carry their own frame and colour-noise information.
+The CLI and desktop both call `pipeline::run_fit`. Its global and zoned
+paths receive the same strength and correspondence provider. When a
+source file is available, `reread_at_full_size` checks the result again
+and records any controls withdrawn at export size.
 
 The zone probes were measured for the same treatment and refused it in R33 —
 `fit_zone_dials` solves `color_gains` from the zone's mask-weighted MEAN
@@ -4987,17 +4946,9 @@ residual tint that lands the zone closer (on the pinned warm-recolour zone,
 0.03 on the plain gains, zone ΔE 4.42 → 4.17). The shipped tint says so
 (`ZONE_TINTED`).
 
-SCOPE is the other half of the instrument, and it is not the same at every
-site. Lifting a REGIONAL veto takes a REGIONAL verdict: a veto that is a SHARE
-of the moved population dissolves entirely once enough of that population is
-carried, so admitting pixel by pixel lets a converged minority delete a
-refusal its own region disagrees with (measured: a frame whose cells read 0.337
-converged / 0.663 diverged lifted a one-sided Blue band's veto). `region_arm`
-therefore folds the region's verdict FIRST and hands back the per-cell view
-only if the region vouched; `verdicts` is that same view for the one consumer
-that chooses a vertex per cell rather than lifting a veto. One pass, one set of
-numbers, so a pixel can never be admitted by a cell the region verdict counted
-the other way.
+The regional check evaluates the evidence for the entire region before
+accepting a correction. A change supported by only part of the region
+must still satisfy the region's own checks.
 
 A region is also what the reading is TAKEN OVER, all of it: each cell's before
 and after means, the target mean they are put to, the evidence mass the cell
@@ -5016,32 +4967,9 @@ trust is zero is not read, so a region made only of structurally unsupported
 pixels ABSTAINS and every strict refusal stands — by construction, not by
 threshold. Four sites consume it:
 
-  * **the zone probes** (`fit_zoned::attach_one_zone`). Each control class is
-    probed as before; where the strict arm withholds AND the zone's own reading
-    is past the pairing line, the probe render is put to the region's own cells
-    over the zone's soft membership, and a vouched class SHIPS with a note
-    naming the band the pixel-scale reading withheld and the three shares that
-    admitted it. A cell-scale refusal now prints those shares too, so "withheld"
-    can no longer be read as "nobody looked". Both zone modes pass cells — this
-    is the one place R33's "Atmosphere passes no cells" is deliberately not
-    followed, and for the reason that doctrine exists: an Atmosphere zone is the
-    CLAIM that the content was replaced, and the cells are exactly the
-    instrument that separates a replaced TEXTURE (layout intact, recoverable)
-    from a replaced LAYOUT (nothing to recover). Admission is evidence; the
-    strength budget still bounds what is admitted.
-  * **the global cast gate** (`fit::moved_unsupported_range_hits`). Its only
-    voucher was per-pixel (`spatially && weight >= 0.5 && converges_toward`),
-    which is noise on a repainted region — and R33 skipped the cell arm as
-    unreachable precisely because the FRAME pairs. Every one of its six arms is
-    now built through `region_arm`, so the frame must vouch as a whole before
-    any of its cells may carry anything; inside a vouched frame, a moved pixel
-    the per-pixel arm cannot carry is carried when its own cell says
-    `Some(true)`. The two are kept in separate lists (`vouched_hue` and
-    `cell_vouched_hue`) and disclosed in separate sentences, because "each of
-    these pixels was individually vouched" and "these pixels have no
-    counterpart and their cell vouched for them" are different claims. The
-    sentence that names the bands the cells carried prints the SAME verdict the
-    gate was opened on, not a second reading of it.
+  * **The zone probes.** A zone can match in layout even when its
+    texture has changed. The solver reads colour and tone evidence
+    over the zone and retains the corresponding rationale with it.
   * **the colour field** (`fit_zoned::field::attach_colour_field`). Only the
     SHIPPED producer changed; the analysis solve, its ceiling, the shape
     verdicts and `LOCAL_STOP_MARGIN` are byte-identical, because the two things
@@ -5197,8 +5125,7 @@ bands' 5.91 → 6.08 and the frame-wide residual 0.095 either way. Measured by
 reverting each of the two zoned-fit corrections alone in a copy of the tree:
 the after-reading population moves one land gain by one ulp and nothing else.
 On the reference pair at 0.85 the same population reaches R39's do-no-harm
-re-judgement (`AcceptedZone::judged` on `source_weights`, against
-`judged_before` on the sequential routes): v1.6.0 read the shipped correction
+re-judgement on the same source weights. The earlier implementation read the shipped correction
 on the mask's raster against a baseline read on the solver's population, and
 that mixed comparison refused two spatial tiles (k = 0.073, 0.009) and a
 colour-field zone (k = 0.307) that the consistent reading keeps — on its own
@@ -5379,276 +5306,15 @@ rationale and the rationale is part of the recipe: a pair whose cast is
 refused (the viaduct) or never fitted is byte-identical to v1.2.2; a pair
 whose cast is ADMITTED or PROJECTED is not.
 
-### …and a projection, so a convicted cast is shrunk rather than thrown away
+#### Channel curves and white balance
 
-Refusing outright cost the showcase pair a third of its fit (look error
-0.137 → 0.058 instead of 0.137 → 0.033, confidence 0.646 → 0.577), and the
-fan gate's verdict is narrower than "this cast is wrong": it says "not in
-this SHAPE". So when the fan gate is the ONLY gate that fails — the two
-pixel-aligned vetoes, the unsupported-hue-range veto AND the aggregate ratio
-gate all clear — the stage does not empty the curves. It walks them down a
-one-parameter path and ships the best-PAYING point on that path that clears
-(v1.2.3 shipped the strongest one; see the search's own section below).
-
-The path gives up the CHROMATIC part first. Write `L` for the per-knot mean
-of the three fitted outputs (the shape all three channels share — one curve
-applied to every channel) and `dC = C − L` for each channel's deviation from
-it. Then `C(t) = x + min(1, 2t)·(L − x) + max(0, 2t − 1)·dC`: `t = 1` is the
-fitted cast, `t = 0.5` is one shared curve with no chromatic difference left
-at all, `t = 0` is no curves. It is still three Lightroom RGB curves at every
-`t`, so the recipe round-trips to XMP unchanged, and it is the same idiom one
-stage up — shrink until the finished frame stops objecting.
-
-The lower half of that path is there because measurement put it there. The
-design this implements stopped at `L`, on the premise that one curve applied
-to all three channels cannot fan a hue class. The premise is false, and the
-showcase pair is where it fails: hue is a RATIO, so a shared curve moves it
-wherever its slope changes, and Cornwall's shared shape has segment slopes
-0.172 / 0.859 / 1.127 / 0.188 — its top segment nearly flat because the
-fitted red curve clips at 179 from input 191 up. Measured on that shape
-(2026-09-02): a dark sky pixel moves +0.2°, a mid one −3.2°, a bright one
-−20.1° as its blue channel is crushed toward the other two, and the census
-reads 17.3° of ADDED fan at `t = 0.5` — above FAN_DEG itself. A family whose
-mildest member is still convicted can rescue nothing, so the path continues
-to the identity, where the fan is zero by construction and the outcome is
-exactly the old refusal.
-
-The search reads the RENDERED candidate at every probe, never an
-algebraic reading of the curves — the same rule every closed-loop stage here
-follows — and re-judges each one by all four
-gates from scratch, so a milder cast that makes the aggregate ratio fail, or
-that trips a pixel veto the fitted cast happened to clear, is refused and
-says so; and the strength budget's bound rides into that judgement exactly as
-it does for a fitted cast. It runs in three phases: a 12-step bisection for
-the admissible frontier `t_max`, a fixed eight-cell sweep of `(0, t_max]` that
-keeps the best-PAYING admissible probe, and eight golden-section iterations on
-the winning cell so the answer is not quantised to the grid.
-
-Two thresholds are the projection's own. It must
-clear **half** the refusal line — `FAN_PROJECT_DEG` = 7.5°, not 15° —
-because 15° is where the calibration put the visibility edge (the FAN_DEG=20
-experiment shipped a 19° cast that left 20.6° of delivered fan) while the
-widest fan the gate passes on its own merits is the haze correction's 7.8°: a
-cast the fit CHOOSES to keep must be no worse than one it already accepts.
-And it must buy more than `FIT_QUANT` of absolute look error — the fit's own
-quantisation budget, the same constant the terminal do-no-harm check uses —
-because the gates decide whether a MEASURED cast may ship, not whether an
-INVENTED milder one is worth shipping, and marginal gain does not earn
-regional risk.
-
-Those two thresholds are applied in different PLACES, and that is a soundness
-requirement rather than tidiness. A bisection can only find the largest member
-of a downward-closed set, and only the gates-and-fan half is downward-closed:
-the fan grows with `t`, and every gate clears as the curves approach the
-identity. The gain runs the other way — it falls to zero at `t = 0`, where
-there are no curves at all — and it is not monotone in between: measured on
-the coast fixture's candidate (2026-09-02) it reads 0.00104 at `t` 0.25,
-0.00190 at 0.35, 0.00169 at 0.40, 0.00187 at 0.50, a wiggle the size of
-`FIT_QUANT` itself. Testing both inside the loop makes the clearing
-set an interval `[a, b]` with `a > 0`, so a probe that fails on the GAIN
-pushes the search away from the band and out at `None`, refusing a pair whose
-refusal sentence then claims the whole path was searched. So the bisection is
-pointed at admissibility alone, and the gain question is answered by SWEEPING
-the admissible interval the bisection found. The bar is then applied once, to
-the MAXIMUM over that interval, which is what makes a refusal honest: `None`
-means "nothing on this path pays" rather than "the strongest point on this
-path did not pay".
-
-v1.2.3 judged the frontier alone and wrote the cost of doing so down: a shrink
-that pays only at a milder `t` was not found, and the two-family HSL pair was
-refused although every `t ≤ 0.25` on its path was admissible and paid
-0.0019–0.0033 while the frontier read −0.012. v1.2.4 closes that, and the
-sweep is what a bisection could not do soundly. The pair now ships a shrink at
-`t = 0.318` whose look error is 0.885 of the error without it, and its finished
-residual falls 0.0256 → 0.0227 — under the `FIT_QUANT_CLEAN` = 0.025 floor at
-which the unrepresented-controls disclosure returns early because there is
-nothing left to explain, so that pair ships a better fit and a shorter
-rationale, and the `hsl` sentence it used to carry is asserted on a wider band
-gap instead. Nothing else in the tree moves: the calibration pairs p36–p41 and
-the generated pair are byte-identical before and after, because on none of them
-does the fan gate convict alone.
-
-The precedence is the design's, exactly: the fan gate must be the ONLY gate
-that convicted. A pixel-aligned veto says the DESTINATION is wrong and no
-point on the path makes a wrong destination right; the ratio gate says the
-curves did not buy enough, and a weaker version of curves that did not pay is
-not an answer to that — it would also ship a sentence naming the fan and only
-the fan, disclosing one of the two verdicts its curves had to survive. Either
-way the pair stays refused, with the note it already had.
-
-A projected cast discloses at least what an ADMITTED one does, and for a
-sharper reason: these are curves the fit INVENTED to answer a conviction
-rather than curves it measured off the pair, so the two pixel-aligned readings
-matter more here, not less. Its head note carries the conviction, the shrink,
-the ratio against its bound and the re-hued share, and the admission's own
-foreign-hue clause follows it — the same key, so there is one sentence and one
-translation, and the same measured / not-measurable pair so a census that
-never ran is never published as `0.000`. A projected curve that lands on the
-identity at every knot is emitted EMPTY, per channel, exactly as the fit
-leaves a channel it never fitted, so `t = 1` reproduces the fitted curves byte
-for byte including the empty ones and no recipe ships five knots that do
-nothing.
-
-Ordering is the whole of the byte-identity argument. A pair the pixel vetoes
-refuse is refused unprojected, so the viaduct's `match` recipe is byte-for-byte
-what it was. The rescue runs on exactly two calls, and both of them produce
-the recipe the user gets: the `fit_cast_stage` after the mixer's do-no-harm
-block, and the 4b do-no-harm loop's re-fit, which REPLACES that recipe one
-saturation step down. The mixer's do-no-harm loop judges both of
-its branches with the cast the gates MEASURED, because its question is about
-the MIXER and an invented compromise must not out-vote a per-band solve the
-evidence supports — with the rescue live in every call, four fixture verdicts
-moved that have nothing to do with this feature (canyon-warm's mixer flipped
-from withdrawn to attached, the two-family HSL pair's the other way; that
-experiment's four are a superset of the THREE that survive the confinement,
-named below).
-
-The 4b call is exercised and its SUCCESS is UNREACHABLE, which is a
-measurement rather than an impression. Instrumenting the loop body and running
-the whole library battery with all seven calibration pairs present
-(2026-09-02) logs 186 entries — 107 on the error arm, 140 on the hue-guard
-arm, 62 on both — of which 9 re-fit a fan-convicted cast, so the rescue is
-entered there with something to answer. Every one of those 9 is ALSO
-rotation-blocked, so `earns_projection` answers `None` and the search is not
-even called: 0 of the 186 earn a projection and 0 come back projected. At the
-stage's own call site the two gates do come apart (67 fan-only refusals in 545
-stage runs), so what couples them is the stepped-down state rather than the
-gates themselves; about forty pairs built to separate them reproduced the
-coupling every time. The projection's arithmetic is pinned directly at
-`search_cast_projection`; what no test witnesses is the ROUTE through this
-loop, and the census is why that is a dead end rather than a gap. The comment
-that used to stand at that loop, "no current fixture reaches the loop body",
-was false and is corrected in place.
-
-Cornwall, global stage, `match` without `--zoned` (2026-09-02): the fitted
-curves would have opened 37.6° in a class holding 0.917 of the frame's
-measurable colour; shrunk to `t = 0.363` they open +7.4°, and the fit reports
-look error 0.137 → 0.030 at confidence 0.664 — better than the v1.2.2 render
-that carried the defect (0.033 / 0.646). The delivered sky's hue spread
-across luma octiles is 10.5°, against 33.1° in v1.2.2, 1.6° when the cast is
-refused outright and 1.6° in the target itself; its mean hue is 216.7°
-against the target's 215.3°. The 15° target was measured beside it and
-rejected: it recovers a little more (0.026 at confidence 0.680, `t = 0.483`)
-by delivering a 15.3° sky fan, and the recovered 0.004 of look error is not
-worth a fan the user cannot undo.
-
-THREE fixture verdicts moved, and they are named here because a feature that
-moves a calibration owes the reader the list.
-
-**One.** A pair whose cast is convicted can now land where the terminal
-do-no-harm check used to reset the whole recipe to the calibration base: the
-canyon-warm regression went from 0.0387 → 0.0387 at the 0.25 confidence floor
-to 0.0387 → 0.0339 at 0.406, with its delivered sky at 216.9° against 213.9°
-before and no fan at all (that fixture's sky is one flat colour). Its joint
-reading moves with it, 0.1796 → 0.0437, which takes it out of the joint
-family's refusal band and leaves canyon-gold as that band's only member — the
-whole record of six fixture readings was re-measured on this tree and had
-drifted in every row.
-
-**Two.** Canyon-warm's protection MIGRATED. Because its mixer now attaches
-first, the cast curves re-derived against that state rotate nothing at all
-(0.0000 of the frame, against 0.1250 with the mixer neutralised), so the
-rotation veto no longer fires on it and what stops the violet is the
-composition of the mixer and the projection. The `ROT_DEG`/`ROT_SHARE`
-calibration test therefore reads the gate on the PAIR — mixer neutralised —
-which is what that calibration is about; the delivered-frame guard is where
-the protection is measured, and it reads 216.9° against a ±30° band around
-213°.
-
-**Three.** The two-family HSL fixture ends where it began. With the gain bar
-tested inside the bisection it shipped a rescue worth 0.0006 of look error,
-which took its finished residual under the `FIT_QUANT_CLEAN` = 0.025 floor and
-cost the pair the sentence naming `hsl`. With the bar applied once, to the
-winner, that rescue is refused, the residual is back at 0.0256 and the
-disclosure is back with it — the fix-up's soundness change paid for itself
-here.
-
-What the projection does NOT do is pay the gate's deliberate cost: a scene
-genuinely lit at two colour temperatures needs the fan, so every point on the
-path reproduces proportionally less of what it needed, no `t` both clears and
-buys anything, and the refusal stands — now saying that the shrink was tried.
-That case has a fixture of its own since v1.2.3.
-
-The colour stage's ADMISSION is disclosed too, from the same release. Every
-way of producing nothing already had a note, and the strength budget
-disclosed when IT bought a marginal cast, but the commonest outcome of the
-whole stage — the curves shipped on their own merits — reached the user as
-an unexplained presence. An admitted cast now carries the four gates' own
-readings so the admission can be checked rather than believed — across THREE
-notes, not one, because two of the four can ABSTAIN. The look-error ratio,
-the bound it was judged against and the re-hued share are always measured and
-ride the head note; the foreign-hue share and the hue fan each get a measured
-clause and a not-measurable clause, so a census that never ran (a target with
-no chromatic mass; no hue class region-sized across two luma slices) says so
-in words instead of publishing `0.000` as though it had been measured. The
-ratio is stated against its bound rather than as "cut the look error to": the
-ratio arm rejects only when the evidence is ALSO unidentifiable
-(`identifiability < 0.25`), so an admitted ratio may legitimately exceed 1.0,
-and the old wording then stated the opposite of its own measurement. The
-bound is `budget.cast_ratio` — the value the path actually used, which the
-strength budget widens from 2.0 at the shipped default up to 3.0 — not a
-fixed constant. The fan is SIGNED, because three channel curves can narrow a
-class's spread as easily as widen it, and it is printed to one decimal,
-because at whole degrees the admitted haze pair's 14.6° rendered as "+15
-degrees, against a limit of 15" — a sentence stating a violation of the
-number beside it, over a reading that had passed.
-
-**The cast→WB hand-off** (2026-10-23) is asked BEFORE the projection, on the
-same fan-only conviction. A fan is often three independent channel curves
-doing a white balance's job: each channel's keep/skip and clip is decided on
-its own (`residual_channel_curve_weighted`, skip at a quantile gap under
-0.012), so one channel is left alone while the other two carry the cast and a
-hue class is sorted apart by luminance. On the neon street pair the per-pixel
-median white balance read 10100 K, green got no curve and blue was clamped at
-127, the bright deep reds turned orange (+44.9°, limit 15) and the projection
-kept `t = 0.398` — one shared curve, no colour — so the sky's red push was
-lost (a* +36.45 against the target's +44.80). `search_cast_hand_off` walks
-the white balance from the shipped one along the direction the as-fitted
-curves pull, read by the white-balance stage's own estimator on the curves'
-own move (a mean of linear values read that warm cast as COOLER, measured),
-doubling the walk's extent from `λ = 1` until its point reaches a
-`WB_SEARCH_K` edge, leaves the strength budget, or stops moving (twice the
-extent inverts onto the same pair), and trying 24 even points on it. The
-budget and the stopped point ended a defect (2026-10-29, measured on p40): on
-a start v1.17.0 later removed the curves' pull pinned the tint at +100 by `λ = 1`, the
-Kelvin settled at 3550 K without meeting an edge, the extent ran to 64, and
-all 24 candidates inverted onto one out-of-budget pair while the budget
-admitted the walk's own points up to `λ ≈ 0.25`. At each point saturation is chased again (stage 3 reads mean
-chroma, and a moved white balance carries a different amount of it) and the
-curves are re-fitted — except on the 4b do-no-harm loop's re-fit
-(`CastRescue::KeepSaturation`), which keeps the saturation the loop is
-stepping down: a chase there handed back the value the loop had just halved,
-so a hand-off admitted every round would have kept the loop from ever
-descending (found by reading, 2026-10-26; the loop is also bounded at
-`DO_NO_HARM_MAX_ROUNDS` and warns when it hits the bound). The candidate
-counts only if the strength budget holds the white balance; above the
-default strength, the white-balance stage's own two content gates — foreign
-hue and re-hued share, read by `read_wb_step` on the same step from the
-frame the stage found to the stage's recipe under the candidate white
-balance — admit it too (`hand_off_wb_step_refused`; the four cast gates read
-the curve step and cannot see the white-balance one); all four cast gates
-admit the re-fitted curves with a measured fan; and the target's own 12×8
-cells vouch the white balance exactly as they vouch the white-balance
-stage's (`vouch_wb` on the stage's own recipe). The look error decides among the candidates and `pull` — the
-L2 length of the estimator's log gains on the curves' own move, the
-white-balance work the curves are still doing — breaks ties inside
-`FIT_QUANT` of the best, because on that pair the admissible look errors are
-a plateau (0.03651–0.03868 from 13100 K to 40000 K) whose minimum, 15900 K,
-finished at a mean ΔE of 8.29 against the target while 40000 K, inside the
-band and pulling least (0.24 against 0.43), finished at 7.52. The winner
-ships only when it beats the frame without curves by more than `FIT_QUANT`,
-the projection's own bar; otherwise the projection runs exactly as before,
-on an untouched recipe. (The synthetic pair that pinned that path by value
-until 2026-10-29 had been refused only at the coarse steps; the finer walk
-reaches a white balance its cells vouch, and
-`the_hand_off_walk_reaches_the_nearer_white_balance_the_cells_vouch` pins
-that. A luminance split no single white balance takes back enters the walk
-and ships nothing through it,
-`the_hand_off_walk_is_entered_by_a_cast_that_really_fans`.) A shipped
-hand-off says so (`FIT_NOTE_CAST_HANDED_TO_WB`: Kelvin and tint before and
-after, the fan before and after, the cells' shares) and, on the Kelvin
-domain's edge above the default strength, adds the white-balance stage's own
-bound sentence.
+The stage estimates supply a starting recipe. The joint solve assesses
+white balance, chroma and channel curves in render order. Each class
+must respect the evidence for the cells it changes. The budget limits
+white-balance gains. Removing a control triggers another solve with
+that control pinned to its base value. A control stays only when the
+render earns its cost. See [the joint solve](../src/fit/joint.rs) and
+[the validity checks](../src/fit/validity.rs).
 
 **Atmosphere** mode instead uses bounded robust exposure, white balance,
 a five-point tone curve, saturation and the same evidence-gated per-band
@@ -6331,44 +5997,9 @@ inverts the tone order to the largest amount that does not
 all 15 of its cells and both real pairs read 0). The rim ceiling itself is
 unchanged and was never what was wrong.
 
-For the step family a reading of ZERO measured crossings is a refusal, never
-a pass — until 2026-08-30 the rim ruler returned `0.000` from an empty
-transition band for every hard raster ever gated, and the gate read that as
-comfortably inside budget. A Full-zone correction then uses the four-arm gate
-(v0.26.1, third arm R30 batch 1, fourth 2026-10-22): halve the zone error, land it at/below an
-absolute matched floor (0.02 of linear-mean error, brightness within a quarter
-stop — the floor lives in scale-dependent linear light, so the EV companion
-rides both absolute yardsticks) with a real ≥20% gain, or be STRICTLY BETTER —
-an absolute zone gain over `ZONE_MIN_ABS_GAIN = 0.012` while the frame-global
-reading does not regress at all. The third arm exists because the first two are
-ratio yardsticks with nothing absolute in them: the calibration land zone
-improved 0.078 → 0.054 with the frame moving −0.00004 and every quality gate
-clear, and was dropped for landing at 69% of its start rather than 50%. It pays
-for that relaxation on the frame side, where zero regression is stricter than
-the semantic route's own `0.02` drift insurance and equal to what the spatial,
-range and free-mask routes already demand; a correction admitted by it carries
-its own typed disclosure naming both readings and naming `ZONE_TEXTURE_MIN` as
-the one safety gate known NOT to discriminate. The fourth arm, tried last so
-every verdict the first three reach is unchanged, judges the zone's luma
-DISTRIBUTION: `zone_err` is a moments ruler (linear channel means plus chroma)
-and cannot see a contrast-type reshape that leaves the mean alone, while the EV
-companion forces such a zone to be fitted. `zone_tonal` reads the mean absolute
-gap between the zone's and the target's luma CDFs at the frame tonal term's own
-21 quantiles, on the mask alphas, and the arm buys the zone when that gap lands
-at or under `ZONE_TONAL_MATCHED = 0.015` with the floor arm's ≥20% gain, the
-frame does not regress at all and the moments do not regress. Calibrated on
-one pair (n = 1, flagged): the neon street's building, refused by all three
-moments arms (0.0091 → 0.0061, EV gap 0.31) while the frame improved
-0.03699 → 0.03518, reads a quantile gap 0.0203 → 0.0135; it discloses itself
-with `ZONE_DISTRIBUTION_MATCHED`. An Atmosphere zone uses
-zone-local do-no-harm instead, and the absolute arm never reaches it. A zone already inside the
-observed matched DOMAIN (≤0.012, same EV companion) is left alone with an
-honest "already matches" note instead of being dialled, regressed, and
-reported as a dropped improvement; zones between the two yardsticks are
-always attempted — the skip line and the acceptance floor are split
-constants precisely so nothing fixable is declined untried. The GUI's **反推 / Reverse-fit** action drives the
-same two entry points (`fit_recipe`, `fit_recipe_zoned`) and lands the
-result as an editable variant.
+A local correction is measured on its own population. The region and
+frame checks use the same lightness scale. The solver compares the
+result against the parent before retaining a local change.
 
 The fallback range producer reuses the global fit's 17 rank-paired luminance
 evidence bins. After the global render it joins contiguous signed residuals at
@@ -7124,9 +6755,7 @@ saved recipe kept the curve it was saved with (the next paragraph). The
 reverse fit starts from this look, and the
 same fits run on both curves over the six calibration-corpus pairs moved both
 ways — one pair's fitted residual 0.105 → 0.055, the other five up by
-0.0007–0.0168 — so the two pinned two-temperature readings were re-measured
-(`fit::tests::the_fan_gate_costs_a_real_two_temperature_pair_nothing`; the
-question that test asks kept its answer).
+0.0007–0.0168.
 
 **…and read on block means (calibration era 3, 2026-09-23).** Paired like
 with like, the estimate was still a pixel-level CDF match: eleven quantile

@@ -44,6 +44,8 @@ fn field_from(region: &[bool], value: f32) -> LocalField {
         solve: crate::fit_field::SolveInfo { iterations: 0, relative_residual: 0.0 },
         width: EDGE,
         height: EDGE,
+        zones: None,
+        frame: crate::render::FieldFrame::default(),
     }
 }
 
@@ -201,7 +203,16 @@ fn free_mask_refuses_replaced_content() {
     assert!(report.notes.iter().all(|note| note.key != crate::rationale::keys::FIELD_MASK_ATTACHED));
 }
 
-#[cfg_attr(not(feature = "slow-tests"), ignore = "slow raster/engine tier: real frames or segmentation; --features slow-tests or --ignored")]
+/// R19 (v1.18.0): a tile is a LOCAL correction and ships on its own
+/// population — its own gain of FIT_QUANT, the composed frame only a guard
+/// (`fit::ships_local`). On this fixture it takes its own pixels 0.09079 ->
+/// 0.06032 at the boundary gate's k = 0.111 (13 x FIT_QUANT) and the frame
+/// 0.09467 -> 0.07448, so it ships, and the law this test was written for
+/// is back on its own fixture: what a tile hands the free-mask producer is
+/// the alpha the boundary gate LEFT it. Between R1 and R19 the tile was
+/// judged on the frame gain alone (0.0016 then, under the quantum), tied to
+/// absence and reserved nothing, and the test was renamed
+/// `a_tile_that_ties_to_absence_reserves_nothing_from_the_free_masks`.
 #[test]
 fn free_masks_eat_only_what_tiles_left() {
     let truth = disc(221, 167, 72);
@@ -271,7 +282,7 @@ fn free_masks_eat_only_what_tiles_left() {
     std::fs::remove_dir_all(dir).ok();
 }
 
-/// The alpha `attach_tiles` leaves on the fixture in
+/// The alpha `attach_tiles` leaves on the fixture of
 /// `free_masks_eat_only_what_tiles_left`: that tile's raster times the `k`
 /// its boundary gate accepted.
 const TILE_EXCLUSION_ALPHA: f32 = 0.110839844;
@@ -295,10 +306,10 @@ const TILE_EXCLUSION_ALPHA: f32 = 0.110839844;
 /// a region an accepted tile covers whole, and fails — 1 of 18. Silence the
 /// disclosure (`let withheld = Vec::new();`): arm B's drop goes back to
 /// leaving no trace, and the same test fails. The WIRING that produces the
-/// alpha is pinned next door: drop the `* boundary.k` from `attach_tiles`'
-/// exclusion merge and `free_masks_eat_only_what_tiles_left` fails on the
-/// pinned 0.1586914 against a raw 1.0 — 1 of 150.
-#[cfg_attr(not(feature = "slow-tests"), ignore = "slow raster/engine tier: real frames or segmentation; --features slow-tests or --ignored")]
+/// alpha was pinned next door until R1 (v1.18.0): drop the `* boundary.k`
+/// from `attach_tiles`' exclusion merge and the end-to-end test failed on the
+/// pinned 0.1586914 against a raw 1.0 — 1 of 150. Under R1 that fixture's
+/// tile ties to absence, so the wiring has no end-to-end pin.
 #[test]
 fn a_tile_reserves_only_the_alpha_the_boundary_gate_left_it() {
     // The same disc, source and dose as `free_mask_proposes_the_blob_the_tiles_cannot_box`,
@@ -535,9 +546,25 @@ fn free_mask_layer_off_is_byte_identical() {
     );
     assert_eq!(FREE_MASK_CALLS.with(|calls| calls.get()), 1,
         "the control run did not reach the bypassed stage");
-    assert_eq!(serde_json::to_vec(&disabled.recipe).unwrap(),
-        serde_json::to_vec(&without_stage.recipe).unwrap());
-    assert_eq!(disabled.recipe.rationale.as_bytes(), without_stage.recipe.rationale.as_bytes());
+    // R3 (v1.18.0): the free-mask layer begins with the sequencer re-reading
+    // the field on the state the stage would start from, and that reading is
+    // published (LOCAL_REALIZED) before the stage is entered. The bypass sits
+    // inside the stage, so the control carries exactly that one note more than
+    // the disabled run, and everything else is byte for byte the same.
+    let extra = without_stage.notes.iter()
+        .filter(|note| !disabled.notes.contains(note)).collect::<Vec<_>>();
+    assert_eq!(extra.len(), 1, "{extra:?}");
+    assert_eq!(extra[0].key, crate::rationale::keys::LOCAL_REALIZED, "{extra:?}");
+    assert_eq!(
+        disabled.notes,
+        without_stage.notes.iter().filter(|note| *note != extra[0]).cloned().collect::<Vec<_>>(),
+    );
+    let without_rationale = |recipe: &crate::recipe::EditRecipe| {
+        let mut recipe = recipe.clone();
+        recipe.rationale.clear();
+        serde_json::to_vec(&recipe).unwrap()
+    };
+    assert_eq!(without_rationale(&disabled.recipe), without_rationale(&without_stage.recipe));
     path.remove();
 
     for (override_value, spatial) in [(Some(1.0), false), (Some(0.003), true), (Some(0.0), true)] {
@@ -558,9 +585,22 @@ fn free_mask_layer_off_is_byte_identical() {
     }
 }
 
-#[cfg_attr(not(feature = "slow-tests"), ignore = "slow raster/engine tier: real frames or segmentation; --features slow-tests or --ignored")]
+/// RE-READ for v1.18.0 (DEF-3 + the band floor). This fixture was the
+/// witness of the stop law — tiles meet the ceiling, the sequencer stops and
+/// skips the free masks. Its premise no longer holds, and the fixture is not
+/// edited to restore it: the source is a texture with no energy at sigma
+/// 8 / 16 once its bands are read inside the frame (0.0011 / 0.00026, each
+/// above its quantisation floor — 1.3e-5 / 6.8e-6 on a million-pixel core,
+/// a little higher on this one — so real, and small),
+/// while the target's +20-code patch carries 6x / 35x that. That patch IS
+/// target content no source answers for (R11's case): the frame reads D
+/// 2.611, Atmosphere, the tiles abstain and none meets the ceiling. What it now witnesses is the other side of
+/// the same sequencer: with the ceiling unmet after the tiles, the free-mask
+/// stage IS entered, publishes no stop, and attaches no field mask it
+/// cannot vouch (components refused on share / divergence / footprint).
+/// The stop-after-tiles law has no fixture witness after this re-read.
 #[test]
-fn free_masks_are_skipped_when_the_ceiling_is_met() {
+fn free_masks_are_entered_when_no_tile_meets_the_ceiling() {
     let source = textured_image();
     let mut target = source.to_rgb8();
     for y in EDGE / 2..3 * EDGE / 4 {
@@ -586,15 +626,14 @@ fn free_masks_are_skipped_when_the_ceiling_is_met() {
             field: true, spatial: true, free_masks: true, refine_masks: false, detail: false,
         },
     );
-    let stop = report.notes.iter().find(|note| note.key == crate::rationale::keys::LOCAL_STOP)
-        .unwrap_or_else(|| panic!("missing stop: {}", report.recipe.rationale));
-    assert!(stop.args.iter().any(|(key, value)| *key == "producer" && value == "tiles"),
-        "{:?}", stop.args);
-    assert!(stop.args.iter().any(|(key, value)| *key == "skipped" && value == "free masks"),
-        "{:?}", stop.args);
-    assert_eq!(FREE_MASK_CALLS.with(|calls| calls.get()), 0,
-        "the stopped sequencer entered the free-mask stage");
-    assert!(report.notes.iter().all(|note| note.key != crate::rationale::keys::FIELD_MASK_PROPOSED));
+    assert_eq!(report.mode, fit::FitMode::Atmosphere, "premise: the patch is content no source answers for: {}",
+        report.recipe.rationale);
+    assert!(report.notes.iter().all(|note| note.key != crate::rationale::keys::LOCAL_STOP),
+        "no producer met the ceiling, so nothing stops the sequencer: {}", report.recipe.rationale);
+    assert!(FREE_MASK_CALLS.with(|calls| calls.get()) >= 1,
+        "the unmet ceiling enters the free-mask stage");
+    assert!(report.notes.iter().all(|note| note.key != crate::rationale::keys::FIELD_MASK_PROPOSED),
+        "no component the stage refused is attached: {}", report.recipe.rationale);
     path.remove();
 }
 
@@ -830,7 +869,7 @@ fn every_typed_free_mask_refusal_reaches_the_ledger_under_its_label() {
     use FreeMaskWhy::*;
     let every = [
         Share, Divergence, Footprint, Mass, Cap, StructureUnmeasured, RasterClaim,
-        RasterWrite, ZoneRefused, Frame, Rim, Unmeasured, Inert, Shrunk,
+        RasterWrite, ZoneRefused, Frame, Rim, Unmeasured, Inert,
     ];
     let source = textured_image();
     let mut report = super::super::tests::neutral_report(&source, &source);

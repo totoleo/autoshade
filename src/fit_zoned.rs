@@ -1,8 +1,9 @@
 //! Zoned reverse-fit — the semantic-region extension of [`crate::fit`].
 //!
-//! The global fit is statistics over the WHOLE frame, and its gates refuse
-//! regional regrades by design (fit.rs rotation budget: "true regional
-//! regrades belong to the zoned fit"). This module supplies that fit: segment
+//! The global fit is statistics over the WHOLE frame, and its validity law
+//! refuses regional regrades by design (a global control that moves one
+//! region's cells against their ask is inadmissible; true regional regrades
+//! belong to the zoned fit). This module supplies that fit: segment
 //! the same semantic region (the sky) in BOTH the source and the target,
 //! compare the two zones' colour statistics, and emit the difference as a
 //! bitmap-masked [`LocalAdjustment`](crate::recipe::LocalAdjustment) driving
@@ -53,6 +54,7 @@ mod limits;
 mod one_zone;
 mod rasters;
 mod regions;
+mod zone_dump;
 mod zone_fit;
 
 use accept::{
@@ -62,11 +64,11 @@ use accept::{
 #[cfg(test)]
 use accept::{enforce_boundary_gate};
 use attach::{
-    ZoneAttachment, ZoneCoverage, ZoneDivergence, attach_zones_with_divergence,
+    ZoneAttachment, ZoneCoverage, ZoneDivergence, attach_zones_scoped,
     measure_zone_divergence, segment_both, segmentation_input, sky_land_geometry,
 };
 #[cfg(test)]
-use attach::{SEGMENT_BOTH_OVERRIDE, ZoneDivergences, attach_zones};
+use attach::{SEGMENT_BOTH_OVERRIDE, ZoneDivergences, attach_zones, attach_zones_with_divergence};
 pub(super) use boundary::{BoundaryReading, rim_cell_gaps, step_cell_gaps};
 use boundary::{ZONE_BOUNDARY_HIGH, ZONE_BOUNDARY_PERCENTILE, boundary_rim_toward, boundary_step_toward, lab};
 #[cfg(test)]
@@ -82,9 +84,10 @@ use entry::{
     release_unselected_rasters,
 };
 pub use joint::{JointBucket, JointReading, joint_buckets, joint_reading};
+#[cfg(test)]
+pub(crate) use joint::JOINT_DRIFT_TOL;
 pub(crate) use joint::{
-    JOINT_CONFIDENCE_SLOPE, JOINT_DRIFT_TOL, classify_joint_far, joint_buckets_with_evidence,
-    joint_reading_with_evidence,
+    JOINT_CONFIDENCE_SLOPE, classify_joint_far, joint_buckets_with_evidence, joint_reading_with_evidence,
 };
 use joint::{zone_luma_err};
 #[cfg(test)]
@@ -96,10 +99,10 @@ pub(super) use limits::{
     BOUNDARY_STEP_FLOOR, BOUNDARY_STEP_SHAPE, ZONE_BOUNDARY_RIM_MAX, ZONE_BOUNDARY_STEP_MAX,
 };
 use limits::{
-    MASK_REFINE_EPSILON, MASK_REFINE_RADIUS, SHIPPED_LAYERS, ZONE_ACCEPT_RATIO, ZONE_ATMOS_EV_LIMIT,
-    ZONE_ATMOS_SAT_LIMIT, ZONE_CLIP_GROWTH, ZONE_EV_LIMIT, ZONE_FLOOR_MIN_GAIN,
-    ZONE_GLOBAL_REGRESSION_TOL, ZONE_MATCHED_ERR, ZONE_MATCHED_EV, ZONE_MIN_ABS_GAIN,
-    ZONE_SAT_LIMIT, ZONE_SKIP_ERR, ZONE_TEXTURE_MAX, ZONE_TEXTURE_MIN, ZONE_TONAL_MATCHED,
+    MASK_REFINE_EPSILON, MASK_REFINE_RADIUS, SHIPPED_LAYERS, ZONE_ATMOS_EV_LIMIT,
+    ZONE_ATMOS_SAT_LIMIT, ZONE_CLIP_GROWTH, ZONE_EV_LIMIT,
+    ZONE_DELTA_E_MARGIN, ZONE_MATCHED_ERR,
+    ZONE_SAT_LIMIT, ZONE_TEXTURE_MAX, ZONE_TEXTURE_MIN,
     ZonedLayerOpts,
 };
 use one_zone::{ZONE_CONFIDENCE_SLOPE, attach_one_zone};
@@ -112,9 +115,8 @@ pub(crate) use zone_fit::{
     ZoneMoments, fit_zone_dials, zone_err, zone_luma_cdf, zone_moments, zone_sat_step,
 };
 use zone_fit::{
-    ZONE_VOUCH_SHRINK_STEPS, ZoneAcceptArm, clamp_zone_sat, clamp_zone_sat_for_mode, local_quality,
-    scale_zone_colour, scale_zone_tone, shrink_atmosphere_gains_in, shrink_zone_corrections,
-    zone_accepts, zone_skips, zone_tonal,
+    ZONE_VOUCH_SHRINK_STEPS, clamp_zone_sat, clamp_zone_sat_for_mode, local_quality,
+    scale_zone_colour, scale_zone_tone, shrink_atmosphere_gains_in, shrink_zone_axes, shrink_zone_corrections,
 };
 
 /// The zoned fit's source as ONE text, for the source-text gates that read what
@@ -144,4 +146,6 @@ pub(crate) fn source_text() -> String {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod self_consistency;
 
