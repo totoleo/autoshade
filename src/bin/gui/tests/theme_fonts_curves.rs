@@ -647,3 +647,17 @@
             }; view });
         (app, scrub)
     }
+
+    #[test]
+    fn chinese_punctuation_uses_the_embedded_text_face_before_emoji() {
+        let mut fonts = FontDefinitions::default();
+        for family in [FontFamily::Proportional, FontFamily::Monospace] {
+            let list = fonts.families.get_mut(&family).unwrap();
+            crate::theme::insert_embedded_fonts(list);
+            let pos = |name: &str| list.iter().position(|item| item == name).unwrap();
+            let cjk = pos("cjk-ui");
+            assert!(pos(crate::theme::ICON_FONT.0) < cjk);
+            assert!(cjk < pos("NotoEmoji-Regular") && cjk < pos("emoji-icon-font"));
+            assert_eq!(list.iter().filter(|item| *item == "cjk-ui").count(), 1);
+        }
+    }

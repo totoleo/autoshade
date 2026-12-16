@@ -388,12 +388,7 @@ pub(crate) fn palette(theme: ThemePref, accent: AccentPref) -> &'static ThemeCol
 /// identical rendering on every OS. Order = lookup priority; the
 /// `embedded_fonts_cover_every_ui_symbol` test pins full-chain coverage.
 ///
-/// The `cjk-ui` subset carries the hanzi the CHINESE UI ITSELF renders, so
-/// picking 中文 no longer depends on the machine owning a system CJK font —
-/// without one the whole window used to be tofu. It is last in priority so
-/// the symbol donors keep the shared punctuation, and it is deliberately not
-/// a full CJK face (~16 MB): the runtime fallback below still handles text
-/// this static extraction cannot know, like a user's own file names.
+/// The Chinese subset precedes the emoji faces because both cover fullwidth punctuation.
 pub(crate) const EMBEDDED_SYMBOL_FONTS: &[(&str, &[u8])] = &[
     ICON_FONT,
     ("symbols2", include_bytes!("../../../assets/fonts/NotoSansSymbols2-autoshade.ttf")),
@@ -496,15 +491,17 @@ pub(crate) fn read_font_capped(p: &str, cap: u64) -> Option<Vec<u8>> {
     std::fs::read(p).ok()
 }
 
-/// Build the GUI font chain: egui defaults → embedded symbol subsets → system
-/// CJK → per-script system faces (L12#3). The embedded subsets are
-/// compile-time constants; every runtime face is handed over by the OS font
-/// database under a byte budget
-/// and pre-validated with `ab_glyph` (egui's own backend) before handing it
-/// over — egui PANICS on a font it can't parse, so a missing/odd font must
-/// be skipped, not registered. Everything is appended as FALLBACKS, and the
-/// embedded subsets stay AHEAD of every runtime face, so Latin text keeps
-/// egui's default look and the symbol glyphs stay machine-independent.
+pub(crate) fn insert_embedded_fonts(list: &mut Vec<String>) {
+    list.insert(1.min(list.len()), ICON_FONT.0.to_owned());
+    let emoji = list.iter().position(|name| {
+        matches!(name.as_str(), "NotoEmoji-Regular" | "emoji-icon-font")
+    }).unwrap_or(list.len());
+    list.insert(emoji, "cjk-ui".to_owned());
+    for (name, _) in EMBEDDED_SYMBOL_FONTS.iter().filter(|(name, _)| *name != ICON_FONT.0 && *name != "cjk-ui") {
+        list.push((*name).to_owned());
+    }
+}
+
 pub(crate) fn install_fonts(ctx: &Ctx) {
     // The OS font database answers "which file is this family" — DirectWrite
     // on Windows, CoreText on macOS, fontconfig on Linux (fontdb). Nothing here
@@ -603,10 +600,7 @@ pub(crate) fn install_fonts(ctx: &Ctx) {
     }
     for fam in [FontFamily::Proportional, FontFamily::Monospace] {
         let list = fonts.families.entry(fam).or_default();
-        list.insert(1.min(list.len()), ICON_FONT.0.to_owned());
-        for (name, _) in EMBEDDED_SYMBOL_FONTS.iter().filter(|(name, _)| *name != ICON_FONT.0) {
-            list.push((*name).to_owned());
-        }
+        insert_embedded_fonts(list);
         if cjk.is_some() {
             // AFTER the embedded subsets: CJK faces carry some symbol
             // glyphs too, and the embedded subsets must win those so
