@@ -293,6 +293,10 @@ pub(crate) struct Prefs {
     pub(crate) lang: Lang,
     pub(crate) theme: ThemePref,
     pub(crate) accent: AccentPref,
+    /// The update check's switch, last automatic check, skipped and last
+    /// found version (`update_check.rs`); an older file loads its defaults.
+    #[serde(default)]
+    pub(crate) update_check: crate::update_check::UpdatePrefs,
 }
 
 impl Default for Prefs {
@@ -348,6 +352,7 @@ impl Default for Prefs {
             lang: Lang::En, // English is the default / skeleton language
             theme: ThemePref::Dark, // the historical look
             accent: AccentPref::Gold,
+            update_check: crate::update_check::UpdatePrefs::default(),
         }
     }
 }

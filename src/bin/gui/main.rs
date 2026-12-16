@@ -88,6 +88,7 @@ mod retouch_actions;
 mod runtime;
 mod settings_actions;
 mod side_panel;
+mod update_check;
 mod window_chrome;
 use model::*;
 use services::*;

@@ -60,6 +60,7 @@
     include!("tests/portrait.rs");
     include!("tests/fit_prompt.rs");
     include!("tests/architecture.rs");
+    include!("tests/update_check.rs");
 
     /// One function's text (signature through its matching brace), found
     /// anywhere in the GUI tree. The layout-robust form of a function-scoped

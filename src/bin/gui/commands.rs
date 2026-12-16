@@ -6,8 +6,8 @@
 //! start a look, land a worker's answer — needs those pieces *together*, but
 //! it does not own them.
 //!
-//! This projection is what a verb runs on: the exact five things it may read or
-//! write, borrowed for the length of one call. It is the behaviour-side twin of
+//! This projection is what a verb runs on: the pieces it may read or write,
+//! borrowed for the length of one call. It is the behaviour-side twin of
 //! [`PanelView`], which does the same for a panel draw. A verb cannot reach the
 //! frame, another window or the eframe hooks; the root cannot grow a method per
 //! verb. Field names match the root's on purpose: the verbs moved here verbatim.
@@ -23,6 +23,8 @@ pub(crate) struct Commands<'a> {
     pub(crate) services: &'a Services,
     pub(crate) aip: &'a mut AiPrefs,
     pub(crate) lang: Lang,
+    /// The update check's state and its persisted half (`update_check.rs`).
+    pub(crate) update: &'a mut crate::update_check::UpdateState,
     #[cfg(test)]
     pub(crate) seams: &'a mut TestSeams,
 }

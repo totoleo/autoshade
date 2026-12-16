@@ -34,6 +34,8 @@ pub(crate) struct AutoShadeApp {
     /// The persisted AI preferences; see [`AiPrefs`].
     aip: AiPrefs,
     lang: Lang,             // UI language: English skeleton / Chinese overlay (i18n.rs)
+    /// The update check's state and its persisted half (`update_check.rs`).
+    update: crate::update_check::UpdateState,
     /// Layout/behaviour probes for the window tests; see [`TestSeams`].
     #[cfg(test)]
     seams: TestSeams,
@@ -60,6 +62,12 @@ impl AutoShadeApp {
     #[cfg(test)]
     pub(crate) fn workspace_mut(&mut self) -> &mut WorkspaceView {
         &mut self.workspace
+    }
+
+    /// The update check's state, for the tests that drive its rules.
+    #[cfg(test)]
+    pub(crate) fn update_mut(&mut self) -> &mut crate::update_check::UpdateState {
+        &mut self.update
     }
 
     #[cfg(test)]
@@ -148,6 +156,7 @@ impl AutoShadeApp {
         {
             app.restore_prefs(prefs);
         }
+        app.update.launch_pending = true;
         // The launch check of the interpreter the AI sidecars would run: a fact
         // about this machine, measured once before the first frame. It spawns
         // the interpreter only when the managed environment is not the answer,
@@ -218,6 +227,10 @@ impl AutoShadeApp {
         // Restore the UI language (an older save without this key decoded to
         // `Lang::En` via `#[serde(default)]`, so this is always valid).
         app.lang = prefs.lang;
+        // The update check remembers its switch, its clock and any version the
+        // user chose to skip (update_check.rs); an older file loads the
+        // defaults through the field's own `#[serde(default)]`.
+        app.update.restore(prefs.update_check.clone());
         // Restore the theme and re-apply it — main() installed the Dark
         // default before prefs were readable (same shape as the greeting).
         app.workspace.ui_mut().theme = prefs.theme;
@@ -570,6 +583,7 @@ impl AutoShadeApp {
             services: &self.services,
             aip: &mut self.aip,
             lang: self.lang,
+            update: &mut self.update,
             #[cfg(test)]
             seams: &mut self.seams,
         }
@@ -1589,7 +1603,12 @@ impl AutoShadeApp {
                 .show(ctx, |ui| {
                     egui::ScrollArea::vertical()
                         .max_height(max_h)
-                        .show(ui, |ui| self.draw_panel(|view| view.settings_ui(ui)));
+                        .show(ui, |ui| {
+                            self.draw_panel(|view| view.settings_ui(ui));
+                            // The Updates row lives with the settings it belongs
+                            // to, after the form (update_check.rs).
+                            self.commands().update_row_ui(ui);
+                        });
                 });
             if !open {
                 self.workspace.ui_mut().show_settings = false;
@@ -1697,6 +1716,7 @@ impl Default for AutoShadeApp {
             // default (the same rule `fit_ai_judge` follows).
             // OFF, same rule and a bigger bill (up to 17 calls per analyze).
             lang: Lang::En,
+            update: Default::default(),
             #[cfg(test)]
             seams: TestSeams::default(),
         }
@@ -1972,6 +1992,10 @@ impl AutoShadeApp {
         // Land a finished edit gesture (slider release, AI Analyze, Reset) into
         // the undo history — once per gesture, after all controls are read.
         self.editor.commit_if_settled(&self.workspace, ctx);
+        // The update check's frame half: decide the automatic check on the
+        // first frame, land an answer that has arrived, announce a found
+        // version (update_check.rs).
+        self.commands().update_check_frame();
         // LAST, after every panel had its chance to spawn (L12-3): evaluated
         // at the top of update (inside poll_workers) the gate judged a frame
         // whose spawns had not happened yet, so the FIRST batch of workers
@@ -2037,6 +2061,7 @@ impl eframe::App for AutoShadeApp {
                 lang: self.lang,
                 theme: self.workspace.ui().theme,
                 accent: self.workspace.ui().accent,
+                update_check: self.update.prefs.clone(),
             },
         );
     }

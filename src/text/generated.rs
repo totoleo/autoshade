@@ -1505,8 +1505,24 @@ pub const K_VALUE_ZONE_DO_NO_HARM: Key = Key::Resource(1487);
 pub const K_VALUE_FRAME_DO_NO_HARM: Key = Key::Resource(1488);
 pub const K_VALUE_BOUNDARY_REGRESSION: Key = Key::Resource(1489);
 pub const K_VALUE_RAMP_STEEPER: Key = Key::Resource(1490);
+pub const K_UPDATE_CHECK_UPDATES: Key = Key::Resource(1491);
+pub const K_UPDATE_CHECK_NOT_CHECKED_YET: Key = Key::Resource(1492);
+pub const K_UPDATE_CHECK_CHECKING: Key = Key::Resource(1493);
+pub const K_UPDATE_CHECK_UP_TO_DATE: Key = Key::Resource(1494);
+pub const K_UPDATE_CHECK_NEWER_AVAILABLE: Key = Key::Resource(1495);
+pub const K_UPDATE_CHECK_FAILED_OFFLINE: Key = Key::Resource(1496);
+pub const K_UPDATE_CHECK_FAILED_REFUSED: Key = Key::Resource(1497);
+pub const K_UPDATE_CHECK_FAILED_UNREADABLE: Key = Key::Resource(1498);
+pub const K_UPDATE_CHECK_CHECK_NOW: Key = Key::Resource(1499);
+pub const K_UPDATE_CHECK_OPEN_DOWNLOAD_PAGE: Key = Key::Resource(1500);
+pub const K_UPDATE_CHECK_SKIP_THIS_VERSION: Key = Key::Resource(1501);
+pub const K_UPDATE_CHECK_SKIPPED_NOTE: Key = Key::Resource(1502);
+pub const K_UPDATE_CHECK_CHECK_AUTOMATICALLY: Key = Key::Resource(1503);
+pub const K_UPDATE_CHECK_AUTO_HELP: Key = Key::Resource(1504);
+pub const K_UPDATE_CHECK_ENV_OFF_NOTE: Key = Key::Resource(1505);
+pub const K_UPDATE_CHECK_TOAST_AVAILABLE: Key = Key::Resource(1506);
 
-pub(crate) static EN: [&str; 1491] = [
+pub(crate) static EN: [&str; 1507] = [
     "A pristine ✨ AI generated card has no develop to snapshot — move a slider to start an ✎ Edited AI image card, or run 「Reverse-fit」",
     "A recipe named 「{name}」 already exists",
     "A recipe needs a name",
@@ -2998,9 +3014,25 @@ pub(crate) static EN: [&str; 1491] = [
     "frame do-no-harm",
     "boundary regression",
     "ramp steeper than target",
+    "Updates",
+    "Not checked yet.",
+    "Checking…",
+    "You have the latest version ({version}).",
+    "Version {version} is available.",
+    "Could not check: no connection.",
+    "Could not check: GitHub refused the request.",
+    "Could not check: GitHub's answer could not be read.",
+    "Check now",
+    "Open the download page",
+    "Skip this version",
+    "You chose to skip this version: the automatic check will not mention it again.",
+    "Check for updates automatically",
+    "At most once a day, AutoShade asks GitHub which version is the latest. The request carries the program's name and version and nothing else; nothing is downloaded or installed.",
+    "Turned off by the AUTOSHADE_NO_UPDATE_CHECK environment variable.",
+    "AutoShade {version} is available — see Settings → Updates.",
 ];
 
-pub(crate) static ZH_HANS: [&str; 1491] = [
+pub(crate) static ZH_HANS: [&str; 1507] = [
     "原样的「✨ AI 生成」卡没有可存的显影——动一下滑杆就会开出「✎ 生图编辑」卡，或者跑「反推」",
     "已经有一份叫「{name}」的配方",
     "配方需要一个名字",
@@ -4492,9 +4524,25 @@ pub(crate) static ZH_HANS: [&str; 1491] = [
     "整幅不退步",
     "边界退步",
     "过渡比目标陡",
+    "更新",
+    "尚未检查。",
+    "正在检查…",
+    "已是最新版本（{version}）。",
+    "有新版本：{version}。",
+    "无法检查：没有网络连接。",
+    "无法检查：GitHub 拒绝了请求。",
+    "无法检查：GitHub 的回复无法读取。",
+    "立即检查",
+    "打开下载页面",
+    "跳过此版本",
+    "你已跳过此版本：自动检查不会再提起它。",
+    "自动检查更新",
+    "AutoShade 每天最多向 GitHub 查询一次最新版本号。请求里只有程序名和版本号，别的什么都不带；不会下载或安装任何东西。",
+    "已被环境变量 AUTOSHADE_NO_UPDATE_CHECK 关闭。",
+    "AutoShade {version} 已发布——见「设置 → 更新」。",
 ];
 
-pub static NAMES: [&str; 1491] = [
+pub static NAMES: [&str; 1507] = [
     "actions.a_pristine_ai_generated_card_has_no_develop_to_s",
     "actions.a_recipe_named_already_exists",
     "actions.a_recipe_needs_a_name",
@@ -5986,9 +6034,25 @@ pub static NAMES: [&str; 1491] = [
     "value.frame_do_no_harm",
     "value.boundary_regression",
     "value.ramp_steeper",
+    "update_check.updates",
+    "update_check.not_checked_yet",
+    "update_check.checking",
+    "update_check.up_to_date",
+    "update_check.newer_available",
+    "update_check.failed_offline",
+    "update_check.failed_refused",
+    "update_check.failed_unreadable",
+    "update_check.check_now",
+    "update_check.open_download_page",
+    "update_check.skip_this_version",
+    "update_check.skipped_note",
+    "update_check.check_automatically",
+    "update_check.auto_help",
+    "update_check.env_off_note",
+    "update_check.toast_available",
 ];
 
-pub static PLACEHOLDERS: [&[&str]; 1491] = [
+pub static PLACEHOLDERS: [&[&str]; 1507] = [
     &[],
     &["name"],
     &[],
@@ -7480,6 +7544,22 @@ pub static PLACEHOLDERS: [&[&str]; 1491] = [
     &[],
     &[],
     &[],
+    &[],
+    &[],
+    &[],
+    &["version"],
+    &["version"],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &["version"],
 ];
 
 /// Every rationale note template, in the default locale's order.
