@@ -183,7 +183,7 @@ impl Commands<'_> {
 
     fn start_update_check(&mut self, kind: CheckKind) {
         let (tx, rx) = std::sync::mpsc::channel();
-        let ctx = self.services.egui_ctx.clone();
+        let ctx = self.services.view_ctx.clone();
         std::thread::spawn(move || {
             // A panic inside the fetch is contained and read as an
             // unreadable answer, not announced as a crash.
@@ -250,9 +250,9 @@ impl Commands<'_> {
     /// does. Only parsed version numbers reach the screen: never text from
     /// GitHub's reply, and not the page address either (it opens in the
     /// browser).
-    pub(crate) fn update_row_ui(&mut self, ui: &mut egui::Ui) {
+    pub(crate) fn update_row_ui(&mut self, ui: &mut Ui) {
         let lang = self.lang;
-        ui.separator();
+        ui.rule();
         ui.heading(tr(lang, K_UPDATE_CHECK_UPDATES));
         let status = match &self.update.row {
             UpdateRow::NotChecked => tr(lang, K_UPDATE_CHECK_NOT_CHECKED_YET).to_owned(),
@@ -271,7 +271,7 @@ impl Commands<'_> {
                 tr(lang, K_UPDATE_CHECK_FAILED_UNREADABLE).to_owned()
             }
         };
-        ui.add(egui::Label::new(status).wrap());
+        ui.add(Label::new(status).wrap());
         let newer = match &self.update.row {
             UpdateRow::Newer(rel) => Some(rel.clone()),
             _ => None,
@@ -282,7 +282,7 @@ impl Commands<'_> {
         let mut check_now = false;
         let mut open: Option<String> = None;
         let mut skip: Option<Version> = None;
-        ui.horizontal_wrapped(|ui| {
+        ui.row_wrapped(|ui| {
             check_now = action(ui, !self.update.checking(), tr(lang, K_UPDATE_CHECK_CHECK_NOW)).clicked();
             if let Some(rel) = &newer {
                 if action(ui, true, tr(lang, K_UPDATE_CHECK_OPEN_DOWNLOAD_PAGE)).clicked() {
@@ -295,16 +295,16 @@ impl Commands<'_> {
         });
         if skipped {
             ui.label(
-                egui::RichText::new(tr(lang, K_UPDATE_CHECK_SKIPPED_NOTE)).small().weak(),
+                Text::new(tr(lang, K_UPDATE_CHECK_SKIPPED_NOTE)).small().weak(),
             );
         }
         // The switch shows what is in force: with the environment variable set
         // it is off and disabled, and the stored choice is left as it was.
         if self.update.env_off {
             let mut off = false;
-            ui.add_enabled(false, egui::Checkbox::new(&mut off, tr(lang, K_UPDATE_CHECK_CHECK_AUTOMATICALLY)));
+            ui.add_enabled(false, Checkbox::new(&mut off, tr(lang, K_UPDATE_CHECK_CHECK_AUTOMATICALLY)));
             ui.label(
-                egui::RichText::new(tr(lang, K_UPDATE_CHECK_ENV_OFF_NOTE)).small().weak(),
+                Text::new(tr(lang, K_UPDATE_CHECK_ENV_OFF_NOTE)).small().weak(),
             );
         } else if ui.checkbox(&mut self.update.prefs.auto, tr(lang, K_UPDATE_CHECK_CHECK_AUTOMATICALLY))
             .changed()
@@ -312,14 +312,14 @@ impl Commands<'_> {
             // Persisted with the other prefs at the next save.
         }
         ui.label(
-            egui::RichText::new(tr(lang, K_UPDATE_CHECK_AUTO_HELP)).small().weak(),
+            Text::new(tr(lang, K_UPDATE_CHECK_AUTO_HELP)).small().weak(),
         );
         if check_now {
             self.start_manual_update_check();
         }
         if let Some(page) = open {
             // The system browser, through eframe's own link handling.
-            ui.ctx().open_url(egui::OpenUrl::new_tab(page));
+            ui.ctx().open_url(OpenUrl::new_tab(page));
         }
         if let Some(v) = skip {
             self.skip_update_version(v);
