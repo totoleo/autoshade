@@ -1256,6 +1256,13 @@ violet or green) for the main buttons and highlights. The choice is saved with
 your preferences and applies at once.
 
 **Managed Python.** AutoShade can prepare a Python environment of its own:
+The opening page offers English and Chinese. Settings opens on General,
+where language and theme changes apply immediately. Folders holds the delivery
+folder and develop store. Models holds the analysis, image and local generation
+settings. Advanced holds the interpreter and segmentation helper. About shows
+the build version and checks the upstream project's releases. Use Save settings
+to persist edits to the form before closing it.
+
 Settings carries a **Managed Python** row with a **Prepare Python environment**
 button (the CLI has the same action as `autoshade python-env --install`). It
 runs [`uv`](https://docs.astral.sh/uv/) to create an environment under the

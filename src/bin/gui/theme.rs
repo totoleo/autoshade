@@ -697,7 +697,8 @@ pub(crate) fn ease_out(t: f32) -> f32 {
 /// The controls panel's width: where it opens, and the narrowest a drag may
 /// take it (below this the two-cell button rows clip their labels).
 pub(crate) const CONTROLS_W_DEFAULT: f32 = 320.0;
-pub(crate) const CONTROLS_W_MIN: f32 = 280.0;
+pub(crate) const CONTROLS_W_MIN: f32 = CONTROLS_W_DEFAULT;
+pub(crate) const LIBRARY_W_DEFAULT: f32 = 240.0;
 
 /// The widest the controls panel may be dragged: the panel whose content
 /// column is exactly [`FIELD_W_MAX`] wide — the side panel frame's own

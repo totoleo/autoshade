@@ -700,6 +700,7 @@
     fn settings_offer_the_managed_python_environment() {
         for lang in [Lang::En, Lang::Zh] {
             let mut app = AutoShadeApp::default().but_lang(lang);
+            app.workspace_mut().ui_mut().settings_tab = SettingsTab::Advanced;
             let seen = tall_frame(&mut app, |a, ui| a.draw_panel(|view| view.settings_ui(ui)));
             assert!(
                 seen.contains(&tr(lang, K_SETTINGS_MANAGED_PYTHON).to_string()),
@@ -737,6 +738,7 @@
 
             // The Settings row repeats it, for the interpreter the launch found.
             let mut app = AutoShadeApp::default().but_workspace({ let mut view = WorkspaceView::default(); *view.ui_mut() = ShellState { python_check: Some(bad), ..Default::default() }; view }).but_lang(lang);
+            app.workspace_mut().ui_mut().settings_tab = SettingsTab::Advanced;
             let seen = tall_frame(&mut app, |a, ui| a.draw_panel(|view| view.settings_ui(ui)));
             assert!(
                 seen.iter().any(|t| t.contains("Python27")),

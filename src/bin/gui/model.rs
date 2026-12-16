@@ -565,11 +565,36 @@ impl Default for ToolsState {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub(crate) enum SettingsTab {
+    #[default]
+    General,
+    Folders,
+    Models,
+    Advanced,
+    About,
+}
+
+impl SettingsTab {
+    pub(crate) const ALL: [Self; 5] = [Self::General, Self::Folders, Self::Models, Self::Advanced, Self::About];
+
+    pub(crate) fn label(self, lang: Lang) -> &'static str {
+        tr(lang, match self {
+            Self::General => K_SETTINGS_PAGE_GENERAL,
+            Self::Folders => K_SETTINGS_PAGE_FOLDERS,
+            Self::Models => K_SETTINGS_PAGE_MODELS,
+            Self::Advanced => K_SETTINGS_PAGE_ADVANCED,
+            Self::About => K_SETTINGS_PAGE_ABOUT,
+        })
+    }
+}
+
 /// The window shell: the Settings form, the theme/accent actually installed,
 /// which windows are open, the panel/defocus switches, the quit confirmation,
 /// the first-frame theme sync and the Python-environment probe. The UI language
 /// stays on the app — every `tr()` call reads it.
 pub(crate) struct ShellState {
+    pub(crate) settings_tab: SettingsTab,
     pub(crate) settings: SettingsForm,
     pub(crate) theme: ThemePref,
     pub(crate) accent: AccentPref,
@@ -590,6 +615,7 @@ impl Default for ShellState {
             settings: SettingsForm::default(),
             theme: ThemePref::Dark,
             accent: AccentPref::Gold,
+            settings_tab: SettingsTab::default(),
             show_settings: false,
             show_shortcuts: false,
             show_analysis_full: false,

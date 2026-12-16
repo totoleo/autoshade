@@ -247,8 +247,8 @@ impl PanelView<'_, '_> {
                                         if is_multi {
                                             ui.label(Text::new(tr(lang, K_GALLERY_SELECTED)).color(colors.accent_text).small());
                                         }
-                                        if baked {
-                                            ui.label(Text::new("PNG/TIFF").color(colors.accent_text).small());
+                                        if baked && let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+                                            ui.label(Text::new(ext.to_uppercase()).color(colors.accent_text).small());
                                         }
                                         if edited {
                                             ui.label(Text::new(tr(lang, K_GALLERY_EDITED)).color(colors.accent_text).small());

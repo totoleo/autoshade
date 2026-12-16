@@ -5,10 +5,28 @@ use crate::*;
 
 impl PanelView<'_, '_> {
     pub(crate) fn settings_ui(&mut self, ui: &mut Ui) {
-        let mut do_save = false;
-        let mut fetch: Option<ModelRole> = None;
-        // `lang` is a Copy snapshot so `tr`/`trf` never borrow `self` — the
-        // `let f = &mut self.workspace.ui().settings` block below holds a partial borrow of self.
+        match self.workspace.ui().settings_tab {
+            SettingsTab::General => self.general_page(ui),
+            SettingsTab::Folders => self.folders_page(ui),
+            SettingsTab::Models => self.models_page(ui),
+            SettingsTab::Advanced => self.advanced_page(ui),
+            SettingsTab::About => {
+                ui.heading(concat!("AutoShade ", env!("CARGO_PKG_VERSION")));
+                let lang = self.lang;
+                ui.gap(SPACE_SM);
+                ui.label(
+                    Text::new(tr(
+                        lang,
+                        K_SETTINGS_SKYMANBP_S_AS_THE_AS_STANDS_FOR_AUTOSHADE_NOT_AN,
+                    ))
+                    .weak()
+                    .small(),
+                );
+            }
+        }
+    }
+
+    fn general_page(&mut self, ui: &mut Ui) {
         let lang = self.lang;
         ui.label(
             // "& Theme", not "& Reverse-fit": the reverse-fit switch this
@@ -52,12 +70,10 @@ impl PanelView<'_, '_> {
         if (self.workspace.ui().theme, self.workspace.ui().accent) != before {
             install_look(&Ctx::from_ref(ui.ctx()), self.workspace.ui().theme, self.workspace.ui().accent);
         }
-        // 「Zoned fit (sky)」 MOVED to the AI panel's reverse-fit sub-area (R22
-        // #4): it is a setting for ONE button, and it sat two panels away from
-        // that button — you changed it here and then went hunting for 「🎛
-        // Reverse-fit」. The `zoned_fit` FIELD is untouched (same Prefs key,
-        // same persistence, same `start_fit` read); only its UI row moved.
-        ui.rule();
+    }
+
+    fn folders_page(&mut self, ui: &mut Ui) {
+        let lang = self.lang;
         // The develop store is otherwise invisible (hashed AppData folders) —
         // this is the one place that names it and rescues pre-store saves.
         ui.heading(tr(lang, K_SETTINGS_DEVELOP_STORE));
@@ -177,6 +193,10 @@ impl PanelView<'_, '_> {
         // out in full. Reflects the SAVED value, so it only moves after
         // 「Save settings」.
         ui.label(Text::new(abs_display(&resolved)).small().weak());
+    }
+
+    fn advanced_page(&mut self, ui: &mut Ui) {
+        let lang = self.lang;
         // --- the PYTHON INTERPRETER (M1-3) -----------------------------------
         // WRITABLE here, unlike the sidecar path below, and that is not the
         // same ruling softened. `AUTOSHADE_PYTHON` stays `Trust::Destination`
@@ -192,24 +212,6 @@ impl PanelView<'_, '_> {
         // (`config::PYTHON_CANDIDATES`) — never a fixed machine path, never a
         // file dialog — so a value the user did not type by hand is one the
         // OS itself resolved.
-        ui.rule();
-        // ComfyUI (S5.11): the local generative backend's paths. Blank fields
-        // derive the defaults (CLI from PATH, workspace/models from the Comfy
-        // Desktop registry, output under the app store) — the value shown is
-        // the resolved one, and it is what the next save pins.
-        ui.heading(tr(lang, K_SETTINGS_COMFYUI_LOCAL_GENERATION));
-        {
-            let f = &mut self.workspace.ui_mut().settings;
-            let mut rows = [
-                TextRow::reserving("ComfyUI CLI", &mut f.comfy_cli, 140.0),
-                TextRow::reserving("ComfyUI folder", &mut f.comfy_workspace, 140.0),
-                TextRow::reserving("Models folder", &mut f.comfy_base_dir, 140.0),
-                TextRow::reserving("Reimagine workflow", &mut f.comfy_reimagine_workflow, 140.0),
-                TextRow::reserving("Fill workflow", &mut f.comfy_fill_workflow, 140.0),
-            ];
-            text_rows(ui, lang, &mut rows);
-            ui.label(Text::new(tr(lang, K_SETTINGS_BLANK_DEFAULT)).small().weak());
-        }
         // One resolved config for this row and the sidecar row below; the
         // panel used to load it once per row.
         let cfg_now = autoshade::config::Config::load();
@@ -361,6 +363,28 @@ impl PanelView<'_, '_> {
                 .small()
                 .weak(),
             );
+        }
+    }
+
+    fn models_page(&mut self, ui: &mut Ui) {
+        let lang = self.lang;
+        let mut fetch: Option<ModelRole> = None;
+        // ComfyUI (S5.11): the local generative backend's paths. Blank fields
+        // derive the defaults (CLI from PATH, workspace/models from the Comfy
+        // Desktop registry, output under the app store) — the value shown is
+        // the resolved one, and it is what the next save pins.
+        ui.heading(tr(lang, K_SETTINGS_COMFYUI_LOCAL_GENERATION));
+        {
+            let f = &mut self.workspace.ui_mut().settings;
+            let mut rows = [
+                TextRow::reserving("ComfyUI CLI", &mut f.comfy_cli, 140.0),
+                TextRow::reserving("ComfyUI folder", &mut f.comfy_workspace, 140.0),
+                TextRow::reserving("Models folder", &mut f.comfy_base_dir, 140.0),
+                TextRow::reserving("Reimagine workflow", &mut f.comfy_reimagine_workflow, 140.0),
+                TextRow::reserving("Fill workflow", &mut f.comfy_fill_workflow, 140.0),
+            ];
+            text_rows(ui, lang, &mut rows);
+            ui.label(Text::new(tr(lang, K_SETTINGS_BLANK_DEFAULT)).small().weak());
         }
         {
             let f = &mut self.workspace.ui_mut().settings;
@@ -614,6 +638,22 @@ impl PanelView<'_, '_> {
                 tr(lang, K_SETTINGS_TIP_GPT_IMAGE_1_5_KEEPS_THE_PHOTO_MOST_FAITHFUL)
             };
             ui.label(Text::new(note).weak().small());
+        }
+        if let Some(role) = fetch {
+            self.act_all(vec![logic::Action::Settings(
+                logic::settings::SettingsAction::FetchModels(match role {
+                    ModelRole::Analysis => logic::settings::ModelSide::Analysis,
+                    ModelRole::Image => logic::settings::ModelSide::Image,
+                }),
+            )]);
+        }
+    }
+
+    pub(crate) fn settings_footer(&mut self, ui: &mut Ui) {
+        let lang = self.lang;
+        let mut do_save = false;
+        {
+            let f = &self.workspace.ui().settings;
             ui.rule();
             ui.row(|ui| {
                 if primary(ui, true, tr(lang, K_SETTINGS_SAVE_SETTINGS)).clicked() {
@@ -624,27 +664,9 @@ impl PanelView<'_, '_> {
                 }
             });
         }
-        // The icon's fine print (round-13 easter egg).
-        ui.gap(SPACE_SM);
-        ui.label(
-            Text::new(tr(
-                lang,
-                K_SETTINGS_SKYMANBP_S_AS_THE_AS_STANDS_FOR_AUTOSHADE_NOT_AN,
-            ))
-            .weak()
-            .small(),
-        );
         if do_save {
             self.act_all(vec![logic::Action::Settings(
                 logic::settings::SettingsAction::SaveForm,
-            )]);
-        }
-        if let Some(role) = fetch {
-            self.act_all(vec![logic::Action::Settings(
-                logic::settings::SettingsAction::FetchModels(match role {
-                    ModelRole::Analysis => logic::settings::ModelSide::Analysis,
-                    ModelRole::Image => logic::settings::ModelSide::Image,
-                }),
             )]);
         }
     }

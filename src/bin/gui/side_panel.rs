@@ -1,46 +1,38 @@
-//! The controls side panel's width (2026-10-13, user: 「最大宽度会随着展开的
-//! 编辑选项变化而变化」).
-//!
-//! egui 0.29's `SidePanel` remembers, as next frame's width, the rect its
-//! CONTENT ended up covering (`PanelState { rect }` stored after
-//! `add_contents`, panel.rs). So one row wider than the panel — a fold opened
-//! on a long line, a value box at the far end of a drag — widened the panel,
-//! and the panel then stayed that wide: its width was a ratchet over every
-//! section ever opened. The fixes before this one (R19, R22-3, R38, #14a)
-//! each made one more row fit; this takes the ratchet out. Only the user's
-//! drag sets the width, the content never does, and the width lives between
-//! [`CONTROLS_W_MIN`] and [`controls_w_max`].
+//! A side panel persists its content rectangle. Restore the dragged width
+//! after layout so an overflowing row cannot widen the next frame.
 
 use super::*;
 
-/// The id the controls panel stores its width under — egui's `SidePanel`
-/// salt, so a width the user dragged before this change is the one restored.
-const CONTROLS_ID: &str = "controls";
-
-/// Show the controls panel with its width owned by the drag alone.
-///
-/// The width the panel is laid at this frame is egui's own computation —
-/// last frame's stored width, or the pointer while the edge is dragged, then
-/// clamped into the range and to the screen. After the content has drawn,
-/// that width is written back over whatever the content covered, so an
-/// overflowing row is clipped by the panel (egui clips it already) instead of
-/// becoming next frame's width.
 pub(crate) fn controls_side_panel<R>(
     ctx: &Ctx,
     add_contents: impl FnOnce(&mut Ui) -> R,
 ) -> InnerResponse<R> {
-    let id = Id::new(CONTROLS_ID);
-    let range = CONTROLS_W_MIN..=controls_w_max(&ctx.style());
+    drag_owned_panel(ctx, "controls", CONTROLS_W_DEFAULT, CONTROLS_W_MIN..=controls_w_max(&ctx.style()), add_contents)
+}
+
+pub(crate) fn library_side_panel<R>(ctx: &Ctx, add_contents: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {
+    let max = FIELD_W_MAX + Frame::side_top_panel(&ctx.style()).inner_margin.sum().x;
+    drag_owned_panel(ctx, "gallery", LIBRARY_W_DEFAULT, LIBRARY_W_DEFAULT..=max, add_contents)
+}
+
+fn drag_owned_panel<R>(
+    ctx: &Ctx,
+    id: &str,
+    default: f32,
+    range: std::ops::RangeInclusive<f32>,
+    add_contents: impl FnOnce(&mut Ui) -> R,
+) -> InnerResponse<R> {
+    let id = Id::new(id);
     let stored = panel::PanelState::load(ctx, id).map(|s| s.rect.width());
     let response = SidePanel::left(id)
-        .default_width(CONTROLS_W_DEFAULT)
+        .default_width(default)
         .width_range(range.clone())
         .show(ctx, add_contents);
     let rect = response.response.rect;
     let drag = ctx.read_response(id.with("__resize")).filter(Response::dragged);
     let laid = match drag.and_then(|d| d.interact_pointer_pos()) {
         Some(pointer) => pointer.x - rect.left(),
-        None => stored.unwrap_or(CONTROLS_W_DEFAULT),
+        None => stored.unwrap_or(default),
     };
     let laid = laid.clamp(*range.start(), *range.end()).min(ctx.content_rect().width());
     if (rect.width() - laid).abs() > 0.5 {

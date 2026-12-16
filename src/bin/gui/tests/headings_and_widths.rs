@@ -118,6 +118,10 @@
     fn the_controls_panel_width_follows_the_drag_not_the_content() {
         let mut ctx = harness::Ctx::new();
         crate::theme::install_theme(&ctx, crate::theme::ThemePref::Dark);
+        for row in [900.0, 10.0, 900.0, 10.0] {
+            let width = harness::library_panel_with_row(&mut ctx, row);
+            assert!((width - crate::theme::LIBRARY_W_DEFAULT).abs() < 0.5);
+        }
         let widths: Vec<f32> = (0..4).map(|_| controls_panel_with_row(&mut ctx, 900.0)).collect();
         assert!(
             widths.iter().all(|w| (w - crate::theme::CONTROLS_W_DEFAULT).abs() < 0.5),

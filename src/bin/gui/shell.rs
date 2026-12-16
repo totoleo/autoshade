@@ -457,7 +457,7 @@ impl Commands<'_> {
         // the develop controls. Tab collapses both for an edge-to-edge canvas
         // (LR's panel-hiding grammar); all state lives on, only layout skips.
         if !self.workspace.ui().panels_hidden {
-            SidePanel::left("gallery").default_width(240.0).show(ctx, |ui| {
+            library_side_panel(ctx, |ui| {
                 self.with_panel(|view| view.gallery_panel(ui));
             });
 
@@ -492,6 +492,11 @@ impl Commands<'_> {
         CentralPanel::default().frame(bed).show(ctx, |ui| {
             // Empty state: a real landing surface instead of a blank canvas.
             if self.editor.photo().src_path.is_none() {
+                ui.row(|ui| {
+                    for lang in [Lang::En, Lang::Zh] {
+                        ui.selectable_value(&mut self.lang, lang, lang.label());
+                    }
+                });
                 ui.vertical_centered(|ui| {
                     ui.gap(ui.available_height() * 0.32);
                     ui.heading("AutoShade");
@@ -584,15 +589,33 @@ impl Commands<'_> {
                 .id(Id::new("settings_window"))
                 .collapsible(false)
                 .resizable(false)
-                .default_width(480.0)
+                .default_width(620.0)
                 .open(&mut open)
                 .show(ctx, |ui| {
-                    ScrollArea::vertical()
-                        .max_height(max_h)
-                        .show(ui, |ui| {
-                            self.with_panel(|view| view.settings_ui(ui));
-                            self.update_row_ui(ui);
+                    let lang = self.lang;
+                    ui.row(|ui| {
+                        ui.column(|ui| {
+                            for tab in SettingsTab::ALL {
+                                ui.selectable_value(&mut self.workspace.ui_mut().settings_tab, tab, tab.label(lang));
+                            }
                         });
+                        ui.rule();
+                        ui.column(|ui| {
+                            let page = self.workspace.ui().settings_tab;
+                            ScrollArea::vertical()
+                                .id_salt(page)
+                                .max_height((max_h - 60.0).max(100.0))
+                                .show(ui, |ui| {
+                                    self.with_panel(|view| view.settings_ui(ui));
+                                    if page == SettingsTab::About {
+                                        self.update_row_ui(ui);
+                                    }
+                                });
+                            if matches!(page, SettingsTab::Folders | SettingsTab::Models | SettingsTab::Advanced) {
+                                self.with_panel(|view| view.settings_footer(ui));
+                            }
+                        });
+                    });
                 });
             if !open {
                 self.workspace.ui_mut().show_settings = false;

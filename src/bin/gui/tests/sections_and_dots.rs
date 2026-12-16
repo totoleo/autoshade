@@ -973,6 +973,9 @@
             (crate::i18n::Lang::Zh, "分割脚本", "浏览…"),
         ] {
             let mut app = AutoShadeApp::default().but_lang(lang);
+            app.workspace_mut().ui_mut().settings_tab = SettingsTab::Folders;
+            let folders = tall_frame(&mut app, |a, ui| a.draw_panel(|view| view.settings_ui(ui)));
+            app.workspace_mut().ui_mut().settings_tab = SettingsTab::Advanced;
             let seen = tall_frame(&mut app, |a, ui| a.draw_panel(|view| view.settings_ui(ui)));
             let at = seen.iter().position(|t| t == heading).unwrap_or_else(|| {
                 panic!("{lang:?}: the sidecar heading was not drawn: {seen:?}")
@@ -985,7 +988,7 @@
             );
             // The delivery root's picker proves the panel CAN draw one here.
             assert!(
-                seen.iter().any(|t| t == browse),
+                folders.iter().any(|t| t == browse),
                 "{lang:?}: the delivery-root Browse button is gone — the negative \
                  assertion below would then prove nothing: {seen:?}"
             );
@@ -1126,3 +1129,25 @@
         );
     }
 
+
+    #[test]
+    fn settings_pages_show_the_selected_controls_in_both_languages() {
+        for lang in [Lang::En, Lang::Zh] {
+            let mut app = AutoShadeApp::default().but_lang(lang);
+            assert_eq!(app.workspace().ui().settings_tab, SettingsTab::General);
+            let headings = [
+                tr(lang, K_SETTINGS_LANGUAGE),
+                tr(lang, K_SETTINGS_DELIVERY_FOLDER),
+                tr(lang, K_SETTINGS_COMFYUI_LOCAL_GENERATION),
+                tr(lang, K_SETTINGS_PYTHON_INTERPRETER),
+                concat!("AutoShade ", env!("CARGO_PKG_VERSION")),
+            ];
+            for (index, page) in SettingsTab::ALL.into_iter().enumerate() {
+                app.workspace_mut().ui_mut().settings_tab = page;
+                let seen = tall_frame(&mut app, |a, ui| a.draw_panel(|view| view.settings_ui(ui)));
+                for (i, heading) in headings.iter().enumerate() {
+                    assert_eq!(seen.iter().any(|s| s == heading), i == index, "{page:?} {heading} {seen:?}");
+                }
+            }
+        }
+    }

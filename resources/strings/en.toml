@@ -1244,6 +1244,11 @@ wipe_this_tool_s_painted_area_the_other_tools_ar = "Wipe this tool's painted are
 write_what_to_change_and_press_ai_edit_the_model = "Write what to change and press ✨ AI edit — the model finds where. Or paint an area first: an empty prompt then removes it, words fill it. Either way the result is a layer over this card (its own pixels never change), levelled to the colours around it; a layer keeps the look it was made with, so after a large slider change, run it again. Needs an image API (OPENAI_API_KEY, or the OAuth image bridge in Settings)."
 
 [settings]
+page_general = "General"
+page_folders = "Folders"
+page_models = "Models"
+page_advanced = "Advanced"
+page_about = "About"
 accent_colour = "Accent colour"
 ai_sidecars_currently_use_the_managed_environmen = "AI sidecars currently use {bin} — the managed environment is not prepared"
 ai_sidecars_need_python_3_is_not_one = "AI sidecars need Python 3 — {bin} is not one"

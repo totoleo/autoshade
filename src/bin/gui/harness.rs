@@ -830,6 +830,15 @@ pub(crate) fn controls_panel_with_row(ctx: &mut Ctx, row: f32) -> f32 {
     egui::containers::panel::PanelState::load(&ctx.0, egui::Id::new("controls")).expect("stored").rect.width()
 }
 
+pub(crate) fn library_panel_with_row(ctx: &mut Ctx, row: f32) -> f32 {
+    ctx.run(1600.0, 900.0, |ctx| {
+        crate::side_panel::library_side_panel(ctx, |ui| {
+            ui.allocate_exact_size(egui::vec2(row, 20.0), egui::Sense::hover());
+        });
+    });
+    egui::containers::panel::PanelState::load(&ctx.0, egui::Id::new("gallery")).expect("stored").rect.width()
+}
+
 /// The controls panel's maximum width under the installed style.
 pub(crate) fn controls_max_width(ctx: &Ctx) -> f32 {
     crate::theme::controls_w_max(&ctx.style())
