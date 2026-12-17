@@ -336,3 +336,19 @@
         }
         }
     }
+
+    #[test]
+    fn the_editor_releases_mask_frames_on_canvas_changes() {
+        let variants = include_str!("../variant_actions.rs");
+        let canvas = include_str!("../landing_canvas.rs");
+        for (source, boundary) in [
+            (variants, "the retained frame belongs to the OLD variant"),
+            (variants, "silently lost the rename."),
+            (canvas, "resolution changed under the frame"),
+            (canvas, "retained frame was the old photo's"),
+        ] {
+            let after = source.split_once(boundary).expect("canvas transition").1;
+            assert!(after.lines().take(3).any(|line| line.contains("render::forget_kept_frames()")), "{boundary}");
+        }
+        assert_eq!(crate::logic::prefs::KNOWN_PREVIEW_EDGES.iter().max(), Some(&4096));
+    }

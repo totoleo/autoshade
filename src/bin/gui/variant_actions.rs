@@ -118,6 +118,7 @@ impl Commands<'_> {
         self.workspace.overlay_mut().overlay_ref = None;
         self.workspace.overlay_mut().overlay_stale = true;
         self.workspace.chrome_mut().last_rgb = None; // the retained frame belongs to the OLD variant
+        autoshade::render::forget_kept_frames();
         // …and so does the After texture (L11-2): its only writers are the
         // develop/retouch landings, so until the new variant's first frame
         // lands the canvas showed the OLD variant's pixels under the NEW
@@ -155,6 +156,7 @@ pub(crate) fn switch_variant(&mut self, idx: usize, ctx: &Ctx) {
     // apply: commit first, then load_active's M15 clear drops the
     // buffer. Clearing without committing silently lost the rename.
     self.commit_pending_names();
+    autoshade::render::forget_kept_frames();
     // Read BEFORE the &mut borrow below. `dirty` = an edit awaiting
     // dispatch; `develop_inflight` = a frame the switch is about to make
     // the acceptance gate reject. Either way no completed frame depicts

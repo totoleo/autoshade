@@ -75,6 +75,13 @@ use super::*;
 /// The colour field's own band ([`field_sky_band`]) is read before this pass
 /// and taken after it, so that one list does ride through the spatial passes:
 /// the row after it.
+///
+/// **`chain`** is the pass's memory of this frame, opened and closed by the
+/// caller ([`MaskChain`], which owns the rule and why a kept frame cannot be
+/// stale): the masks an earlier develop of this very frame already applied
+/// are not applied again, and the pass starts at the first one that
+/// differs, on the frame that one found.
+#[allow(clippy::too_many_arguments)] // the frame's pixels, size, recipe, rasters, lens frame and film scale, and the pass's memory of it
 pub(super) fn apply_masks(
     data: &mut [[f32; 3]],
     w: usize,
@@ -83,6 +90,7 @@ pub(super) fn apply_masks(
     rasters: &MaskRasterSnapshot,
     frame: MaskFrame<'_>,
     film: FilmScale,
+    chain: &mut MaskChain,
 ) {
     if w == 0 || h == 0 {
         return; // both passes below chunk by w; rayon asserts chunk_size != 0
@@ -105,7 +113,14 @@ pub(super) fn apply_masks(
         .iter()
         .any(|m| m.enabled && m.amount.clamp(0.0, 1.0) != 0.0 && m.dehaze != 0.0)
         .then(|| dehaze_airlight(data, w));
-    for stored_mask in &r.masks {
+    // The airlight above is read first, on the frame the masks found; from
+    // here `data` is the frame the first mask to run finds.
+    let first = chain.resume(data);
+    for (index, stored_mask) in r.masks.iter().enumerate() {
+        chain.reached(index, data);
+        if index < first {
+            continue;
+        }
         // The eye toggle: a disabled mask renders nothing at any Amount —
         // the lossless mute (recipe.rs `LocalAdjustment::enabled`).
         if !stored_mask.enabled {
@@ -574,6 +589,26 @@ pub(super) fn field_sky_band(
     band.unwrap_or_default()
 }
 
+/// Which mask the colour field's partition is read from, and whether it is
+/// the LAND zone's: the first sky zone mask, or with none the first land
+/// zone mask.
+fn field_zone(r: &EditRecipe) -> Option<(usize, bool)> {
+    use crate::recipe::MaskRole;
+    let first = |role: MaskRole| r.masks.iter().position(|m| m.role == role);
+    first(MaskRole::ZoneSky).map(|index| (index, false)).or_else(|| first(MaskRole::ZoneLand).map(|index| (index, true)))
+}
+
+/// [`field_zone`]'s mask where a develop may keep what is read from it
+/// ([`MaskChain::field_band`]): the zone's raster, if it reads one, is the
+/// develop's own snapshot's. A zone with no controls of its own has its
+/// raster loaded apart ([`with_field_zone`]), where the pass's memory does
+/// not see which object it is — so nothing read from it is kept.
+pub(super) fn field_zone_kept(r: &EditRecipe, rasters: &MaskRasterSnapshot) -> Option<usize> {
+    let (index, _) = field_zone(r)?;
+    let zone = &r.masks[index].mask;
+    (!is_raster_backed(zone) || rasters.held(zone).is_some()).then_some(index)
+}
+
 /// The zone mask the colour field's partition is read from
 /// ([`field_sky_coverage`]) as the [`Cover`] of its base geometry on a
 /// `w × h` frame in `frame`, handed to `read` with whether it is the LAND
@@ -587,13 +622,8 @@ fn with_field_zone<T>(
     h: usize,
     read: impl FnOnce(&Cover<'_>, bool) -> T,
 ) -> Option<T> {
-    use crate::recipe::MaskRole;
-    let (stored, land) = r
-        .masks
-        .iter()
-        .find(|m| m.role == MaskRole::ZoneSky)
-        .map(|m| (m, false))
-        .or_else(|| r.masks.iter().find(|m| m.role == MaskRole::ZoneLand).map(|m| (m, true)))?;
+    let (index, land) = field_zone(r)?;
+    let stored = &r.masks[index];
     if w == 0 || h == 0 {
         return None;
     }
@@ -750,12 +780,14 @@ impl<'a> MaskFrame<'a> {
     }
 
     /// The inverse map for this frame, or `None` when nothing moves.
+    ///
+    /// Built once for a profile, an amount and a size and kept
+    /// (`mask_memo::unwarp_of`): the pass, each mask's LINEAR handles and
+    /// the colour field's partition all ask for the same one.
     pub(super) fn unwarp(self, dims: (f32, f32)) -> Option<MaskUnwarp> {
         match self {
-            MaskFrame::WarpedDownstream { profile, amount } => {
-                MaskUnwarp::new(profile, amount, dims)
-            }
-            MaskFrame::Corrected { profile } => MaskUnwarp::corrected(profile, dims),
+            MaskFrame::WarpedDownstream { profile, amount } => super::mask_memo::unwarp_of(profile, amount, false, dims),
+            MaskFrame::Corrected { profile } => super::mask_memo::unwarp_of(profile, 0.0, true, dims),
             MaskFrame::AsRendered => None,
         }
     }
@@ -896,15 +928,19 @@ fn carry_linear_handles(geometry: &mut MaskGeometry, u: &MaskUnwarp) -> bool {
 /// 61 MP. The map is radial, so [`LUT_N`] nodes over the normalised radius
 /// carry it exactly as the resampler's own per-channel LUTs carry the forward
 /// map, at the same node density.
+///
+/// Its tables are shared, so a copy is two counts: the kept one is handed
+/// to every caller that asks ([`MaskFrame::unwarp`]).
+#[derive(Clone)]
 pub(super) struct MaskUnwarp {
     /// Factor `r_corrected / r_original` at node `i` = radius `i/(LUT_N−1)` of
     /// the half-diagonal.
-    lut: Vec<f32>,
+    lut: std::sync::Arc<Vec<f32>>,
     /// [`MaskFrame::Corrected`] only: the resample's own green-channel factor
     /// `r_original / r_corrected` over the corrected radius
     /// ([`super::channel_luts`]), which takes a corrected pixel to the
     /// original-frame point it was resampled from ([`MaskUnwarp::source_point`]).
-    pre: Option<Vec<f32>>,
+    pre: Option<std::sync::Arc<Vec<f32>>>,
     rr: f32,
     w: f32,
     h: f32,
@@ -953,7 +989,7 @@ impl MaskUnwarp {
         if lut.iter().all(|f| (f - 1.0).abs() * rr < 0.01) {
             return None;
         }
-        Some(MaskUnwarp { lut, pre: None, rr, w, h })
+        Some(MaskUnwarp { lut: std::sync::Arc::new(lut), pre: None, rr, w, h })
     }
 
     /// [`MaskFrame::Corrected`]'s map: [`MaskUnwarp::new`]'s, with the camera
@@ -961,7 +997,7 @@ impl MaskUnwarp {
     pub(super) fn corrected(profile: &crate::recipe::LensProfile, dims: (f32, f32)) -> Option<Self> {
         let mut u = Self::new(profile, 0.0, dims)?;
         let [_, green, _] = super::channel_luts(profile, 0.0, dims);
-        u.pre = Some(green);
+        u.pre = Some(std::sync::Arc::new(green));
         Some(u)
     }
 

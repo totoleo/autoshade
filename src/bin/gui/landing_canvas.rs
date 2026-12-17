@@ -255,6 +255,7 @@ pub(crate) fn on_opened(&mut self, ctx: &Ctx, lang: Lang, boxed: Box<anyhow::Res
                                 self.editor.photo_mut().base_preview = Some(bimg.clone());
                             }
                             self.workspace.chrome_mut().last_rgb = None; // resolution changed under the frame
+                            autoshade::render::forget_kept_frames();
                             self.editor.session_mut().dirty = true;
                             *self.workspace.status_mut() = trf(
                                 lang,
@@ -833,6 +834,7 @@ pub(crate) fn on_opened(&mut self, ctx: &Ctx, lang: Lang, boxed: Box<anyhow::Res
                         // a value.
                         self.editor.decide_keep_skin_for_photo(&mut self.workspace);
                         self.workspace.chrome_mut().last_rgb = None; // retained frame was the old photo's
+                        autoshade::render::forget_kept_frames();
                         self.editor.reset_history(&self.workspace); // a new photo starts a fresh undo history
                         self.workspace.overlay_mut().region = None; // and a fresh local-edit selection
                         self.workspace.overlay_mut().region_drag = None;
