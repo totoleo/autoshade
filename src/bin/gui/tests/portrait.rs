@@ -786,7 +786,7 @@
             }
             assert_eq!(autoshade::face::skin_values_beyond(&app.editor().doc().recipe), 0, "{older}: nothing is past the limits");
             { let (e, w, _) = app.editor_workspace_mut(); e.decide_keep_skin_for_photo(w); }
-            assert!(app.editor().keep_skin_on(&app.workspace()), "{older}: the switch opens on");
+            assert!(app.editor().keep_skin_on(app.workspace()), "{older}: the switch opens on");
             app.editor_mut().session_mut().dirty = false;
             let texts = portrait_panel_texts(&mut app);
             assert_eq!(app.editor().doc().recipe, opened, "{older}: drawing the panel changed the develop");
