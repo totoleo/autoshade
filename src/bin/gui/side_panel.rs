@@ -1,5 +1,6 @@
-//! A side panel persists its content rectangle. Restore the dragged width
-//! after layout so an overflowing row cannot widen the next frame.
+//! Keep the panel and the adjacent canvas at the user-selected boundary.
+//! The framework uses the panel's content rectangle for both the remaining
+//! space this frame and the width restored on the next frame.
 
 use super::*;
 
@@ -22,22 +23,12 @@ fn drag_owned_panel<R>(
     range: std::ops::RangeInclusive<f32>,
     add_contents: impl FnOnce(&mut Ui) -> R,
 ) -> InnerResponse<R> {
-    let id = Id::new(id);
-    let stored = panel::PanelState::load(ctx, id).map(|s| s.rect.width());
-    let response = SidePanel::left(id)
-        .default_width(default)
-        .width_range(range.clone())
-        .show(ctx, add_contents);
-    let rect = response.response.rect;
-    let drag = ctx.read_response(id.with("__resize")).filter(Response::dragged);
-    let laid = match drag.and_then(|d| d.interact_pointer_pos()) {
-        Some(pointer) => pointer.x - rect.left(),
-        None => stored.unwrap_or(default),
-    };
-    let laid = laid.clamp(*range.start(), *range.end()).min(ctx.content_rect().width());
-    if (rect.width() - laid).abs() > 0.5 {
-        let rect = Rect::from_min_size(rect.min, vec2(laid, rect.height()));
-        ctx.data_mut(|d| d.insert_persisted(id, panel::PanelState { rect }));
-    }
-    response
+    SidePanel::left(Id::new(id)).default_width(default).width_range(range).show(ctx, |ui| {
+        let given = ui.max_rect();
+        let mut column = ui.new_child(UiBuilder::new().id_salt("column").max_rect(given).layout(*ui.layout()));
+        let out = add_contents(&mut column);
+        // Reserve the column without covering its controls with a second hit target.
+        ui.advance_cursor_after_rect(given);
+        out
+    })
 }

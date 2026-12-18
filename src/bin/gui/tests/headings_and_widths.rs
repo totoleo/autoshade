@@ -103,17 +103,81 @@
         assert_eq!(fences, 0, "a side panel (ai / develop / retouch) draws a hairline separator again");
     }
 
-    /// User report 2026-10-13: 「最大宽度会随着展开的编辑选项变化而变化」. egui's
-    /// side panel stores the rect its CONTENT covered as next frame's width,
-    /// so one over-wide row — here a 900 px allocation standing in for any
-    /// fold opened on a long line — ratcheted the panel wider for good. The
-    /// panel must keep the width it was laid at, a width remembered from
-    /// before must come back inside the range, and a drag to the far right
-    /// stops where the content column is exactly the readable ceiling.
-    ///
-    /// MUTATION THIS CATCHES: `controls_side_panel`'s write-back removed (the
-    /// first arm grows to the 900 px row), or its `width_range` dropped (the
-    /// second arm restores 1200 px).
+    #[test]
+    fn the_library_keeps_the_edited_mark_beside_a_long_photo_name() {
+        for lang in [Lang::En, Lang::Zh] {
+            let mut ctx = harness::Ctx::new();
+            crate::theme::install_fonts(&ctx);
+            crate::theme::install_theme(&ctx, crate::theme::ThemePref::Dark);
+            let mut app = AutoShadeApp::default().but_lang(lang);
+            let name = "long-file-name-".repeat(6);
+            let gal = app.workspace_mut().gal_mut();
+            gal.gallery = vec![PathBuf::from(format!("{name}.png"))];
+            gal.gallery_dir = Some(PathBuf::from("."));
+            gal.thumbs.insert(0, ctx.gray_texture("photo", 48, 32));
+            gal.edited_badge.insert(0, true);
+            gal.multi_sel.insert(0);
+            let mut last = None;
+            for _ in 0..3 {
+                last = Some(ctx.run(1200.0, 800.0, |ctx| {
+                    crate::side_panel::library_side_panel(ctx, |ui| app.draw_panel(|panel| panel.gallery_panel(ui)));
+                }));
+            }
+            let out = last.unwrap();
+            let filename = out.text_rect(&name).expect("the name is drawn");
+            let mark = out.text_rect(tr(lang, K_GALLERY_EDITED)).expect("the edited mark is drawn");
+            let ext = out.text_rect("PNG").expect("the extension is drawn");
+            let selected = out.text_rect(tr(lang, K_GALLERY_SELECTED)).expect("selection is drawn");
+            assert!(filename.right() <= mark.left() && mark.right() <= crate::theme::LIBRARY_W_DEFAULT);
+            assert!((filename.center().y - mark.center().y).abs() < 2.0);
+            assert!(selected.min.y >= mark.max.y && selected.right() <= ext.left());
+            assert!(ext.right() <= crate::theme::LIBRARY_W_DEFAULT);
+        }
+    }
+
+    #[test]
+    fn the_selected_mask_fits_the_narrow_controls_column() {
+        use autoshade::recipe::{MaskCombine, MaskGeometry};
+        for lang in [Lang::En, Lang::Zh] {
+            let mut ctx = harness::Ctx::new();
+            crate::theme::install_fonts(&ctx);
+            crate::theme::install_theme(&ctx, crate::theme::ThemePref::Dark);
+            let col = controls_column_width(&ctx, crate::theme::CONTROLS_W_MIN);
+            let mut app = app_with_every_button(lang);
+            let mask = &mut app.editor_mut().doc_mut().recipe.masks[0];
+            mask.name = "A long mask name ".repeat(5);
+            mask.exposure_ev = 0.5;
+            mask.mask = MaskGeometry::Radial {
+                top: 0.2, left: 0.2, bottom: 0.8, right: 0.8,
+                feather: 0.5, roundness: 0.0, flipped: false, angle: 0.0,
+                midpoint: 50.0, mask_version: 2,
+            };
+            mask.components[0].mode = MaskCombine::Intersect;
+            let mut last = None;
+            for _ in 0..3 {
+                let mut used = None;
+                let out = ctx.run(1400.0, 6000.0, |ctx| {
+                    ctx.memory_mut(|m| m.set_everything_is_visible(true));
+                    panel_exact(ctx, "mask", crate::theme::CONTROLS_W_MIN, |ui| {
+                        ui.scope(|ui| {
+                            ui.set_max_width(col);
+                            app.draw_panel(|panel| { panel.dev_masks(ui, true); });
+                            used = Some(ui.min_rect().width());
+                        });
+                    });
+                });
+                last = Some((used.expect("mask panel laid out"), out.texts()));
+            }
+            let (used, labels) = last.unwrap();
+            for key in [K_DEVELOP_FLIP, K_DEVELOP_REDRAW, K_DEVELOP_EDGE_FEATHER] {
+                assert!(labels.iter().any(|s| s.contains(tr(lang, key))), "{lang:?}: {key:?} missing");
+            }
+            assert!(used <= col + 0.5, "{lang:?}: the mask takes {used} of {col} px");
+        }
+    }
+
+    /// An oversized row may affect neither the current canvas edge nor the
+    /// remembered panel width. A stored width still respects the drag cap.
     #[test]
     fn the_controls_panel_width_follows_the_drag_not_the_content() {
         let mut ctx = harness::Ctx::new();

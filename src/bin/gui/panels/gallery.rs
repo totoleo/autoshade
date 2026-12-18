@@ -235,13 +235,23 @@ impl PanelView<'_, '_> {
                                     // every row is exactly GALLERY_ROW_H, and a
                                     // wrapped long filename would misalign the
                                     // whole virtualized scroll.
-                                    ui.add(Label::new(name).truncate());
                                     // The badge is a fact about the photo's
                                     // store/sidecar, cached per row by the
                                     // logic layer (this loop runs per repaint),
                                     // and dropped whenever this app writes a
                                     // sidecar or the folder changes.
                                     let edited = logic::gallery::edited_badge(edited_badge, i, path);
+                                    if edited {
+                                        ui.row(|ui| {
+                                            row_ending_in(
+                                                ui,
+                                                |ui| ui.label(Text::new(tr(lang, K_GALLERY_EDITED)).color(colors.accent_text).small()),
+                                                |ui| ui.add(Label::new(name).truncate()),
+                                            );
+                                        });
+                                    } else {
+                                        ui.add(Label::new(name).truncate());
+                                    }
                                     let baked = !autoshade::decode::is_raw(path);
                                     ui.row(|ui| {
                                         if is_multi {
@@ -249,9 +259,6 @@ impl PanelView<'_, '_> {
                                         }
                                         if baked && let Some(ext) = path.extension().and_then(|e| e.to_str()) {
                                             ui.label(Text::new(ext.to_uppercase()).color(colors.accent_text).small());
-                                        }
-                                        if edited {
-                                            ui.label(Text::new(tr(lang, K_GALLERY_EDITED)).color(colors.accent_text).small());
                                         }
                                     });
                                 });

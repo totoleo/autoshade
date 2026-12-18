@@ -383,6 +383,17 @@ impl Out {
         self.0.shapes.iter().rev().find_map(|s| centre(&s.shape)).expect("a slider knob was drawn")
     }
 
+    pub(crate) fn text_rect(&self, label: &str) -> Option<RectT> {
+        fn find(shape: &egui::Shape, label: &str) -> Option<RectT> {
+            match shape {
+                egui::Shape::Text(t) if t.galley.text() == label => Some(rect(t.visual_bounding_rect())),
+                egui::Shape::Vec(v) => v.iter().find_map(|s| find(s, label)),
+                _ => None,
+            }
+        }
+        self.0.shapes.iter().find_map(|s| find(&s.shape, label))
+    }
+
     /// Every text the frame drew, in paint order. Framework shapes are walked
     /// here so no test file has to.
     pub(crate) fn texts(&self) -> Vec<String> {
@@ -834,24 +845,33 @@ pub(crate) fn seed_controls_width(ctx: &Ctx, width: f32) {
     ctx.data_mut(|d| d.insert_persisted(id, egui::containers::panel::PanelState { rect }));
 }
 
-/// Run the controls panel once with a `row`-wide allocation inside it, and
-/// return the width the panel keeps for the next frame.
-pub(crate) fn controls_panel_with_row(ctx: &mut Ctx, row: f32) -> f32 {
+/// Check the canvas boundary in this frame as well as the width kept for the next one.
+fn panel_with_row(ctx: &mut Ctx, row: f32, id: &str) -> f32 {
+    let mut frame = None;
     ctx.run(1600.0, 900.0, |ctx| {
-        crate::side_panel::controls_side_panel(ctx, |ui| {
+        let content = |ui: &mut egui::Ui| {
             ui.allocate_exact_size(egui::vec2(row, 20.0), egui::Sense::hover());
-        });
+        };
+        let panel = match id {
+            "controls" => crate::side_panel::controls_side_panel(ctx, content),
+            "gallery" => crate::side_panel::library_side_panel(ctx, content),
+            _ => unreachable!(),
+        };
+        frame = Some((panel.response.rect, ctx.available_rect().left()));
     });
-    egui::containers::panel::PanelState::load(&ctx.0, egui::Id::new("controls")).expect("stored").rect.width()
+    let (rect, canvas) = frame.expect("the panel was drawn");
+    let kept = egui::containers::panel::PanelState::load(&ctx.0, egui::Id::new(id)).expect("stored").rect.width();
+    assert!((canvas - rect.right()).abs() < 0.5, "{id}: canvas at {canvas}, panel {rect:?}");
+    assert!((rect.width() - kept).abs() < 0.5, "{id}: laid {rect:?}, stored {kept}");
+    kept
+}
+
+pub(crate) fn controls_panel_with_row(ctx: &mut Ctx, row: f32) -> f32 {
+    panel_with_row(ctx, row, "controls")
 }
 
 pub(crate) fn library_panel_with_row(ctx: &mut Ctx, row: f32) -> f32 {
-    ctx.run(1600.0, 900.0, |ctx| {
-        crate::side_panel::library_side_panel(ctx, |ui| {
-            ui.allocate_exact_size(egui::vec2(row, 20.0), egui::Sense::hover());
-        });
-    });
-    egui::containers::panel::PanelState::load(&ctx.0, egui::Id::new("gallery")).expect("stored").rect.width()
+    panel_with_row(ctx, row, "gallery")
 }
 
 /// The controls panel's maximum width under the installed style.

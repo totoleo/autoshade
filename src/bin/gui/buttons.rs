@@ -62,6 +62,24 @@ pub(crate) fn columns(ui: &Ui, n: usize) -> Vec2 {
     vec2(((width - gaps) / n as f32).floor().max(0.0), row_h(ui))
 }
 
+/// Reserve the trailing controls before laying out a single-line label.
+/// The remaining text can be truncated without hiding an action or a warning.
+pub(crate) fn row_ending_in<A, B>(
+    ui: &mut Ui,
+    end: impl FnOnce(&mut Ui) -> A,
+    name: impl FnOnce(&mut Ui) -> B,
+) -> (A, B) {
+    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+        let end = end(ui);
+        let rest = Layout::left_to_right(Align::Center).with_main_justify(true);
+        let name = ui.with_layout(rest, |ui| {
+            ui.style_mut().wrap_mode = Some(TextWrapMode::Truncate);
+            name(ui)
+        });
+        (end, name.inner)
+    }).inner
+}
+
 /// Every button this vocabulary drew on this thread — read by the
 /// one-row-tall pin after a frame.
 #[cfg(test)]

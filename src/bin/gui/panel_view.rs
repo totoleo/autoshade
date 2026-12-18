@@ -497,16 +497,14 @@ impl PanelView<'_, '_> {
                         } else {
                             Vec::new()
                         };
-                        let label = format!(
-                            "{base} · {kind}{}{}",
-                            if active { "  ●" } else { "" },
-                            if dead.is_empty() { "" } else { "  ⚠" }
-                        );
-                        let label = if enabled {
-                            Text::new(label)
-                        } else {
-                            Text::new(label).weak()
-                        };
+                        let label = format!("{base} · {kind}");
+                        let warning = (!dead.is_empty()).then(|| trf(
+                            lang,
+                            K_DEVELOP_BITMAP_RASTER_UNREADABLE_THIS_MASK_CURRENTLY_HAS,
+                            &[("list", &dead.join(", "))],
+                        ));
+                        let selected = self.workspace.masks().sel_mask == Some(i);
+                        let accent = self.workspace.ui().theme.colors().accent_text;
                         ui.dnd_drag_source(ui.id().with(("mask_row", i)), i, |ui| {
                             ui.label("☰");
                         })
@@ -523,13 +521,26 @@ impl PanelView<'_, '_> {
                         {
                             toggle_eye = Some(i);
                         }
-                        let mut row = ui.selectable_label(self.workspace.masks().sel_mask == Some(i), label);
-                        if !dead.is_empty() {
-                            row = row.on_hover_text(trf(
-                                self.lang,
-                                K_DEVELOP_BITMAP_RASTER_UNREADABLE_THIS_MASK_CURRENTLY_HAS,
-                                &[("list", &dead.join(", "))],
-                            ));
+                        let (bin, mut row) = row_ending_in(
+                            ui,
+                            |ui| {
+                                let bin = glyph(ui, true, "🗑")
+                                    .on_hover_text(tr(lang, K_DEVELOP_DELETE_THIS_MASK_ITS_STACK_ORDER_SHIFTS_THE_ONES));
+                                if let Some(hint) = &warning {
+                                    ui.label(Text::new("⚠").color(ui.visuals().warn_fg_color)).on_hover_text(hint);
+                                }
+                                if active {
+                                    ui.label(Text::new("●").color(accent));
+                                }
+                                bin
+                            },
+                            |ui| {
+                                let text = Text::new(&label);
+                                ui.selectable_label(selected, if enabled { text } else { text.weak() })
+                            },
+                        );
+                        if let Some(hint) = warning {
+                            row = row.on_hover_text(hint);
                         }
                         if row.hovered() {
                             self.workspace.overlay_mut().hover_mask = Some(i);
@@ -556,10 +567,7 @@ impl PanelView<'_, '_> {
                                 self.workspace.toast(ToastKind::Error, t.to_string());
                             }
                         }
-                        if glyph(ui, true, "🗑")
-                            .on_hover_text(tr(self.lang, K_DEVELOP_DELETE_THIS_MASK_ITS_STACK_ORDER_SHIFTS_THE_ONES))
-                            .clicked()
-                        {
+                        if bin.clicked() {
                             delete = Some(i);
                         }
                     })
@@ -816,23 +824,30 @@ impl PanelView<'_, '_> {
                         MaskGeometry::AiMask { .. } => tr(lang, K_DEVELOP_AI),
                     };
                     let selected = self.workspace.masks().sel_component == Some(c);
-                    if ui
-                        .selectable_label(selected, format!("{icon} {kind}"))
-                        .on_hover_text(tr(lang, K_DEVELOP_SELECT_TO_DRAG_THIS_SHAPE_S_KNOBS_ON_THE_IMAGE_T))
-                        .clicked()
-                    {
+                    let (mut mode, mut inverted) = (comp.mode, comp.inverted);
+                    let (bin, name) = row_ending_in(
+                        ui,
+                        |ui| {
+                            let bin = glyph(ui, true, "🗑");
+                            ui.checkbox(&mut inverted, tr(lang, K_DEVELOP_INVERT));
+                            ui.menu(("comp_row_mode", c), match mode {
+                                    autoshade::recipe::MaskCombine::Add => tr(lang, K_DEVELOP_ADD__2),
+                                    autoshade::recipe::MaskCombine::Subtract => tr(lang, K_DEVELOP_SUBTRACT__2),
+                                    autoshade::recipe::MaskCombine::Intersect => tr(lang, K_DEVELOP_INTERSECT__2),
+                                }, Some(88.0), |ui| {
+                                    ui.selectable_value(&mut mode, autoshade::recipe::MaskCombine::Add, tr(lang, K_DEVELOP_ADD__2));
+                                    ui.selectable_value(&mut mode, autoshade::recipe::MaskCombine::Subtract, tr(lang, K_DEVELOP_SUBTRACT__2));
+                                    ui.selectable_value(&mut mode, autoshade::recipe::MaskCombine::Intersect, tr(lang, K_DEVELOP_INTERSECT__2));
+                                });
+                            bin
+                        },
+                        |ui| ui.selectable_label(selected, format!("{icon} {kind}"))
+                            .on_hover_text(tr(lang, K_DEVELOP_SELECT_TO_DRAG_THIS_SHAPE_S_KNOBS_ON_THE_IMAGE_T)),
+                    );
+                    if name.clicked() {
                         self.workspace.masks_mut().sel_component = if selected { None } else { Some(c) };
                     }
-                    let mut mode = comp.mode;
-                    ui.menu(("comp_row_mode", c), match mode {
-                            autoshade::recipe::MaskCombine::Add => tr(lang, K_DEVELOP_ADD__2),
-                            autoshade::recipe::MaskCombine::Subtract => tr(lang, K_DEVELOP_SUBTRACT__2),
-                            autoshade::recipe::MaskCombine::Intersect => tr(lang, K_DEVELOP_INTERSECT__2),
-                        }, Some(88.0), |ui| {
-                            ui.selectable_value(&mut mode, autoshade::recipe::MaskCombine::Add, tr(lang, K_DEVELOP_ADD__2));
-                            ui.selectable_value(&mut mode, autoshade::recipe::MaskCombine::Subtract, tr(lang, K_DEVELOP_SUBTRACT__2));
-                            ui.selectable_value(&mut mode, autoshade::recipe::MaskCombine::Intersect, tr(lang, K_DEVELOP_INTERSECT__2));
-                        });
+                    let inversion_changed = inverted != comp.inverted;
                     if mode != comp.mode {
                         crate::logic::command::apply(
                             &mut self.editor.doc_mut().recipe,
@@ -845,8 +860,7 @@ impl PanelView<'_, '_> {
                         self.workspace.overlay_mut().overlay_stale = true;
                         changed = true;
                     }
-                    let mut inverted = self.editor.doc().recipe.masks[i].components[c].inverted;
-                    if ui.checkbox(&mut inverted, tr(lang, K_DEVELOP_INVERT)).changed() {
+                    if inversion_changed {
                         crate::logic::command::apply(
                             &mut self.editor.doc_mut().recipe,
                             crate::logic::command::Command::Mask(crate::logic::command::MaskCommand::SetComponentInverted {
@@ -858,7 +872,7 @@ impl PanelView<'_, '_> {
                         self.workspace.overlay_mut().overlay_stale = true;
                         changed = true;
                     }
-                    if glyph(ui, true, "🗑").clicked() {
+                    if bin.clicked() {
                         del_comp = Some(c);
                     }
                 });
@@ -1039,34 +1053,7 @@ impl PanelView<'_, '_> {
                 let cur = self.editor.doc().recipe.masks[i].name.clone();
                 self.workspace.masks_mut().mask_name_buf = Some((i, cur.clone(), cur));
             }
-            // R38: the name takes what the row leaves after the verbs
-            // beside it (↻ Redraw when the geometry has one, then
-            // ⬆ ⬇ ⧉), so the row ends where the grid rows below it
-            // end. At a fixed 110 px, with the two switches also on
-            // this row, it ran 100 px past the panel — and the panel
-            // widened to fit, taking every row below it along.
-            let has_redraw = matches!(
-                self.editor.doc().recipe.masks[i].mask,
-                MaskGeometry::Linear { .. } | MaskGeometry::Radial { .. }
-            );
-            let reserve = {
-                let sp = ui.spacing();
-                let redraw = if has_redraw {
-                    let label = ui.fonts_mut(|f| {
-                        f.layout_no_wrap(
-                            tr(lang, K_DEVELOP_REDRAW).to_owned(),
-                            TextStyle::Button.resolve(ui.style()),
-                            Color32::WHITE,
-                        )
-                        .size()
-                        .x
-                    });
-                    label + 2.0 * sp.button_padding.x + sp.item_spacing.x
-                } else {
-                    0.0
-                };
-                redraw + 3.0 * (crate::buttons::row_h(ui) + sp.item_spacing.x)
-            };
+            let reserve = 3.0 * (row_h(ui) + ui.spacing().item_spacing.x);
             // The frame's own margin (egui's 4 px each side) lies
             // outside `desired_width`, so it comes off the budget too.
             let name_margin = Margin::symmetric(4, 2);
@@ -1076,7 +1063,7 @@ impl PanelView<'_, '_> {
                     TextEdit::singleline(buf)
                         .margin(name_margin)
                         .desired_width(
-                            (ui.avail_width() - reserve - name_margin.sum().x).max(110.0),
+                            (ui.avail_width() - reserve - name_margin.sum().x).max(FIELD_W_MIN),
                         )
                         .hint_text(tr(lang, K_DEVELOP_NAME)),
                 )
@@ -1096,42 +1083,6 @@ impl PanelView<'_, '_> {
                 // must still cross-commit correctly on a row switch.
                 *orig = buf.clone();
                 changed = true;
-            }
-            let m = &mut self.editor.doc_mut().recipe.masks[i];
-            // Raster masks have no drag-to-place geometry — no 重画.
-            let kind = match m.mask {
-                MaskGeometry::Linear { .. } => Some(MaskKind::Linear),
-                MaskGeometry::Radial { .. } => Some(MaskKind::Radial),
-                // Neither a raster nor a brush group has drag-to-place
-                // geometry — no 重画 for either.
-                // An AI mask has no drag-to-place geometry either:
-                // its reference point is a MODEL PROMPT, so "redraw"
-                // would mean re-running the segmenter, not moving a
-                // shape — a different action from this button's.
-                // A shaped gradient's curve was measured from a
-                // target; redrawing its handles would keep a curve
-                // measured for another span.
-                MaskGeometry::Bitmap { .. }
-                | MaskGeometry::Brush { .. }
-                | MaskGeometry::AiMask { .. }
-                | MaskGeometry::Shaped { .. } => None,
-            };
-            if let Some(kind) = kind {
-                let redraw_armed = matches!(
-                    self.workspace.masks().placing_mask,
-                    Some((k, PlaceTarget::Redraw(j))) if k == kind && j == i
-                );
-                if ui
-                    .selectable_label(redraw_armed, tr(lang, K_DEVELOP_REDRAW))
-                    .on_hover_text(tr(lang, K_DEVELOP_RE_DRAG_THIS_MASK_S_AREA_ON_THE_IMAGE))
-                    .clicked()
-                {
-                    self.disarm_tools();
-                    if !redraw_armed {
-                        self.workspace.masks_mut().placing_mask = Some((kind, PlaceTarget::Redraw(i)));
-                        self.workspace.set_status(tr(lang, K_DEVELOP_RE_DRAG_THIS_MASK_S_AREA_ON_THE_IMAGE).into());
-                    }
-                }
             }
             // Mask ORDER is render semantics (masks stack sequentially;
             // a later mask's range sees earlier masks' output) — so the
@@ -1192,29 +1143,35 @@ impl PanelView<'_, '_> {
                 self.workspace.overlay_mut().overlay_stale = true;
             }
         });
-        // Radial geometry: edge feather (shown 0..100, LR's track) +
-        // rotation + inside/outside flip — all engine-rendered.
+        let redraw_kind = match self.editor.doc().recipe.masks[i].mask {
+            MaskGeometry::Linear { .. } => Some(MaskKind::Linear),
+            MaskGeometry::Radial { .. } => Some(MaskKind::Radial),
+            MaskGeometry::Bitmap { .. } | MaskGeometry::Brush { .. }
+            | MaskGeometry::AiMask { .. } | MaskGeometry::Shaped { .. } => None,
+        };
+        if let Some(kind) = redraw_kind {
+            let armed = matches!(
+                self.workspace.masks().placing_mask,
+                Some((k, PlaceTarget::Redraw(j))) if k == kind && j == i
+            );
+            let clicked = ui.row(|ui| {
+                let cell = columns(ui, 1);
+                toggle_in(ui, cell, armed, tr(lang, K_DEVELOP_REDRAW))
+                    .on_hover_text(tr(lang, K_DEVELOP_RE_DRAG_THIS_MASK_S_AREA_ON_THE_IMAGE))
+                    .clicked()
+            }).inner;
+            if clicked {
+                self.disarm_tools();
+                if !armed {
+                    self.workspace.masks_mut().placing_mask = Some((kind, PlaceTarget::Redraw(i)));
+                    self.workspace.set_status(tr(lang, K_DEVELOP_RE_DRAG_THIS_MASK_S_AREA_ON_THE_IMAGE).into());
+                }
+            }
+        }
         if let MaskGeometry::Radial { feather, flipped, angle, .. } =
             &mut self.editor.doc_mut().recipe.masks[i].mask
         {
-            let mut geo_ch = false;
-            ui.row(|ui| {
-                geo_ch |= slider_pct(
-                    ui,
-                    lang,
-                    tr(lang, K_DEVELOP_EDGE_FEATHER),
-                    feather,
-                    1.0,
-                    0.5,
-                );
-                geo_ch |= ui
-                    .checkbox(flipped, tr(lang, K_DEVELOP_FLIP))
-                    .on_hover_text(tr(
-                        lang,
-                        K_DEVELOP_SWAP_WHICH_SIDE_OF_THE_ELLIPSE_THE_ADJUSTMENT_AF,
-                    ))
-                    .changed();
-            });
+            let mut geo_ch = slider_pct(ui, lang, tr(lang, K_DEVELOP_EDGE_FEATHER), feather, 1.0, 0.5);
             // Rotation: the on-image grip (the knob parked above the
             // ellipse) drags it too; the slider gives numeric entry.
             // -179.9: clamp_geometry normalizes to (-180, 180], so a
@@ -1230,6 +1187,9 @@ impl PanelView<'_, '_> {
                 180.0,
                 0.0,
             );
+            geo_ch |= ui.checkbox(flipped, tr(lang, K_DEVELOP_FLIP))
+                .on_hover_text(tr(lang, K_DEVELOP_SWAP_WHICH_SIDE_OF_THE_ELLIPSE_THE_ADJUSTMENT_AF))
+                .changed();
             if geo_ch {
                 self.workspace.overlay_mut().overlay_stale = true;
                 changed = true;
@@ -2740,19 +2700,14 @@ impl PanelView<'_, '_> {
                     tr(lang, K_DEVELOP_COLOUR_FIELD),
                     tr(lang, K_DEVELOP_ENGINE_ONLY),
                 );
-                ui.label(if field.enabled {
-                    Text::new(label)
-                } else {
-                    Text::new(label).weak()
-                })
-                .on_hover_text(tr(
-                    lang,
-                    K_DEVELOP_A_SMOOTH_LOCAL_COLOUR_TONE_FIELD_THE_REVERSE_FIT,
-                ));
-                if glyph(ui, true, "🗑")
-                    .on_hover_text(tr(lang, K_DEVELOP_REMOVE_THE_COLOUR_FIELD))
-                    .clicked()
-                {
+                let text = Text::new(label);
+                let (bin, _) = row_ending_in(
+                    ui,
+                    |ui| glyph(ui, true, "🗑").on_hover_text(tr(lang, K_DEVELOP_REMOVE_THE_COLOUR_FIELD)),
+                    |ui| ui.label(if field.enabled { text } else { text.weak() })
+                        .on_hover_text(tr(lang, K_DEVELOP_A_SMOOTH_LOCAL_COLOUR_TONE_FIELD_THE_REVERSE_FIT)),
+                );
+                if bin.clicked() {
                     remove_field = true;
                 }
             });

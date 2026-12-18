@@ -128,7 +128,7 @@ pub(crate) use eframe::egui::{
     emath,
     lerp,
     load,
-    containers::panel,
+    UiBuilder,
     pos2,
     vec2,
     viewport,
