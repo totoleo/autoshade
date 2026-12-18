@@ -383,6 +383,18 @@ impl Out {
         self.0.shapes.iter().rev().find_map(|s| centre(&s.shape)).expect("a slider knob was drawn")
     }
 
+    /// The actual screen rectangle sent to the painter for a texture.
+    pub(crate) fn texture_rect(&self, texture: &egui::TextureHandle) -> Option<RectT> {
+        fn find(shape: &egui::Shape, id: egui::TextureId) -> Option<RectT> {
+            match shape {
+                egui::Shape::Mesh(mesh) if mesh.texture_id == id => Some(rect(shape.visual_bounding_rect())),
+                egui::Shape::Vec(v) => v.iter().find_map(|s| find(s, id)),
+                _ => None,
+            }
+        }
+        self.0.shapes.iter().find_map(|s| find(&s.shape, texture.id()))
+    }
+
     pub(crate) fn text_rect(&self, label: &str) -> Option<RectT> {
         fn find(shape: &egui::Shape, label: &str) -> Option<RectT> {
             match shape {

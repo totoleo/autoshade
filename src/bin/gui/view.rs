@@ -98,6 +98,7 @@ pub(crate) use eframe::egui::{
     RichText,
     ScrollArea,
     Sense,
+    Separator,
     epaint::Shadow,
     Shape,
     SidePanel,

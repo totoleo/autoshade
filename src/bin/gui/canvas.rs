@@ -2,6 +2,20 @@
 
 use super::*;
 
+/// Both images reserve the same caption height, even when the caption
+/// is empty or its controls would need more than a line.
+fn canvas_pane(ui: &mut Ui, size: Vec2) -> (Ui, Rect) {
+    let pane = Rect::from_min_size(ui.available_rect_before_wrap().min, size);
+    ui.advance_cursor_after_rect(pane);
+    let h = row_h(ui).max(ui.text_style_height(&TextStyle::Button) + 2.0 * ui.spacing().button_padding.y);
+    let row = Rect::from_min_size(pane.min, vec2(pane.width(), h.min(pane.height())));
+    let top = (row.bottom() + ui.spacing().item_spacing.y).min(pane.bottom());
+    let mut caption = ui.new_child(UiBuilder::new().max_rect(row).layout(Layout::left_to_right(Align::Center)));
+    caption.set_clip_rect(row.intersect(ui.clip_rect()));
+    caption.style_mut().wrap_mode = Some(TextWrapMode::Truncate);
+    (caption, Rect::from_min_max(pos2(pane.left(), top), pane.max))
+}
+
 impl Commands<'_> {
 
 
@@ -168,36 +182,42 @@ impl Commands<'_> {
         self.workspace.overlay_mut().overlay_build_count += 1;
     }
 
+    fn pane_picture(&self, visible: Vec2, bounds: Rect) -> Rect {
+        // Zoom reveals fewer pixels at a larger scale. The fit cap would
+        // shrink both pictures again as the visible pixel count decreases.
+        let cap = if self.workspace.view().zoom > 1.0 { f32::INFINITY } else { 4.0 };
+        let size = fit_in_capped(visible, bounds.width(), bounds.height(), cap);
+        Rect::from_center_size(bounds.center(), size).intersect(bounds)
+    }
 
+    pub(crate) fn before_view(&mut self, ui: &mut Ui, width: f32, height: f32) {
+        let (mut caption, bounds) = canvas_pane(ui, vec2(width, height));
+        caption.label(Text::new(tr(self.lang, K_APP_BEFORE_SOURCE)).weak().small());
+        if let Some((id, size)) = self.editor.plates().before_tex.as_ref().map(|t| (t.id(), t.size_vec2())) {
+            let uv = self.editor.view_uv(self.workspace);
+            let rect = self.pane_picture(vec2(uv.width() * size.x, uv.height() * size.y), bounds);
+            ui.painter_at(rect).image(id, rect, uv, Color32::WHITE);
+        }
+    }
 
-
-    pub(crate) fn after_view(&mut self, ui: &mut Ui, max_w: f32, avail_y: f32, comparing: bool) {
+    pub(crate) fn after_view(&mut self, ui: &mut Ui, width: f32, height: f32, comparing: bool) {
         let lang = self.lang;
+        let (mut caption, bounds) = canvas_pane(ui, vec2(width, height));
         let tex = if comparing { self.editor.plates().before_tex.as_ref() } else { self.editor.plates().after_tex.as_ref() };
         let Some((id, tex_size)) = tex.map(|t| (t.id(), t.size_vec2())) else {
-            // First develop still in flight: say so — a bare "…" read as a
-            // hang, a spinner reads as work.
-            ui.row(|ui| {
-                ui.spinner();
-                ui.label(Text::new(tr(lang, K_CANVAS_PREPARING_PREVIEW)).weak());
-            });
+            caption.spinner();
+            caption.label(Text::new(tr(lang, K_CANVAS_PREPARING_PREVIEW)).weak());
             return;
         };
 
-        let uv = self.editor.view_uv(&mut self.workspace);
+        let uv = self.editor.view_uv(self.workspace);
         // Display size fits the VISIBLE window's aspect (in image pixels).
         let vis_px = vec2(uv.width() * tex_size.x, uv.height() * tex_size.y);
-        // Past fit the 4× upscale cap is DROPPED (L13-2): the cap tamed tiny
-        // images at fit, but the visible window shrinks as zoom grows, so at
-        // deep zoom the cap re-fit the canvas SMALLER — zooming in shrank
-        // the picture and broke the cursor anchor. A zoomed view fills the
-        // pane box.
-        let disp = fit_in_capped(
-            vis_px,
-            max_w,
-            avail_y,
-            if self.workspace.view().zoom > 1.0 { f32::INFINITY } else { 4.0 },
-        );
+        let rect = self.pane_picture(vis_px, bounds);
+        let disp = rect.size();
+        if !rect.is_positive() {
+            return;
+        }
         // PHYSICAL pixels per image pixel: disp is measured in egui logical
         // points — without pixels_per_point a "100%" readout on a 2× display
         // spanned two physical pixels per texel, and "1:1" wasn't.
@@ -212,7 +232,7 @@ impl Commands<'_> {
         // 阶段5 F2). Pane-bound displays give the identical value; a photo
         // already coarser than 1:1 at fit clamps to 1 (fit is closest).
         let w_tex = vis_px * self.workspace.view().zoom;
-        let disp_fit = fit_in(w_tex, max_w, avail_y);
+        let disp_fit = fit_in(w_tex, bounds.width(), bounds.height());
         self.workspace.view_mut().one_to_one = (w_tex.x / (disp_fit.x * ppp)).clamp(1.0, 12.0);
 
         // Caption row: mode hint left, zoom readout + Fit / 1:1 right. Every
@@ -258,13 +278,14 @@ impl Commands<'_> {
         // is the passive-help style, and it was the only always-on indicator
         // when the arming control sat in a collapsed section.
         let armed = !comparing && self.workspace.tool_armed();
-        ui.row(|ui| {
-            if armed {
-                ui.label(Text::new(hint).color(self.workspace.ui().theme.colors().armed_hint).small());
-            } else {
-                ui.label(Text::new(hint).weak().small());
-            }
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+        let tip = if armed {
+            Text::new(hint).color(self.workspace.ui().theme.colors().armed_hint).small()
+        } else {
+            Text::new(hint).weak().small()
+        };
+        row_ending_in(
+            &mut caption,
+            |ui| {
                 if action(ui, true, "1:1").on_hover_text(tr(lang, K_CANVAS_PREVIEW_PIXELS_1_1_DOUBLE_CLICK_THE_IMAGE_TO_TOG)).clicked() {
                     // Same ceiling as the render path (view_uv clamps at 12) —
                     // an unclamped value desynced zoom/pan math from the view.
@@ -338,10 +359,11 @@ impl Commands<'_> {
                         self.open_path(p);
                     }
                 }
-            });
-        });
+            },
+            |ui| ui.add(Label::new(tip).truncate()).on_hover_text(hint),
+        );
 
-        let (rect, resp) = ui.allocate_exact_size(disp, Sense::click_and_drag());
+        let resp = ui.interact(rect, ui.id().with("canvas_image"), Sense::click_and_drag());
         self.editor.paint_canvas_image(ui, rect, uv, id, comparing);
         // Diagnostic layers, uv-synced with the image (hidden while comparing):
         // clipping warnings, then the selected mask's coverage on top.

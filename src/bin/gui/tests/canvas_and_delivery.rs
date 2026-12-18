@@ -1,5 +1,41 @@
 // One part of the GUI's tests (src/bin/gui/tests.rs includes it): brush clearing, zoom and crop geometry, retouch artifacts, the export destination and the sidecar hand-off.
 
+    #[test]
+    fn a_canvas_centres_single_and_compared_images_under_the_same_caption() {
+        for lang in [Lang::En, Lang::Zh] {
+            let mut ctx = harness::Ctx::new();
+            crate::theme::install_fonts(&ctx);
+            crate::theme::install_theme(&ctx, crate::theme::ThemePref::Dark);
+            for (w, h, zoom) in [(300, 450, 1.0), (1000, 125, 1.0), (100, 100, 8.0)] {
+                let mut app = app_with_every_button(lang);
+                app.editor_mut().plates_mut().before_tex = Some(ctx.gray_texture("before", w, h));
+                app.editor_mut().plates_mut().after_tex = Some(ctx.gray_texture("after", w, h));
+                app.workspace_mut().view_mut().zoom = zoom;
+                app.workspace_mut().view_mut().zoom_target = zoom;
+                for width in [600.0, 1240.0] {
+                    let draw = |ctx: &mut harness::Ctx, app: &mut AutoShadeApp, mode| {
+                        app.workspace_mut().view_mut().mode = mode;
+                        ctx.run(width, 640.0, |ctx| app.upd_central(ctx))
+                    };
+                    let single = draw(&mut ctx, &mut app, ViewMode::AfterOnly);
+                    let image = single.texture_rect(app.editor().plates().after_tex.as_ref().unwrap()).expect("After drawn");
+                    let at = format!("{lang:?}, {width} px, {w} by {h}, zoom {zoom}");
+                    assert!((image.center().x - width * 0.5).abs() < 0.6, "{at}: {image:?}");
+
+                    let pair = draw(&mut ctx, &mut app, ViewMode::SideBySide);
+                    let before = pair.texture_rect(app.editor().plates().before_tex.as_ref().unwrap()).expect("Before drawn");
+                    let after = pair.texture_rect(app.editor().plates().after_tex.as_ref().unwrap()).expect("After drawn");
+                    assert!(before.right() <= after.left() && after.right() <= width, "{at}: {before:?}, {after:?}");
+                    assert!((before.width() - after.width()).abs() < 0.6, "{at}: {before:?}, {after:?}");
+                    assert!((before.min.y - after.min.y).abs() < 0.6 && (before.max.y - after.max.y).abs() < 0.6, "{at}");
+                    assert!((before.center().x + after.center().x - width).abs() < 0.6, "{at}");
+                    assert!((image.center().y - after.center().y).abs() < 0.6, "{at}");
+                    assert!(image.center().y > 320.0 && image.center().y < 350.0, "{at}");
+                }
+            }
+        }
+    }
+
     /// L15-8: Clear must clear what Apply BAKES (the greyscale weight
     /// buffer), not only what the canvas shows — the session's own contract
     /// is "bakes exactly what it shows".

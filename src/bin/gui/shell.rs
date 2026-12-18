@@ -530,7 +530,7 @@ impl Commands<'_> {
             // Fit BOTH dimensions (max_width alone lets a portrait overflow the
             // panel). The displayed rect is what paint/box-select map against,
             // so sizing here never changes their coordinate math.
-            let avail = ui.available_size() - vec2(0.0, 22.0); // room for the caption row
+            let avail = ui.available_size();
             // Hold B to flash the source in place — the Lightroom compare
             // gesture (\ latches it until pressed again, D13). Focus-gated
             // like every other shortcut: typing a "b" into Direction must
@@ -541,25 +541,11 @@ impl Commands<'_> {
 
             match self.workspace.view().mode {
                 ViewMode::SideBySide => {
-                    let half = (avail.x - 16.0) * 0.5;
-                    let uv = self.editor.view_uv(self.workspace); // same window for both panes (synced zoom)
+                    const DIVIDER: f32 = 6.0;
+                    let half = ((avail.x - DIVIDER - 2.0 * ui.spacing().item_spacing.x) * 0.5).max(0.0);
                     ui.row(|ui| {
-                        ui.column(|ui| {
-                            ui.label(
-                                Text::new(tr(self.lang, K_APP_BEFORE_SOURCE))
-                                    .weak()
-                                    .small(),
-                            );
-                            if let Some(t) = &self.editor.plates().before_tex {
-                                let size = t.size_vec2();
-                                let vis = vec2(uv.width() * size.x, uv.height() * size.y);
-                                let disp = fit_in(vis, half, avail.y);
-                                let (rect, _) =
-                                    ui.allocate_exact_size(disp, Sense::hover());
-                                ui.painter_at(rect).image(t.id(), rect, uv, Color32::WHITE);
-                            }
-                        });
-                        ui.rule();
+                        ui.column(|ui| self.before_view(ui, half, avail.y));
+                        ui.add(Separator::default().vertical().spacing(DIVIDER));
                         ui.column(|ui| self.after_view(ui, half, avail.y, comparing));
                     });
                 }
