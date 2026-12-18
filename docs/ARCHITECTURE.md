@@ -407,7 +407,7 @@
 > was deleted works from the photo file again; no grid button reaches past
 > the narrowest panel, laid out in the app's real fonts); CLI unchanged. For
 > v1.11.0, by name against the v1.10.0 battery: library
-> +7 / −0 — six in `image_endpoint` for the custom image-edit template (the
+> +7 / −0 — six for the former custom image-edit template (the
 > settings example parses, the painted area reaches a provider with no mask
 > parameter as a red-marked copy only when there is one, placeholders expand
 > once, templates that could misroute the key are refused, replies read by
@@ -993,9 +993,9 @@
 >   into a `Transport` error, which then travels into rationale text, the
 >   Settings status line, and any log pasted into a bug report. A trailing
 >   newline from a copy/paste was enough. The value is trimmed and then
->   refused if any byte cannot appear in a header; both transport arms
->   (`post_ai_json`, `openai_models::list_models`) redact as the second layer,
->   matching what their status arms already did.
+>   refused if any byte cannot appear in a header; the model-list probe
+>   (`openai_models::list_models`) also redacts the key in transport and
+>   status errors.
 > * **A degraded save is disclosed, and the disclosure must be TRUE.** When an
 >   existing sidecar cannot be merged, the note names the file whose properties
 >   are lost (not the output), says whether that file was modified, and fires
@@ -7635,15 +7635,10 @@ and pinned in the two tiers that table describes — sha256 plus an exact byte
 count where the sidecar fetches every file itself, an HF revision only on the
 two older segmenter paths, which say so in their own comments.
 
-**The AI services** are two HTTP contracts and one subprocess: an
-OpenAI-compatible **Responses** API for the vision advisor and the visual judge
-(strict `json_schema`, `store: false`), the **Images** API (`/v1/images/edits`,
-`gpt-image-*`) for the experimental generative edits — or, for a provider whose
-edit call is shaped differently (Venice's `/image/multi-edit`), a JSON template
-the user writes in Settings (`image_endpoint.rs`: path on the same base URL,
-body with placeholders, reply as the image or a JSON pointer) — and the **`claude` CLI**
-for the analyst/verifier role — reusing Claude Code OAuth, so that role needs no
-API key at all (§3, §4.3).
+**The AI services** use pi for proposals and verification
+(`PiProposer` and `PiVerifier`). The local generative backend runs
+workflows through `src/comfy.rs`. The model-list probe reads a bounded
+JSON response and does not submit photos.
 
 **The web front-end** is one file: `src/web/index.html`, `include_str!`'d into
 the binary and served by `tiny_http`. Vanilla JS, one inline `<script>`, zero

@@ -502,10 +502,11 @@ by the render, the sidecar writer, the mask-habit classifier and the GUI.
 ### AI advisor and reverse fit
 
 `src/advisor/` validates proposals into bounded
-recipes, keeps Responses at `store:false`, gives the verifier data rather than
-pixels and adopts a guided revision only when it does not lower the score;
-`src/library/` searches finished photos by standardised scene and Direction
-similarity and hands the three closest to the proposer; `src/fit.rs`
+recipes and sends the verifier data through pi.
+`src/library/` ranks finished photos by scene similarity and light
+overlap. A finish of the same frame can qualify even
+when the lighting changed. The proposer receives up to three matches.
+`src/fit.rs`
 runs the inverse stages behind the >45°/≥5% foreign-hue veto and consults
 the DIFT field of `src/correspond.rs` on divergent pairs; `src/generative.rs`
 runs reimagine / fill / retouch through the local ComfyUI server (`src/comfy.rs`
