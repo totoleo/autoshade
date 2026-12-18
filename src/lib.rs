@@ -634,6 +634,13 @@ pub fn sidecar_tail(stderr: &[u8], stdout: &[u8]) -> String {
     }
 }
 
+/// A checkout or editor may use CRLF even though the test's multiline
+/// source fragments use LF.
+#[cfg(test)]
+pub(crate) fn lf_text(text: &str) -> String {
+    text.replace("\r\n", "\n")
+}
+
 /// TEST-ONLY: a source file with its test module cut off.
 ///
 /// Several tests pin an arm they cannot EXECUTE — a `cfg(target_os)` branch
@@ -1156,7 +1163,14 @@ pub(crate) fn write_stand_in(
 
 #[cfg(test)]
 mod tests {
-    use super::{artifact_state, sidecar_tail, sidecar_wrote, source_before_tests};
+    use super::{artifact_state, lf_text, sidecar_tail, sidecar_wrote, source_before_tests};
+
+    #[test]
+    fn source_searches_work_with_mixed_line_endings() {
+        let text = "a\r\nb\nc\r\n";
+        assert_eq!(lf_text(text), "a\nb\nc\n");
+        assert_eq!(lf_text(&lf_text(text)), lf_text(text));
+    }
 
     /// The cut is at the first test MODULE, not the first `#[cfg(test)]`.
     ///
