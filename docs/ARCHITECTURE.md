@@ -2044,6 +2044,12 @@ v1.5.0's parametric curve; 2 = before its colour keys — the Calibration panel,
 the B&W treatment and the point colours) — for the same
 class of reason: see 「the merge treats ignorance as ignorance」 in §4.5.
 
+The separate `mask_wb_era` stamp identifies the scale used by local
+temperature and tint. Opening an older save converts its values in memory.
+A sidecar reader preserves values edited externally and converts the values
+carried from the original develop. Older builds that reject unknown recipe
+fields cannot open a recipe saved with this stamp.
+
 The migration's crop arm has one subtlety worth naming, because a reader will
 otherwise look for the hole R24 registered and not find it (R27 L-16c). A crop
 rectangle is normalised against the STRAIGHTENED frame — `render_pipeline`
@@ -7601,7 +7607,12 @@ portable state machine compiled and tested on every platform
 Darwin-only. Build-time: `winresource` 0.1 embeds the Windows app icon
 ([`build.rs`](../build.rs)), best-effort — no resource compiler still builds.
 
-**Dev-only.** `tiff` 0.11 — the same version `image` already locks — and, on
+**Dev-only.** The test binaries use `ctor` to set a default
+`AUTOSHADE_DATA_DIR` under `target/test-scratch/` before worker threads
+start. An explicit store directory takes precedence. The startup hook is
+compiled only for tests.
+
+`tiff` 0.11 — the same version `image` already locks — and, on
 Windows, `windows-sys` 0.59 a second time with `Win32_System_ProcessStatus`
 (`GetProcessMemoryInfo`): the `#[ignore]`d `jobs::probe_per_photo_peak_commit`
 harness that re-derives `PER_PHOTO_PEAK_COMMIT_MB`; resolver 3 keeps
