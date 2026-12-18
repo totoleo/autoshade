@@ -200,7 +200,7 @@ fn update_a_page_outside_the_repository_is_replaced() {
         "https://github.com.evil.example/skymanbp/autoshade/",
         "https://github.com/skymanbp/autoshade/releases/tag/v1 javascript:alert(1)",
         "https://github.com/skymanbp/autoshade/releases/tag/v1\nhttps://evil.example",
-        "file:///C:/Windows/System32/calc.exe",
+        "file:release-notes.html",
         "",
     ] {
         let r = parse_release(&release_json("v1.2.3", page)).expect("the tag still reads");
