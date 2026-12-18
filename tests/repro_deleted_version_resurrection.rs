@@ -15,6 +15,8 @@
 //! fake source paths also hash to their own develop dirs (the store-test
 //! pattern), scrubbed before and after.
 
+mod support;
+
 use autoshade::recipe::EditRecipe;
 
 /// Arm 1 — the Lightroom-sidecar half (`snapshot_xmp_text`). Before the fix

@@ -3156,6 +3156,10 @@ fn sparkline(bins: &[u32]) -> String {
 }
 
 #[cfg(test)]
+#[path = "../tests/support/mod.rs"]
+mod test_store;
+
+#[cfg(test)]
 mod tests {
     /// The `controls` command's text shape, and the shared table behind it.
     #[test]

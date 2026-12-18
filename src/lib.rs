@@ -8,6 +8,10 @@
 //!
 //! See `docs/ARCHITECTURE.md` for the full design.
 
+#[cfg(test)]
+#[path = "../tests/support/mod.rs"]
+mod test_store;
+
 pub mod adobe;
 pub mod advisor;
 pub mod comfy;

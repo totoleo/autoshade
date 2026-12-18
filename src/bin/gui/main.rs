@@ -69,6 +69,10 @@ mod shortcuts;
 mod ui_kit;
 mod forms;
 #[cfg(test)]
+#[path = "../../../tests/support/mod.rs"]
+mod test_store;
+
+#[cfg(test)]
 mod harness;
 mod shell;
 mod headings;

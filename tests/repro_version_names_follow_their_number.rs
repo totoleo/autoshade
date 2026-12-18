@@ -19,6 +19,8 @@
 //! `repro_deleted_version_resurrection.rs`: fake source paths hash to their
 //! own develop dirs, scrubbed before and after.
 
+mod support;
+
 use autoshade::recipe::EditRecipe;
 
 fn scratch(tag: &str) -> (std::path::PathBuf, std::path::PathBuf, std::path::PathBuf) {

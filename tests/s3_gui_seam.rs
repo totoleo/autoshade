@@ -13,6 +13,8 @@
 //! It asserts the seam returns the harness's committed recipe, which is what
 //! `on_analyzed` installs and persists.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 
 use autoshade::advisor::Decision;
