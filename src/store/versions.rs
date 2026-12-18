@@ -43,8 +43,7 @@ pub struct VersionMetaEntry {
     /// name ([`MAX_STORE_NAME`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// The `store_str` spelling of the variant this snapshot was taken from
-    /// ("original" | "generated" | "fitted" | "edited" | "denoised"), when the taker knew it.
+    /// The source card's kind from [`crate::store::CARD_KIND_WORDS`], when recorded.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_kind: Option<String>,
     /// That variant's opaque id, so the attribution survives a card the user
@@ -117,11 +116,9 @@ pub fn read_version_meta(src: &Path) -> Vec<VersionMetaEntry> {
 pub enum EditStateKind {
     /// A rendition card from `variants.json`.
     Variant {
-        /// [`VariantEntry::kind`] spelling ("original" | "generated" |
-        /// "fitted" | "edited" | "denoised"). The taxonomy's binary is
-        /// `!= "generated"` (parametric vs pixel-state — the GUI's
-        /// `VariantKind::is_source_based`, R24-1); a "denoised" card
-        /// (2026-09-15) is parametric over its own denoised master.
+        /// The [`VariantEntry::kind`] spelling from [`crate::store::CARD_KIND_WORDS`].
+        /// Denoised and stacked cards develop their own masters. Generated
+        /// and edited cards share the generated raster.
         kind: String,
         /// The card `recipe.json` currently mirrors.
         active: bool,
