@@ -204,7 +204,7 @@ impl Server {
             Ok(p) => p,
             Err(e) => return tool_failure("bad_path", e),
         };
-        let (recipe, _) = match parse_recipe(recipe.clone()) {
+        let (mut recipe, _) = match parse_recipe(recipe.clone()) {
             Ok(v) => v,
             Err(errors) => {
                 return tool_failure(
@@ -218,10 +218,30 @@ impl Server {
             .and_then(Value::as_u64)
             .unwrap_or(1600)
             .clamp(256, 8192) as u32;
-        let hash = hash_recipe(&recipe);
-        let key = format!("{}-{edge}-{}", &hash[..16], env!("CARGO_PKG_VERSION"));
+        // The artifact directory is shared by all roots. Include both the
+        // photo identity and its bytes, since a file can be replaced in place.
+        let frame = match crate::describe::frame_digest(&path) {
+            Ok(digest) => digest,
+            Err(e) => return tool_failure("read_failed", format!("{e:#}")),
+        };
+        let key = crate::sha256::sha256_hex(
+            format!("{}:{edge}:{}:{frame}:{}", hash_recipe(&recipe), crate::store::photo_key(&path), env!("CARGO_PKG_VERSION"))
+                .as_bytes(),
+        );
         let out = self.artifacts.join(format!("{key}.jpg"));
-        if !out.exists() {
+        // A mask or layer can change without its path changing. Its bytes
+        // are outside the recipe, so such renders must be refreshed.
+        let read = || -> Result<_> {
+            let bytes = std::fs::read(&out)?;
+            anyhow::ensure!(bytes.ends_with(&[0xff, 0xd9]), "incomplete render");
+            let (w, h) = image::ImageReader::with_format(std::io::Cursor::new(&bytes), image::ImageFormat::Jpeg)
+                .into_dimensions()?;
+            Ok((bytes, w, h))
+        };
+        let cached = if recipe.raster_paths_mut().is_empty() { read().ok() } else { None };
+        let (bytes, w, h) = if let Some(hit) = cached {
+            hit
+        } else {
             let opts = crate::render::ExportOpts {
                 long_edge: Some(edge),
                 ..Default::default()
@@ -236,12 +256,11 @@ impl Server {
             ) {
                 return tool_failure("render_failed", format!("{e:#}"));
             }
-        }
-        let bytes = match std::fs::read(&out) {
-            Ok(b) => b,
-            Err(e) => return tool_failure("render_failed", format!("read artifact: {e}")),
+            match read() {
+                Ok(image) => image,
+                Err(e) => return tool_failure("render_failed", format!("read artifact: {e}")),
+            }
         };
-        let (w, h) = image::image_dimensions(&out).unwrap_or((0, 0));
         let text = json!({
             "artifact": key,
             "path": out.display().to_string(),
@@ -933,6 +952,41 @@ mod mcp_tool_tests {
             std::path::Path::new(body["path"].as_str().unwrap()).is_file(),
             "the artifact is on disk"
         );
+    }
+
+    #[test]
+    fn render_artifacts_follow_the_photo_and_recover_from_a_truncated_file() {
+        let root = temp_root("render-cache");
+        let mut server = Server::new(vec![root.clone()], root.join("data")).unwrap();
+        let source = |name: &str, colour| {
+            let dir = root.join(name);
+            std::fs::create_dir_all(&dir).unwrap();
+            image::RgbImage::from_pixel(16, 12, image::Rgb(colour)).save(dir.join("same.png")).unwrap();
+        };
+        source("day-a", [170, 40, 30]);
+        source("day-b", [20, 60, 190]);
+        let mut render = |day: &str| {
+            let reply = server.call_tool(&json!({
+                "name": "recipe.render",
+                "arguments": {"photo":format!("{day}/same.png"),"recipe":{},"long_edge":256}
+            })).unwrap();
+            assert!(!is_error(&reply), "{reply}");
+            let result = tool_text(&reply);
+            assert_eq!(result["artifact"].as_str().unwrap().len(), 64);
+            assert_eq!(result["width"], 16);
+            result
+        };
+        let a = render("day-a");
+        let b = render("day-b");
+        assert_ne!(a["artifact"], b["artifact"]);
+        assert_ne!(a["sha256"], b["sha256"]);
+        assert_eq!(a, render("day-a"));
+        std::fs::write(b["path"].as_str().unwrap(), b"truncated").unwrap();
+        assert_eq!(b, render("day-b"));
+        source("day-a", [15, 160, 20]);
+        let replaced = render("day-a");
+        assert_ne!(a["artifact"], replaced["artifact"]);
+        assert_ne!(a["sha256"], replaced["sha256"]);
     }
 
     #[test]
