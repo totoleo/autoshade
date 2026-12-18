@@ -23,10 +23,12 @@ pub(crate) fn loss_interrupts(
     globals: &[&'static str],
 ) -> bool {
     use autoshade::advisor::catalogue::STAMPED_CALIBRATION;
-    // A name with no registry row is not something this can vouch for as
-    // engine calibration — an unknown falls to the interrupting side, and so
-    // does every known control that is not one of the stamped four.
-    !losses.is_empty() || globals.iter().any(|g| !STAMPED_CALIBRATION.contains(g))
+    // When the profile carries geometry, the writer reports only the
+    // remaining vignette loss. It belongs to the same calibration.
+    !losses.is_empty() || globals.iter().any(|&g| {
+        let control = if g == "lens_profile_vignette" { "lens_profile" } else { g };
+        !STAMPED_CALIBRATION.contains(&control)
+    })
 }
 
 /// The rotation angles worth naming: non-zero and distinct, in the order the

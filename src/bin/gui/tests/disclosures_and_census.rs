@@ -483,6 +483,34 @@
         );
     }
 
+    #[test]
+    fn profile_vignetting_is_named_and_only_a_lost_user_strength_interrupts() {
+        use autoshade::recipe::{AdobeLensProfile, LensProfile};
+        let mut recipe = EditRecipe {
+            lens_profile: LensProfile {
+                vignette: vec![1.0, 1.1, 1.3],
+                vignette_on: true,
+                adobe: Some(AdobeLensProfile { name: "Test lens".into(), filename: "test.lcp".into() }),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let globals = autoshade::xmp::global_export_losses(&recipe);
+        assert_eq!(globals, ["lens_profile_vignette"]);
+        for lang in [Lang::En, Lang::Zh] {
+            let line = xmp_loss_line(lang, &[], &globals).expect("the calibration is disclosed");
+            assert!(line.contains(tr(lang, K_DEVELOP_VIGNETTING)), "{line}");
+            assert!(!line.contains("lens_profile_vignette"), "{line}");
+        }
+        assert!(!xmp_loss_interrupts(&[], &globals));
+
+        recipe.lens_profile.adobe = None;
+        recipe.lens_profile_vignetting_scale = 50.0;
+        let globals = autoshade::xmp::global_export_losses(&recipe);
+        assert!(globals.contains(&"lens_profile_vignetting_scale"));
+        assert!(xmp_loss_interrupts(&[], &globals));
+    }
+
     /// R24 round-end MED-2: the same sentence, said in two different VOICES.
     ///
     /// `base_curve` is stamped on every RAW open, so the global bucket is

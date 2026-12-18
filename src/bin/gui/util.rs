@@ -530,6 +530,7 @@ pub(crate) fn xmp_loss_line(
         parts.push(match *g {
             "base_curve" => tr(lang, K_GUI_CAMERA_BASE_CURVE).to_string(),
             "lens_profile" => tr(lang, K_GUI_LENS_PROFILE_CORRECTION).to_string(),
+            "lens_profile_vignette" => tr(lang, K_DEVELOP_VIGNETTING).to_string(),
             "colour_field" => tr(lang, K_GUI_COLOUR_FIELD).to_string(),
             "pixel_layers" => tr(lang, K_GUI_FILL_LAYERS).to_string(),
             "lens_blur" => tr(lang, K_GUI_LENS_BLUR).to_string(),
