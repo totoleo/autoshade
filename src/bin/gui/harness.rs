@@ -659,7 +659,14 @@ pub(crate) fn full_window_shot(app: &mut crate::AutoShadeApp, theme: crate::them
         })
         .collect();
     let photo = egui::ColorImage::new([w, h], px);
-    app.editor_mut().plates_mut().after_tex = Some(ctx.load_texture("shot-photo", photo, egui::TextureOptions::LINEAR));
+    let texture = ctx.load_texture("shot-photo", photo, egui::TextureOptions::LINEAR);
+    app.editor_mut().plates_mut().before_tex = Some(texture.clone());
+    app.editor_mut().plates_mut().after_tex = Some(texture);
+    loaded_window_shot(app, &Ctx::from_ref(&ctx), size)
+}
+
+pub(crate) fn loaded_window_shot(app: &mut crate::AutoShadeApp, context: &Ctx, size: Sz) -> image::RgbaImage {
+    let ctx = &context.0;
     let ppp = 1.5;
     let mut tex = ShotTextures::default();
     let mut last = None;

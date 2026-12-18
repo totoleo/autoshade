@@ -182,3 +182,91 @@
         }
     }
 
+    /// Run the desktop open, develop, save and export workers on an isolated RAW copy.
+    #[test]
+    #[ignore = "requires AUTOSHADE_TEST_RAW and AUTOSHADE_SHOT_DIR"]
+    fn a_real_raw_round_trips_through_the_desktop() {
+        fn settle_photo(app: &mut AutoShadeApp, ctx: &harness::Ctx) {
+            let start = Instant::now();
+            loop {
+                app.poll_workers(ctx);
+                let ready = !app.workspace().busy() && !app.workspace().open().open_in_flight
+                    && app.workspace().open().source_part_inflight.is_none()
+                    && !app.editor().scheduler().inflight;
+                if ready && !app.editor().session().dirty {
+                    break;
+                }
+                if ready {
+                    app.commands().start_redevelop();
+                }
+                assert!(start.elapsed() < Duration::from_secs(180), "{}", app.workspace().status());
+                std::thread::sleep(Duration::from_millis(15));
+            }
+            assert!(app.editor().scheduler().count > 0, "{}", app.workspace().status());
+        }
+        let raw = PathBuf::from(std::env::var_os("AUTOSHADE_TEST_RAW").unwrap());
+        assert!(raw.is_file() && autoshade::decode::is_raw(&raw));
+        let original = autoshade::describe::frame_digest(&raw).unwrap();
+        let root = PathBuf::from(std::env::var_os("AUTOSHADE_SHOT_DIR").unwrap());
+        std::fs::create_dir_all(&root).unwrap();
+        let run = root.join(new_variant_id());
+        std::fs::create_dir(&run).unwrap();
+        let date = raw.parent().unwrap().file_name().unwrap();
+        let dir = run.join(date).join(raw.file_stem().unwrap());
+        std::fs::create_dir_all(&dir).unwrap();
+        let temp = run.join("input").join(date);
+        std::fs::create_dir_all(&temp).unwrap();
+        let src = temp.join(raw.file_name().unwrap());
+        std::fs::copy(&raw, &src).unwrap();
+        let dev = autoshade::store::develop_dir(&src);
+        std::fs::create_dir_all(&dev).unwrap();
+        let _scrub = Scrub(vec![run.join("input"), dev]);
+        let target = autoshade::store::recipe_target(&src);
+        let legacy = r#"{"version":3,"coord_era":2,"schema_era":2,"masks":[{"name":"sky","mask":{"kind":"linear","zero_x":0.5,"zero_y":0.2,"full_x":0.5,"full_y":0.8},"temperature":48.0,"tint":-20.0}]}"#;
+        std::fs::write(&target, legacy).unwrap();
+        let open = || {
+            let mut app = AutoShadeApp::default().but_lang(Lang::Zh);
+            let ctx = harness::Ctx::new();
+            crate::theme::install_fonts(&ctx);
+            crate::theme::install_theme(&ctx, crate::theme::ThemePref::Dark);
+            app.workspace_mut().genai_mut().preview_edge = 1280;
+            app.commands().open_path(src.clone());
+            settle_photo(&mut app, &ctx);
+            assert_eq!(app.editor().photo().src_path.as_ref(), Some(&src));
+            let recipe = &app.editor().doc().recipe;
+            assert_eq!(recipe.masks.len(), 1);
+            assert!((recipe.masks[0].temperature - 25.6).abs() < 0.001);
+            assert!((recipe.masks[0].tint + 10.0).abs() < 0.001);
+            (app, ctx)
+        };
+        let (mut app, ctx) = open();
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), legacy);
+        let initial = app.workspace().chrome().last_rgb.clone().unwrap();
+        app.editor_mut().doc_mut().recipe.contrast = 18.0;
+        app.editor_mut().session_mut().dirty = true;
+        settle_photo(&mut app, &ctx);
+        let edited = app.workspace().chrome().last_rgb.clone().unwrap();
+        assert!(initial.as_raw() != edited.as_raw());
+        app.commands().save_xmp();
+        assert!(!app.editor().unsaved_marker_dirty(), "{}", app.workspace().status());
+        let saved: EditRecipe = serde_json::from_slice(&std::fs::read(&target).unwrap()).unwrap();
+        assert_eq!(saved.mask_wb_era, autoshade::recipe::MASK_WB_ERA);
+        assert_eq!(saved.contrast, 18.0);
+        assert!(autoshade::store::xmp_target(&src).metadata().unwrap().len() > 0);
+        drop(app);
+        let (mut app, ctx) = open();
+        assert_eq!(app.editor().doc().recipe.contrast, 18.0);
+        assert!(app.workspace().chrome().last_rgb.as_ref().unwrap() == &edited, "reopen changed the preview");
+        assert!(!app.commands().start_render_to(src.clone()), "overwriting the RAW must be refused");
+        assert!(app.workspace().chrome().toasts.iter().any(|t| t.kind == ToastKind::Error));
+        let export = dir.join("developed.jpg");
+        assert!(app.commands().start_render_to(export.clone()), "{}", app.workspace().status());
+        settle_photo(&mut app, &ctx);
+        let delivered = image::open(export).expect("the retry delivered a decodable JPEG");
+        assert!(delivered.width() >= edited.width() && delivered.height() >= edited.height());
+        assert_eq!(autoshade::describe::frame_digest(&src).unwrap(), original);
+        assert_eq!(autoshade::describe::frame_digest(&raw).unwrap(), original);
+        app.workspace_mut().view_mut().mode = ViewMode::SideBySide;
+        loaded_window_shot(&mut app, &ctx, sz(1440.0, 900.0)).save(dir.join("compare.png")).unwrap();
+        eprintln!("reopened {}x{} and exported {}x{}", edited.width(), edited.height(), delivered.width(), delivered.height());
+    }
