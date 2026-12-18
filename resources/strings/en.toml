@@ -1585,3 +1585,8 @@ check_automatically = "Check for updates automatically"
 auto_help = "At most once a day, AutoShade asks GitHub which version is the latest. The request carries the program's name and version and nothing else; nothing is downloaded or installed."
 env_off_note = "Turned off by the AUTOSHADE_NO_UPDATE_CHECK environment variable."
 toast_available = "AutoShade {version} is available — see Settings → Updates."
+
+[variants]
+master_unavailable = "The variant master could not be loaded. The original photo is shown. Saving keeps the link."
+master_missing = "No master was recorded for this variant. The original photo is shown."
+repaired = "Restored {restored} variant types and removed {removed} duplicate originals. Press Ctrl+S to save."

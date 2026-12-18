@@ -446,28 +446,13 @@ pub(crate) fn on_opened(&mut self, ctx: &Ctx, lang: Lang, boxed: Box<anyhow::Res
                         // Disk truth for the per-frame ● comparison —
                         // captured BEFORE the stash override below.
                         self.editor.session_mut().hist.pixels_on_disk = baked.as_ref().map(|(_, o, _)| o.clone());
-                        // A RECORDED master that arrived as None failed to
-                        // decode/resolve in the worker (it only eprintln'd
-                        // there) — a desktop-launched GUI would otherwise
-                        // show an apparently normal un-retouched open with
-                        // no in-app trace.
-                        // has_pixel_source, NOT read_pixel_source: the
-                        // latter answers None for "nothing recorded" AND
-                        // for "recorded but broken", so asking it again
-                        // here made the toast unreachable for the two
-                        // commonest causes — a deleted/moved master and a
-                        // corrupt pixels.json. Those are precisely the
-                        // cases the user must be told about.
-                        if baked.is_none()
-                            && let Some(p) = self.editor.photo().src_path.as_deref()
-                            && autoshade::store::has_pixel_source(p)
-                        {
-                            let t = tr(
-                                lang,
-                                K_CANVAS_THE_SAVED_RETOUCH_MASTER_COULD_NOT_BE_LOADED_OPE,
-                            );
-                            self.workspace.toast(ToastKind::Error, t);
-                        }
+                        // Keep the saved class and link when a variant master
+                        // fails to decode. A stash can supply its own master.
+                        let master_failed = baked.is_none()
+                            && self.editor.photo().src_path.as_deref().is_some_and(autoshade::store::has_pixel_source);
+                        let lost_master = self.editor.photo().src_path.as_deref()
+                            .filter(|_| master_failed)
+                            .and_then(autoshade::store::recorded_pixel_source);
                         let mut pixels: Option<BakedBase> = baked;
                         // The stashed active card's master when its decode
                         // was still IN FLIGHT at navigate-away: origin
@@ -477,13 +462,7 @@ pub(crate) fn on_opened(&mut self, ctx: &Ctx, lang: Lang, boxed: Box<anyhow::Res
                         let mut pending_master: Option<PathBuf> = None;
                         let mut stash_others: Vec<StashedVariant> = Vec::new();
                         let mut stash_active_pos = 0usize;
-                        // The ACTIVE card's three-valued kind, whichever
-                        // authority supplies it: the session stash below,
-                        // or the persisted strip record read further down
-                        // (`Fitted` is source-based, so it has no pixels
-                        // arm to ride back on — without this the card
-                        // reopened renamed 「▣ 原片」).
-                        let mut active_kind = VariantKind::Original;
+                        let mut saved_kind = None;
                         // …and its identity + name, from the same two
                         // authorities (R24-2, hop 6 of 6). The default is
                         // the FIXED base-negative id: the common photo
@@ -496,7 +475,7 @@ pub(crate) fn on_opened(&mut self, ctx: &Ctx, lang: Lang, boxed: Box<anyhow::Res
                             self.editor.photo().src_path.as_ref().and_then(|p| self.workspace.open_mut().nav_stash.remove(p))
                         {
                             recipe = st.recipe;
-                            active_kind = st.kind;
+                            saved_kind = Some(st.kind);
                             active_id = st.id;
                             active_name = st.name;
                             pixels = match (st.base, st.origin) {
@@ -560,7 +539,7 @@ pub(crate) fn on_opened(&mut self, ctx: &Ctx, lang: Lang, boxed: Box<anyhow::Res
                             // `VariantKind::is_source_based` now, so a
                             // new kind cannot inherit the answer.
                             if let Some(p) = self.editor.photo().src_path.clone() {
-                                let mut relooked = active_kind.is_source_based()
+                                let mut relooked = st.kind.is_source_based()
                                     && autoshade::pipeline::repair_pre_era_base_curve(
                                         &p, &mut recipe,
                                     )
@@ -610,25 +589,7 @@ pub(crate) fn on_opened(&mut self, ctx: &Ctx, lang: Lang, boxed: Box<anyhow::Res
                             _ => None,
                         };
                         if !from_stash && let Some(rec) = &disk_strip {
-                            if rec.active_kind == "fitted" {
-                                // Fitted is source-based — its pixels arm,
-                                // when it has one (the negative's in-place
-                                // master, inherited at the fit), says
-                                // `inplace` like the ▣ card's and cannot
-                                // name the kind; without this the card
-                                // cold-reopened renamed 「▣ 原片」. A recorded
-                                // "generated" needs no hand here: the baked
-                                // pixels arm below upgrades the card exactly
-                                // when the master really decoded.
-                                active_kind = VariantKind::Fitted;
-                            } else if rec.active_kind == "edited" {
-                                // An edited card rides the pixels arm
-                                // below like the generated card it forked
-                                // from (the same AI raster); the arm needs
-                                // the WORD to keep it from reopening as
-                                // the pristine ✨ card.
-                                active_kind = VariantKind::Edited;
-                            }
+                            saved_kind = VariantKind::from_store_str(&rec.active_kind);
                             // The persisted strip is also where the active
                             // card's identity + name live (R24-2); a record
                             // written before those fields existed mints one.
@@ -637,21 +598,16 @@ pub(crate) fn on_opened(&mut self, ctx: &Ctx, lang: Lang, boxed: Box<anyhow::Res
                             );
                             active_name = rec.active_name.clone();
                         }
+                        let pixel_flag = pixels.as_ref().map(|(_, _, generated)| *generated)
+                            .or_else(|| lost_master.as_ref().filter(|_| !from_stash).map(|(_, generated)| *generated));
+                        let active_kind = crate::logic::cards::restored_kind(saved_kind, pixel_flag);
+                        let image_missing = !from_stash && pixels.is_none() && !master_failed
+                            && (active_kind.on_ai_pixels() || active_kind.is_remade_negative());
                         self.editor.doc_mut().recipe = recipe.clone();
                         self.editor.analysis_mut().rationale = recipe.rationale.clone();
                         self.editor.analysis_mut().rationale_notes.clear(); // disk restore carries no typed notes
                         self.editor.doc_mut().variants = vec![Variant {
-                            // A PENDING master keeps its stashed kind: the
-                            // Fitted-or-Original collapse renamed a still-
-                            // decoding Generated card to 「▣ 原片」, and a
-                            // save then persisted that lie.
-                            kind: if pending_master.is_some() {
-                                active_kind
-                            } else if active_kind == VariantKind::Fitted {
-                                VariantKind::Fitted
-                            } else {
-                                VariantKind::Original
-                            },
+                            kind: active_kind,
                             id: active_id,
                             name: active_name,
                             recipe,
@@ -694,17 +650,6 @@ pub(crate) fn on_opened(&mut self, ctx: &Ctx, lang: Lang, boxed: Box<anyhow::Res
                             if let Some(v) = self.editor.doc_mut().variants.get_mut(0) {
                                 v.base = Some(bimg.clone());
                                 v.origin = Some(borigin);
-                                if generated {
-                                    // The record's word tells the pristine
-                                    // ✨ card from a ✎ develop over the
-                                    // same raster; a record that predates
-                                    // the split is normalised below.
-                                    v.kind = if active_kind == VariantKind::Edited {
-                                        VariantKind::Edited
-                                    } else {
-                                        VariantKind::Generated
-                                    };
-                                }
                             }
                             if generated {
                                 self.editor.doc_mut().recipe.strip_baked_start();
@@ -735,6 +680,24 @@ pub(crate) fn on_opened(&mut self, ctx: &Ctx, lang: Lang, boxed: Box<anyhow::Res
                             self.editor.set_before(&mut self.workspace, ctx, &bimg, &start);
                             self.editor.photo_mut().base_preview = Some(bimg);
                             self.workspace.rebind_paint_canvas(self.lang, bw, bh);
+                        }
+                        if !from_stash && master_failed {
+                            let message = match lost_master {
+                                Some((path, _)) if active_kind != VariantKind::Original || path.exists() => {
+                                    self.editor.doc_mut().variants[0].origin = Some(path.clone());
+                                    self.editor.session_mut().hist.pixels_on_disk = Some(path);
+                                    tr(lang, K_VARIANTS_MASTER_UNAVAILABLE).to_string()
+                                }
+                                Some((path, _)) => trf(
+                                    lang,
+                                    K_LANDING_THE_ORIGINAL_CARD_S_RETOUCH_MASTER_WAS_DELETED_T,
+                                    &[("path", &path.display().to_string())],
+                                ),
+                                None => tr(lang, K_CANVAS_THE_SAVED_RETOUCH_MASTER_COULD_NOT_BE_LOADED_OPE).to_string(),
+                            };
+                            self.workspace.toast(ToastKind::Error, message);
+                        } else if image_missing {
+                            self.workspace.toast(ToastKind::Error, tr(lang, K_VARIANTS_MASTER_MISSING));
                         }
                         if let Some(o) = pending_master.clone() {
                             // Re-attach the surviving identity and re-arm
@@ -811,6 +774,19 @@ pub(crate) fn on_opened(&mut self, ctx: &Ctx, lang: Lang, boxed: Box<anyhow::Res
                                 );
                                 self.workspace.toast(ToastKind::Error, t);
                             }
+                        }
+                        let doc = self.editor.doc_mut();
+                        let repair = crate::logic::cards::repair_lost_kinds(&mut doc.variants, &mut doc.active);
+                        if repair.active_removed {
+                            self.load_active(ctx);
+                        }
+                        if repair.removed > 0 || repair.restored > 0 {
+                            let message = trf(
+                                lang,
+                                K_VARIANTS_REPAIRED,
+                                &[("restored", &repair.restored.to_string()), ("removed", &repair.removed.to_string())],
+                            );
+                            self.workspace.toast(ToastKind::Success, message);
                         }
                         // The AI-card invariant, restored at the door
                         // (2026-09-13): a record that predates the split

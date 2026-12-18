@@ -345,7 +345,7 @@ pub(crate) fn start_ai_denoise(&mut self) {
             return;
         }
         let lang = self.lang; // pre-spawn UI statuses only; results land as FACTS (L12#4)
-        let Some(out) = unique_out(&path, "denoise") else {
+        let Some(out) = unique_out(&path, autoshade::store::DENOISE_MASTER_TAG) else {
             self.workspace.set_status(tr(lang, K_ACTIONS_OVER_999_RETOUCH_MASTERS_FOR_THIS_PHOTO_CLEAN_UP).into());
             return;
         };
@@ -400,7 +400,7 @@ pub(crate) fn start_stack(&mut self, extra: Vec<PathBuf>) {
             return;
         }
         let lang = self.lang; // pre-spawn UI statuses only; results land as FACTS (L12#4)
-        let Some(out) = unique_out(&path, "stack") else {
+        let Some(out) = unique_out(&path, autoshade::store::STACK_MASTER_TAG) else {
             self.workspace.set_status(tr(lang, K_ACTIONS_OVER_999_RETOUCH_MASTERS_FOR_THIS_PHOTO_CLEAN_UP).into());
             return;
         };

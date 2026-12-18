@@ -118,7 +118,7 @@ impl PanelView<'_, '_> {
         // keeps burned rather than the card recoverable).
         let armed = self.workspace.cards().variant_delete_confirm == Some(i);
         if self.editor.doc().variants.len() > 1
-            && kind != VariantKind::Original
+            && self.editor.original_index() != Some(i)
             && glyph(ui, true, if armed { "✕?" } else { "✕" })
                 .on_hover_text(if armed {
                     tr(lang, K_DEVELOP_CLICK_AGAIN_TO_DELETE_THIS_VARIANT_IT_CANNOT_BE)
@@ -130,7 +130,7 @@ impl PanelView<'_, '_> {
             act = Some(VariantAction::Delete(i));
         }
         #[cfg(test)]
-        if self.editor.doc().variants.len() > 1 && kind != VariantKind::Original {
+        if self.editor.doc().variants.len() > 1 && self.editor.original_index() != Some(i) {
             drawn.push(if armed { "✕?" } else { "✕" });
         }
         #[cfg(test)]

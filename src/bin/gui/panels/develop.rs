@@ -505,7 +505,7 @@ impl Commands<'_> {
                         // Indented under the label so the two lines read as
                         // one row rather than as two entries.
                         let has_actions =
-                            i == active_i || (n_var > 1 && kind != VariantKind::Original);
+                            i == active_i || (n_var > 1 && self.editor.original_index() != Some(i));
                         if has_actions {
                             ui.row(|ui| {
                                 ui.gap(SPACE_LG);

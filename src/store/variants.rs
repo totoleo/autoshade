@@ -2,8 +2,8 @@
 
 use super::*;
 
-/// One BACKGROUND variant in a [`VariantsRecord`]: its kind
-/// ("original" | "generated" | "fitted" | "edited" | "denoised"), the variant's full develop recipe,
+/// One BACKGROUND variant in a [`VariantsRecord`]: its kind from
+/// [`CARD_KIND_WORDS`], the variant's full develop recipe,
 /// and its baked raster origin when the variant is pixel-based. Base pixels
 /// are NOT stored — they re-decode from `origin`; source-based variants
 /// re-develop the shared source.
@@ -70,8 +70,14 @@ pub struct VariantsRecord {
 /// pixels: a generated card is immutable, so any non-neutral develop on AI
 /// pixels is an edited card — [`ActiveWrite::DevelopOnAiPixels`] is how a
 /// writer without a live strip states that.
+pub const CARD_KIND_WORDS: [&str; 6] = ["original", "generated", "fitted", "edited", "denoised", "stacked"];
+
+/// Master filenames can restore a lost kind in older variant records.
+pub const DENOISE_MASTER_TAG: &str = "denoise";
+pub const STACK_MASTER_TAG: &str = "stack";
+
 fn known_variant_kind(kind: &str) -> bool {
-    matches!(kind, "original" | "generated" | "fitted" | "edited" | "denoised")
+    CARD_KIND_WORDS.contains(&kind)
 }
 
 /// Persist the strip record. Origins inside the develop dir are stored by

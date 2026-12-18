@@ -220,7 +220,9 @@ pub(crate) fn delete_variant(&mut self, idx: usize, ctx: &Ctx) {
         self.workspace.toast(ToastKind::Error, t);
         return;
     }
-    if self.editor.doc().variants.len() <= 1 || idx >= self.editor.doc().variants.len() {
+    if self.editor.doc().variants.len() <= 1 || idx >= self.editor.doc().variants.len()
+        || self.editor.original_index() == Some(idx)
+    {
         return;
     }
     // ARM, then act (R24-4). Deleting a card is IRREVERSIBLE in a way

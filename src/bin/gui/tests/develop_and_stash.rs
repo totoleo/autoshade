@@ -969,3 +969,158 @@
         assert!(carried(&from_xmp), "the stored .xmp: {:?}", from_xmp.masks);
         assert!(carried(&batch(&src).0), "…and its batch twin");
     }
+
+    fn saved_strip_fixture(
+        tag: &str,
+        active_kind: &str,
+        master: Option<(&str, bool, bool)>,
+    ) -> (AutoShadeApp, PathBuf, Option<PathBuf>, Scrub) {
+        let dir = std::env::temp_dir().join(format!("autoshade-gui-card-kind-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = dir.join(format!("_gui_card_kind_{tag}.ARW"));
+        let dev = autoshade::store::develop_dir(&src);
+        let _ = std::fs::remove_dir_all(&dev);
+        std::fs::create_dir_all(&dev).unwrap();
+        let scrub = Scrub(vec![dir.clone(), dev.clone()]);
+        std::fs::write(autoshade::store::recipe_target(&src), serde_json::to_string(&EditRecipe::default()).unwrap()).unwrap();
+        let master = master.map(|(file, generated, on_disk)| {
+            let path = std::path::absolute(dir.join(format!("_gui_card_kind_{tag}.{file}"))).unwrap();
+            if on_disk {
+                image::DynamicImage::new_rgb8(6, 4).save(&path).unwrap();
+            }
+            autoshade::store::write_pixel_source(&src, &path, generated).unwrap();
+            path
+        });
+        if !active_kind.is_empty() {
+            autoshade::store::write_variants(
+                &src,
+                &autoshade::store::VariantsRecord {
+                    extra: Default::default(),
+                    v: 1,
+                    active_kind: active_kind.into(),
+                    active_pos: 1,
+                    active_id: Some("card-b".into()),
+                    active_name: None,
+                    others: vec![autoshade::store::VariantEntry {
+                        extra: Default::default(),
+                        kind: "original".into(),
+                        recipe: EditRecipe { contrast: 4.0, ..Default::default() },
+                        origin: None,
+                        id: Some(ORIGINAL_VARIANT_ID.into()),
+                        name: None,
+                    }],
+                },
+            )
+            .unwrap();
+        }
+        let mut app = AutoShadeApp::default();
+        app.editor_mut().photo_mut().src_path = Some(src.clone());
+        (app, src, master, scrub)
+    }
+
+    fn land_cold_open(app: &mut AutoShadeApp, ctx: &harness::Ctx, src: &std::path::Path) {
+        let baked = autoshade::store::read_pixel_source(src)
+            .map(|(origin, generated)| (Arc::new(image::open(&origin).unwrap()), origin, generated));
+        app.services().tx
+            .send(Msg::Opened(Box::new(Ok((
+                Arc::new(image::DynamicImage::new_rgb8(6, 4)),
+                Default::default(),
+                Default::default(),
+                None,
+                baked,
+                (1280, None, None),
+                None,
+            )))))
+            .unwrap();
+        app.poll_workers(ctx);
+    }
+
+    #[test]
+    fn a_remade_negative_reopens_and_saves_under_its_own_kind() {
+        for kind in [VariantKind::Denoised, VariantKind::Stacked] {
+            let word = kind.store_str();
+            let (mut app, src, master, _scrub) = saved_strip_fixture(word, word, Some(("master.png", false, true)));
+            land_cold_open(&mut app, &harness::Ctx::new(), &src);
+            assert_eq!(strip_kinds(&app), vec![VariantKind::Original, kind]);
+            let card = app.editor().active_variant().unwrap();
+            assert_eq!(card.origin, master);
+            assert!(card.base.is_some());
+            assert_eq!(card.id, "card-b");
+            assert!(!app.editor().unsaved_marker_dirty());
+            app.editor_mut().doc_mut().recipe.contrast = 6.0;
+            app.commands().save_xmp();
+            let saved: EditRecipe = serde_json::from_slice(&std::fs::read(autoshade::store::recipe_target(&src)).unwrap()).unwrap();
+            assert_eq!(saved.contrast, 6.0, "{}", app.workspace().status());
+            assert_eq!(saved_strip_of(&src).active_kind, word);
+            assert_eq!(autoshade::store::read_pixel_source(&src).map(|p| p.0), master);
+        }
+    }
+
+    #[test]
+    fn a_missing_master_retains_its_saved_identity_and_link_through_save() {
+        for kind in [VariantKind::Generated, VariantKind::Edited, VariantKind::Denoised, VariantKind::Stacked] {
+            let word = kind.store_str();
+            let (mut app, src, master, _scrub) =
+                saved_strip_fixture(&format!("missing-{word}"), word, Some(("gone.png", kind.on_ai_pixels(), false)));
+            let link = autoshade::store::pixel_source_path(&src);
+            let before = std::fs::read(&link).unwrap();
+            land_cold_open(&mut app, &harness::Ctx::new(), &src);
+            assert_eq!(strip_kinds(&app), vec![VariantKind::Original, kind]);
+            let card = app.editor().active_variant().unwrap();
+            assert_eq!(card.origin, master);
+            assert!(card.base.is_none());
+            assert_eq!(card.id, "card-b");
+            assert!(app.workspace().chrome().toasts.iter().any(|t| t.kind == ToastKind::Error));
+            assert!(!app.editor().unsaved_marker_dirty());
+            if !kind.on_ai_pixels() {
+                app.editor_mut().doc_mut().recipe.contrast = 5.0;
+            }
+            app.editor_mut().active_variant_mut().unwrap().name = Some("saved".into());
+            app.commands().save_xmp();
+            assert_eq!(std::fs::read(&link).unwrap(), before, "{word}");
+            let saved = saved_strip_of(&src);
+            assert_eq!(saved.active_name.as_deref(), Some("saved"), "{}", app.workspace().status());
+            assert_eq!(saved.active_kind, word);
+            assert_eq!(saved.active_id.as_deref(), Some("card-b"));
+
+            image::DynamicImage::new_rgb8(6, 4).save(master.as_ref().unwrap()).unwrap();
+            let mut reopened = AutoShadeApp::default();
+            reopened.editor_mut().photo_mut().src_path = Some(src.clone());
+            land_cold_open(&mut reopened, &harness::Ctx::new(), &src);
+            let card = reopened.editor().active_variant().unwrap();
+            assert_eq!(card.kind, kind);
+            assert_eq!(card.origin, master);
+            assert!(card.base.is_some());
+            assert_eq!(card.name.as_deref(), Some("saved"));
+        }
+    }
+
+    #[test]
+    fn a_duplicate_original_with_distinct_edits_can_only_be_deleted_explicitly() {
+        let (mut app, src, _, _scrub) = saved_strip_fixture("distinct", "original", None);
+        let ctx = harness::Ctx::new();
+        land_cold_open(&mut app, &ctx, &src);
+        assert_eq!(strip_kinds(&app), vec![VariantKind::Original, VariantKind::Original]);
+        assert_eq!(app.editor().original_index(), Some(0));
+        for _ in 0..2 {
+            app.commands().delete_variant(0, &ctx);
+        }
+        assert_eq!(app.editor().doc().variants.len(), 2);
+        assert_eq!(app.workspace().cards().variant_delete_confirm, None);
+        app.commands().delete_variant(1, &ctx);
+        assert_eq!(app.editor().doc().variants.len(), 2);
+        app.commands().delete_variant(1, &ctx);
+        assert_eq!(app.editor().doc().variants.len(), 1);
+        assert_eq!(app.editor().active_variant().unwrap().id, ORIGINAL_VARIANT_ID);
+        assert_eq!(app.editor().doc().recipe.contrast, 4.0);
+        assert_eq!(saved_strip_of(&src).active_id.as_deref(), Some("card-b"));
+    }
+
+    #[test]
+    fn a_missing_pixel_record_keeps_its_variant_and_reports_the_loss() {
+        let (mut app, src, _, _scrub) = saved_strip_fixture("unrecorded", "stacked", None);
+        land_cold_open(&mut app, &harness::Ctx::new(), &src);
+        assert_eq!(strip_kinds(&app), vec![VariantKind::Original, VariantKind::Stacked]);
+        assert!(app.workspace().chrome().toasts.iter().any(|t| t.kind == ToastKind::Error));
+    }

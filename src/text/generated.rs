@@ -1551,8 +1551,11 @@ pub const K_UPDATE_CHECK_CHECK_AUTOMATICALLY: Key = Key::Resource(1533);
 pub const K_UPDATE_CHECK_AUTO_HELP: Key = Key::Resource(1534);
 pub const K_UPDATE_CHECK_ENV_OFF_NOTE: Key = Key::Resource(1535);
 pub const K_UPDATE_CHECK_TOAST_AVAILABLE: Key = Key::Resource(1536);
+pub const K_VARIANTS_MASTER_UNAVAILABLE: Key = Key::Resource(1537);
+pub const K_VARIANTS_MASTER_MISSING: Key = Key::Resource(1538);
+pub const K_VARIANTS_REPAIRED: Key = Key::Resource(1539);
 
-pub(crate) static EN: [&str; 1537] = [
+pub(crate) static EN: [&str; 1540] = [
     "A pristine ✨ AI generated card has no develop to snapshot — move a slider to start an ✎ Edited AI image card, or run 「Reverse-fit」",
     "A recipe named 「{name}」 already exists",
     "A recipe needs a name",
@@ -3090,9 +3093,12 @@ pub(crate) static EN: [&str; 1537] = [
     "At most once a day, AutoShade asks GitHub which version is the latest. The request carries the program's name and version and nothing else; nothing is downloaded or installed.",
     "Turned off by the AUTOSHADE_NO_UPDATE_CHECK environment variable.",
     "AutoShade {version} is available — see Settings → Updates.",
+    "The variant master could not be loaded. The original photo is shown. Saving keeps the link.",
+    "No master was recorded for this variant. The original photo is shown.",
+    "Restored {restored} variant types and removed {removed} duplicate originals. Press Ctrl+S to save.",
 ];
 
-pub(crate) static ZH_HANS: [&str; 1537] = [
+pub(crate) static ZH_HANS: [&str; 1540] = [
     "原样的「✨ AI 生成」卡没有可存的显影——动一下滑杆就会开出「✎ 生图编辑」卡，或者跑「反推」",
     "已经有一份叫「{name}」的配方",
     "配方需要一个名字",
@@ -4630,9 +4636,12 @@ pub(crate) static ZH_HANS: [&str; 1537] = [
     "AutoShade 每天最多向 GitHub 查询一次最新版本号。请求里只有程序名和版本号，别的什么都不带；不会下载或安装任何东西。",
     "已被环境变量 AUTOSHADE_NO_UPDATE_CHECK 关闭。",
     "AutoShade {version} 已发布——见「设置 → 更新」。",
+    "变体母版无法加载，当前显示原片。保存时保留母版链接。",
+    "此变体没有母版记录，当前显示原片。",
+    "已恢复 {restored} 个变体类型，移除 {removed} 个重复原片。按 Ctrl+S 保存。",
 ];
 
-pub static NAMES: [&str; 1537] = [
+pub static NAMES: [&str; 1540] = [
     "actions.a_pristine_ai_generated_card_has_no_develop_to_s",
     "actions.a_recipe_named_already_exists",
     "actions.a_recipe_needs_a_name",
@@ -6170,9 +6179,12 @@ pub static NAMES: [&str; 1537] = [
     "update_check.auto_help",
     "update_check.env_off_note",
     "update_check.toast_available",
+    "variants.master_unavailable",
+    "variants.master_missing",
+    "variants.repaired",
 ];
 
-pub static PLACEHOLDERS: [&[&str]; 1537] = [
+pub static PLACEHOLDERS: [&[&str]; 1540] = [
     &[],
     &["name"],
     &[],
@@ -7710,6 +7722,9 @@ pub static PLACEHOLDERS: [&[&str]; 1537] = [
     &[],
     &[],
     &["version"],
+    &[],
+    &[],
+    &["removed", "restored"],
 ];
 
 /// Every rationale note template, in the default locale's order.

@@ -3771,9 +3771,10 @@ fn backup_snapshot_is_a_copy_and_freezes_rasters() {
             pixel_bytes
         );
 
+        assert!(!CARD_KIND_WORDS.contains(&"collage"), "the test needs an unknown kind");
         let variants = serde_json::json!({
             "v": 1,
-            "active_kind": "stacked",
+            "active_kind": "collage",
             "active_pos": 0,
             "others": [{
                 "kind": "original",

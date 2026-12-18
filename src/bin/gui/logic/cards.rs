@@ -4,12 +4,85 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::model::{Variant, VariantKind};
+use crate::model::{ORIGINAL_VARIANT_ID, Variant, VariantKind};
 
 /// Where this photo's base negative sits in the strip — `None` when the strip
 /// has none (a cold restore can list a fitted active card and no Original).
 pub(crate) fn original_index(variants: &[Variant]) -> Option<usize> {
-    variants.iter().position(|v| v.kind == VariantKind::Original)
+    let originals = || variants.iter().enumerate().filter(|(_, v)| v.kind == VariantKind::Original);
+    originals()
+        .find(|(_, v)| v.id == ORIGINAL_VARIANT_ID)
+        .or_else(|| originals().find(|(_, v)| v.origin.is_none()))
+        .or_else(|| originals().next())
+        .map(|(index, _)| index)
+}
+
+/// A recorded kind distinguishes variants that use the same class of pixels.
+/// A contradictory pixel record is authoritative about that class alone.
+pub(crate) fn restored_kind(saved: Option<VariantKind>, generated: Option<bool>) -> VariantKind {
+    match (saved, generated) {
+        (Some(kind), Some(flag)) if kind.on_ai_pixels() != flag => {
+            if flag { VariantKind::Generated } else { VariantKind::Original }
+        }
+        (Some(kind), _) => kind,
+        (None, Some(true)) => VariantKind::Generated,
+        (None, _) => VariantKind::Original,
+    }
+}
+
+fn kind_named_by_master(origin: &Path) -> Option<VariantKind> {
+    let stem = origin.file_name()?.to_str()?.strip_suffix(".png")?;
+    let (_, tag) = stem.rsplit_once('.')?;
+    let tag = match tag.rsplit_once('-') {
+        Some((tag, suffix)) if !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit()) => tag,
+        _ => tag,
+    };
+    match tag {
+        autoshade::store::DENOISE_MASTER_TAG => Some(VariantKind::Denoised),
+        autoshade::store::STACK_MASTER_TAG => Some(VariantKind::Stacked),
+        _ => None,
+    }
+}
+
+#[derive(Default, Debug, PartialEq)]
+pub(crate) struct StripRepair {
+    pub restored: usize,
+    pub removed: usize,
+    pub active_removed: bool,
+}
+
+/// Older saves can label a second variant as the base negative. Only discard
+/// unnamed duplicates with neither their own pixels nor distinct edits.
+/// The caller keeps the saved strip intact until the user saves.
+pub(crate) fn repair_lost_kinds(strip: &mut Vec<Variant>, active: &mut usize) -> StripRepair {
+    let mut repair = StripRepair::default();
+    let Some(mut base) = original_index(strip) else { return repair };
+    for i in (0..strip.len()).rev() {
+        let v = &strip[i];
+        if i == base || v.kind != VariantKind::Original {
+            continue;
+        }
+        if let Some(kind) = v.origin.as_deref().and_then(kind_named_by_master) {
+            strip[i].kind = kind;
+            repair.restored += 1;
+        } else if v.origin.is_none() && v.base.is_none() && v.name.is_none()
+            && strip[base].origin.is_none() && strip[base].base.is_none()
+            && v.recipe == strip[base].recipe
+        {
+            strip.remove(i);
+            if i < base {
+                base -= 1;
+            }
+            if *active == i {
+                repair.active_removed = true;
+                *active = base;
+            } else if *active > i {
+                *active -= 1;
+            }
+            repair.removed += 1;
+        }
+    }
+    repair
 }
 
 fn remade_negative(v: &Variant) -> bool {
@@ -187,5 +260,69 @@ mod tests {
         let strip = [card(VariantKind::Original, "o", Some("in-place.png")), card(VariantKind::Denoised, "d", Some("d.png"))];
         assert_eq!(fit_source_index(&strip, 0, None), Some(1), "the remade master outranks the Original");
         assert_eq!(fit_negative(&strip, 0, None), Some(PathBuf::from("d.png")));
+    }
+
+    #[test]
+    fn the_store_and_strip_accept_the_same_kinds() {
+        use VariantKind::*;
+        let kinds = [Original, Generated, Fitted, Edited, Denoised, Stacked];
+        let words = autoshade::store::CARD_KIND_WORDS;
+        assert_eq!(words.len(), kinds.len());
+        for kind in kinds {
+            assert!(words.contains(&kind.store_str()));
+            assert_eq!(VariantKind::from_store_str(kind.store_str()), Some(kind));
+            assert_eq!(restored_kind(Some(kind), None), kind);
+            assert_eq!(restored_kind(Some(kind), Some(kind.on_ai_pixels())), kind);
+        }
+        assert_eq!(restored_kind(Some(Edited), Some(false)), Original);
+        assert_eq!(restored_kind(Some(Denoised), Some(true)), Generated);
+        assert_eq!(restored_kind(None, Some(true)), Generated);
+        assert_eq!(restored_kind(None, None), Original);
+    }
+
+    #[test]
+    fn kind_repair_requires_the_same_pixels_and_calibration() {
+        use VariantKind::Original;
+        let mut strip = vec![
+            card(Original, ORIGINAL_VARIANT_ID, Some("image.heal.png")),
+            card(Original, "source", None),
+        ];
+        let mut active = 1;
+        assert_eq!(repair_lost_kinds(&mut strip, &mut active), StripRepair::default());
+        strip[0].origin = None;
+        strip[0].recipe.base_curve = vec![[0.0, 0.0], [1.0, 1.0]];
+        assert_eq!(repair_lost_kinds(&mut strip, &mut active), StripRepair::default());
+        assert_eq!(strip[active].id, "source");
+    }
+
+    #[test]
+    fn kind_repair_preserves_distinct_edits_and_the_active_card() {
+        use VariantKind::*;
+        let mut strip = vec![
+            card(Original, "stack", Some("image.stack-2.png")),
+            card(Original, "empty", None),
+            card(Original, "denoise", Some("image.denoise.png")),
+            card(Original, "named", None),
+            card(Original, "other", Some("image.stack-old.png")),
+            card(Original, "edited", None),
+            card(Original, ORIGINAL_VARIANT_ID, None),
+        ];
+        strip[3].name = Some("version".into());
+        strip[5].recipe.contrast = 5.0;
+        let mut active = 1;
+        assert_eq!(original_index(&strip), Some(6));
+        assert_eq!(
+            repair_lost_kinds(&mut strip, &mut active),
+            StripRepair { removed: 1, restored: 2, active_removed: true }
+        );
+        assert_eq!(active, 5);
+        assert_eq!(strip[active].id, ORIGINAL_VARIANT_ID);
+        assert_eq!(strip[0].kind, Stacked);
+        assert_eq!(strip[1].kind, Denoised);
+        assert_eq!(strip[2].name.as_deref(), Some("version"));
+        assert_eq!(strip[3].kind, Original);
+        assert_eq!(strip[4].recipe.contrast, 5.0);
+        assert_eq!(repair_lost_kinds(&mut strip, &mut active), StripRepair::default());
+        assert_eq!(strip[active].id, ORIGINAL_VARIANT_ID);
     }
 }

@@ -1585,3 +1585,8 @@ check_automatically = "自动检查更新"
 auto_help = "AutoShade 每天最多向 GitHub 查询一次最新版本号。请求里只有程序名和版本号，别的什么都不带；不会下载或安装任何东西。"
 env_off_note = "已被环境变量 AUTOSHADE_NO_UPDATE_CHECK 关闭。"
 toast_available = "AutoShade {version} 已发布——见「设置 → 更新」。"
+
+[variants]
+master_unavailable = "变体母版无法加载，当前显示原片。保存时保留母版链接。"
+master_missing = "此变体没有母版记录，当前显示原片。"
+repaired = "已恢复 {restored} 个变体类型，移除 {removed} 个重复原片。按 Ctrl+S 保存。"

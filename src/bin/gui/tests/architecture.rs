@@ -22,6 +22,20 @@
         }
     }
 
+    fn calls_function(src: &str, call: &str) -> bool {
+        src.match_indices(call).any(|(i, _)| {
+            !src[..i].ends_with(|c: char| c.is_alphanumeric() || c == '_')
+        })
+    }
+
+    #[test]
+    fn the_logic_guard_checks_whole_function_names() {
+        let call = concat!("tr", "(");
+        assert!(calls_function(&format!("i18n::{call}lang, key)"), call));
+        assert!(calls_function(call, call));
+        assert!(!calls_function("path.to_str()?.strip_suffix(kind.store_str())", call));
+    }
+
     /// The logic layer is headless: it may read and write data, but reaching
     /// for the view or the runtime is what turned one policy change into
     /// hundreds of edits.
@@ -46,8 +60,9 @@
             let calls = [concat!("tr", "("), concat!("trf", "("), concat!("spawn_worker", "(")];
             let plain = ["egui::", "AutoShadeApp", "rfd::", "Msg::", "ToastKind", "std::thread"];
             for needle in calls.iter().chain(plain.iter()) {
+                let found = if calls.contains(needle) { calls_function(&src, needle) } else { src.contains(needle) };
                 assert!(
-                    !src.contains(needle),
+                    !found,
                     "{} reaches into the view/runtime with `{needle}` — logic returns an Effect instead",
                     file.display()
                 );
