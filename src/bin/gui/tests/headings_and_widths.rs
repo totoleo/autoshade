@@ -136,6 +136,46 @@
     }
 
     #[test]
+    fn long_model_names_stay_inside_the_settings_window() {
+        for lang in [Lang::En, Lang::Zh] {
+            let mut app = AutoShadeApp::default().but_lang(lang);
+            let ui = app.workspace_mut().ui_mut();
+            ui.settings_tab = SettingsTab::Models;
+            ui.show_settings = true;
+            ui.settings.analysis_provider_api = true;
+            let mut ctx = harness::Ctx::new();
+            crate::theme::install_fonts(&ctx);
+            crate::theme::install_theme(&ctx, crate::theme::ThemePref::Dark);
+            let mut width = |app: &mut AutoShadeApp| {
+                let mut seen = Vec::new();
+                for _ in 0..3 {
+                    seen = ctx.run(1280.0, 900.0, |ctx| app.upd_sheets(ctx)).texts();
+                }
+                assert!(seen.iter().any(|s| s == tr(lang, K_SETTINGS_COMFYUI_LOCAL_GENERATION)));
+                ctx.memory(|m| m.area_rect("settings_window")).expect("settings drawn").width()
+            };
+            let before = width(&mut app);
+            let long = "custom-model-id-".repeat(12);
+            let f = &mut app.workspace_mut().ui_mut().settings;
+            f.analysis_model = long.clone();
+            f.analysis_effort = long.clone();
+            f.image_model = long.clone();
+            f.image_gen_model = long.clone();
+            f.image_models.from_base = f.image_base_url.clone();
+            f.image_models.chat.push(long.clone());
+            f.image_models.vision.insert(long.clone(), false);
+            f.image_models.efforts.insert(long.clone(), vec![]);
+            let after = width(&mut app);
+            assert!(after <= before + 0.5 && after < ctx.content_rect().width(), "{lang:?}: settings grew from {before} to {after}");
+            let f = &app.workspace().ui().settings;
+            for value in [&f.analysis_model, &f.analysis_effort, &f.image_model, &f.image_gen_model] {
+                assert_eq!(value, &long);
+            }
+            assert_eq!(f.image_models.vision_of(&f.image_model), Some(false));
+        }
+    }
+
+    #[test]
     fn the_selected_mask_fits_the_narrow_controls_column() {
         use autoshade::recipe::{MaskCombine, MaskGeometry};
         for lang in [Lang::En, Lang::Zh] {

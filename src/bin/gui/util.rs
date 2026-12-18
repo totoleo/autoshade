@@ -900,19 +900,32 @@ pub(crate) fn same_base(a: &str, b: &str) -> bool {
     autoshade::config::same_endpoint(a, b)
 }
 
+// A combo's width is a minimum. Give its selected label a bounded cell
+// so a custom id cannot push the editable field out of the window.
+fn editable_picker(
+    ui: &mut Ui,
+    salt: &str,
+    value: &mut String,
+    empty: &str,
+    hint: &str,
+    choices: impl FnOnce(&mut Ui, &mut String),
+) -> Response {
+    let cell = columns(ui, 2);
+    let selected = if value.trim().is_empty() { empty.to_owned() } else { value.clone() };
+    ui.allocate_ui(cell, |ui| {
+        ui.style_mut().wrap_mode = Some(TextWrapMode::Truncate);
+        ui.menu(salt, selected.as_str(), Some(cell.x), |ui| choices(ui, value))
+            .on_hover_text(selected);
+    });
+    ui.allocate_ui(cell, |ui| field(ui, value, Some(hint), false, Some(cell.x))).inner
+}
 
-
-
-/// A model picker: a dropdown of `options` that writes the chosen id into `value`,
-/// next to a text field so any custom id can still be typed. Both edit `value`.
 pub(crate) fn model_picker(ui: &mut Ui, salt: &str, value: &mut String, options: &[String], lang: Lang) {
-    let sel = if value.trim().is_empty() { tr(lang, K_GUI_SELECT).to_owned() } else { value.clone() };
-    ui.menu(salt, sel, Some(200.0), |ui| {
-            for opt in options {
-                ui.selectable_value(value, opt.clone(), opt.as_str());
-            }
-        });
-    field(ui, value, Some(tr(lang, K_GUI_OR_TYPE_A_CUSTOM_ID)), false, Some(170.0));
+    editable_picker(ui, salt, value, tr(lang, K_GUI_SELECT), tr(lang, K_GUI_OR_TYPE_A_CUSTOM_ID), |ui, value| {
+        for opt in options {
+            ui.selectable_value(value, opt.clone(), opt.as_str());
+        }
+    });
 }
 
 /// A reasoning-effort picker: the tiers this provider documents, plus an
@@ -930,21 +943,13 @@ pub(crate) fn effort_picker(
     tiers: &[&str],
     lang: Lang,
 ) {
-    let sel = if value.trim().is_empty() {
-        tr(lang, K_GUI_PROVIDER_DEFAULT).to_owned()
-    } else {
-        value.clone()
-    };
-    ui.menu(salt, sel, Some(200.0), |ui| {
-            ui.selectable_value(value, String::new(), tr(lang, K_GUI_PROVIDER_DEFAULT));
-            for t in tiers {
-                ui.selectable_value(value, (*t).to_string(), *t);
-            }
-        });
-    field(ui, value, Some(tr(lang, K_GUI_OR_TYPE_A_TIER)), false, Some(170.0)).on_hover_text(tr(
-        lang,
-        K_GUI_HOW_HARD_THE_MODEL_IS_ASKED_TO_THINK_HIGHER_TIER,
-    ));
+    let default = tr(lang, K_GUI_PROVIDER_DEFAULT);
+    editable_picker(ui, salt, value, default, tr(lang, K_GUI_OR_TYPE_A_TIER), |ui, value| {
+        ui.selectable_value(value, String::new(), default);
+        for tier in tiers {
+            ui.selectable_value(value, (*tier).to_string(), *tier);
+        }
+    }).on_hover_text(tr(lang, K_GUI_HOW_HARD_THE_MODEL_IS_ASKED_TO_THINK_HIGHER_TIER));
 }
 
 /// The small note beside an effort picker whose tiers came from the

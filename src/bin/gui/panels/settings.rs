@@ -463,7 +463,7 @@ impl PanelView<'_, '_> {
                 };
                 model_picker(ui, "set_analysis_model", &mut f.analysis_model, &opts, lang);
             });
-            ui.row(|ui| {
+            ui.row_wrapped(|ui| {
                 ui.label(tr(lang, K_SETTINGS_REASONING_EFFORT));
                 // The CLI and the API endpoints accept different tier names —
                 // offer the right list, and keep the free-text field for
@@ -574,7 +574,7 @@ impl PanelView<'_, '_> {
                 ui.label(if f.image_provider_oauth { tr(lang, K_SETTINGS_BRIDGE_URL) } else { tr(lang, K_SETTINGS_BASE_URL) });
                 ui.text_edit_singleline(&mut f.image_base_url);
             });
-            ui.row(|ui| {
+            ui.row_wrapped(|ui| {
                 ui.label(tr(lang, K_SETTINGS_VISION_MODEL));
                 let opts = model_opts(&f.image_models.chat, &["gpt-5.5", "gpt-4o"], &f.image_model);
                 model_picker(ui, "set_vision_model", &mut f.image_model, &opts, lang);
@@ -588,7 +588,7 @@ impl PanelView<'_, '_> {
                     );
                 }
             });
-            ui.row(|ui| {
+            ui.row_wrapped(|ui| {
                 ui.label(tr(lang, K_SETTINGS_REASONING_EFFORT));
                 let tiers = f.image_models.tiers_for(&f.image_model, &EFFORT_TIERS_API);
                 effort_picker(ui, "set_image_effort", &mut f.image_effort, &tiers, lang);
