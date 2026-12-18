@@ -586,10 +586,8 @@ pub(super) fn owned_attrs(r: &EditRecipe, frame: Option<FrameAspect>) -> String 
         attr(&mut a, "LensManualDistortionAmount", &signed(r.lens_distortion));
     }
 
-    // The profile switch the develop rendered under
-    // ([`EditRecipe::lightroom_lens_profile_enable`]): the frame Lightroom
-    // places every mask in. Owned only while stated (`unspoken_attr_keys`).
-    if let Some(on) = r.lightroom_lens_profile_enable() {
+    // This switch also determines the coordinate frame for masks.
+    if let Some(on) = r.xmp_lens_profile_enable() {
         attr(&mut a, "LensProfileEnable", on);
     }
 

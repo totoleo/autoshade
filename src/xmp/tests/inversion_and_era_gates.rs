@@ -914,7 +914,7 @@ fn the_era_gate_is_the_twenty_seven_keys_r25_added() {
     // The lens profile's identity likewise: written only with a strength
     // that needs it named, so an ordinary save leaves Lightroom's own alone.
     // And its switch (v1.18.0): the writer states LensProfileEnable for the
-    // profile a develop carries (`EditRecipe::lightroom_lens_profile_enable`);
+    // profile a develop carries (`EditRecipe::xmp_lens_profile_enable`);
     // a recipe that carries none, like this default, has nothing to say.
     assert_eq!(
         unspoken_attr_keys(&EditRecipe::default()).into_iter().collect::<Vec<_>>(),
@@ -1011,7 +1011,7 @@ fn the_era_gate_names_the_keys_v1_5_0_added() {
     // Plus the lens profile's identity, which is not an era's but the same
     // rule's: unspoken while no strength needs the profile named — and its
     // switch, unspoken while the recipe carries no profile (v1.18.0,
-    // `EditRecipe::lightroom_lens_profile_enable`).
+    // `EditRecipe::xmp_lens_profile_enable`).
     let mut want = keys.clone();
     want.extend(["LensProfileEnable", "LensProfileFilename", "LensProfileName", "LensProfileSetup"]);
     want.sort_unstable();

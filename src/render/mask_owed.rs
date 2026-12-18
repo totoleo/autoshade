@@ -90,9 +90,8 @@ impl Layers<'_> {
     }
 
     /// The adjustment's COMBINED coverage at normalised `(nx, ny)`: the base
-    /// geometry's weight folded with each component in list order (Lightroom's
-    /// Add / Subtract / Intersect grammar — the algebra is documented on
-    /// [`MaskCombine`]), each layer's own weight first passed through `lanes`
+    /// geometry's weight folded with each component in list order using
+    /// [`MaskCombine`], each layer's own weight first passed through `lanes`
     /// (the layer's number as [`Layers::one`] counts it, its weight) into `N`
     /// values folded side by side. One lane handed its weight back is the
     /// plain coverage ([`combined_mask_weight`]); four lanes carry a band
@@ -300,8 +299,8 @@ pub(super) type BandRow = Vec<(u32, Owed)>;
 /// [`Owed::by_area`]): read by the raster's coverage it ramped the land's
 /// correction into the sky's last rows above every silhouette.
 ///
-/// **Lightroom** renders an exported mask by its own law; what a sidecar
-/// carries is the mask and its sliders, as before.
+/// The sidecar carries the mask and its sliders. External RAW processors
+/// apply their own coverage rules.
 pub(super) struct BandShares {
     rows: Vec<BandRow>,
 }

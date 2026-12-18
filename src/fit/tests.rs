@@ -7549,7 +7549,7 @@ fn the_two_temperature_pairs_ship_without_a_hue_fan() {
         let base = crate::pipeline::calibration_recipe(crate::pipeline::fit_calibration(&raw));
         assert!(
             base.lens_profile.adobe.is_some(),
-            "{code}: the reading is measured with the lens's Adobe profile from this machine's pool, and the pool has none for it here"
+            "{code}: this measurement requires a matching lens profile"
         );
         let report = fit_recipe_from(&src, &tgt, &base);
         let fan = delivered_fan_of(&src, &tgt, &report);

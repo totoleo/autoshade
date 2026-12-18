@@ -345,12 +345,12 @@ pub(crate) fn reads(raw: &rawler::RawImage) -> bool {
     matches!(&raw.photometric, Photo::Cfa(c) if raw.cpp == 1 && bayer_sites(&c.cfa).is_some())
 }
 
-/// Lightroom's own default for Color (the strength the lane's probes read at).
+/// Reference colour noise reduction strength used by the probes.
 #[cfg(test)]
 pub(crate) const DEFAULT_AMOUNT: f32 = 25.0;
 
 /// The number of pixels the display pass averages on a flat region at slider
-/// value `color_nr` (0..=100), Smoothness at Lightroom's own default: the
+/// value `color_nr` (0..=100) with default smoothness. This is the
 /// plain mean that leaves the same share of white noise,
 /// `1 / render::chroma_nr_flat_noise_share`.
 pub(crate) fn display_samples(color_nr: f32) -> f64 {
