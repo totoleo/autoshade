@@ -157,6 +157,16 @@ pub fn xmp_to_recipe_for_photo(xmp: &str, photo: &std::path::Path) -> EditRecipe
     xmp_to_recipe_clamped_impl(xmp, Some(photo), None).0
 }
 
+/// Apply once to a store projection only. A valid payload has already
+/// reconciled each mask against the external edits. Old projections without
+/// a payload store the former slider values directly in the document.
+pub fn carry_over_store_xmp(r: &mut EditRecipe, document: &str) -> bool {
+    if matches!(payload::find(document), Some(Ok(_))) {
+        return false;
+    }
+    r.convert_mask_wb_saved_as_xmp()
+}
+
 /// [`xmp_to_recipe`] plus WHAT THE CLAMP COST — the door for every surface
 /// that DISCLOSES import loss.
 ///
@@ -632,7 +642,8 @@ pub(super) fn read_document(
     // …and the turn that makes the render DELIVER the frame those coordinates
     // are now in. Zero for every document whose declaration agrees with the
     // capture, which is what keeps an un-rotated recipe's JSON byte-identical
-    // (`quarter_turns` is the one `skip_serializing_if` field).
+    // (`quarter_turns` is written `skip_serializing_if` zero, like every
+    // recipe field whose absent key means its neutral value).
     r.quarter_turns = turn.quarter_turns;
     // Independent scalar controls saturate at the recipe contract and are
     // named by `unparsable_crs_numbers` when that changes a foreign value.

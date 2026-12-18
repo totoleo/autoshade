@@ -584,7 +584,7 @@ fn parse_recipe(mut value: Value) -> Result<(EditRecipe, Vec<String>), Vec<Value
     for dropped in expand_ai_mask_intents(&mut value) {
         warnings.push(format!("ai mask dropped: {dropped}"));
     }
-    match serde_json::from_value::<EditRecipe>(value) {
+    match EditRecipe::from_live_edit(value) {
         Ok(recipe) => Ok((recipe, warnings)),
         Err(e) => {
             let detail = e.to_string();
@@ -744,6 +744,21 @@ mod mcp_tool_tests {
 
     fn is_error(reply: &Value) -> bool {
         reply["isError"].as_bool().unwrap_or(false)
+    }
+
+    #[test]
+    fn a_live_mask_is_current_and_an_explicit_legacy_mask_is_normalized_once() {
+        let mask = json!({"masks": [{"name":"sky","temperature":48,"tint":-20}]});
+        let (live, _) = parse_recipe(mask.clone()).unwrap();
+        assert_eq!(live.mask_wb_era, crate::recipe::MASK_WB_ERA);
+        assert_eq!((live.masks[0].temperature, live.masks[0].tint), (48.0, -20.0));
+        let mut legacy = mask;
+        legacy["mask_wb_era"] = json!(0);
+        let (converted, _) = parse_recipe(legacy).unwrap();
+        assert!((converted.masks[0].temperature - 25.6).abs() < 1e-4);
+        assert_eq!(converted.masks[0].tint, -10.0);
+        let (again, _) = parse_recipe(serde_json::to_value(&converted).unwrap()).unwrap();
+        assert_eq!(hash_recipe(&converted), hash_recipe(&again));
     }
 
     #[test]

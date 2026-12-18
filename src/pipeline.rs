@@ -2423,6 +2423,9 @@ pub struct LoadMigration {
     /// reason — said, because the photo then renders with its saved geometry
     /// off the picture until the cause is fixed.
     pub reframe_error: Option<String>,
+    /// Rescaling preserves appearance, so it changes the returned recipe
+    /// without requiring a warning about a changed picture.
+    pub rescaled: bool,
 }
 
 impl LoadMigration {
@@ -2430,7 +2433,7 @@ impl LoadMigration {
     /// that only need "is this recipe different now".) A failed reframe
     /// changed nothing.
     pub fn any(&self) -> bool {
-        self.relook.is_some() || self.reframe.is_some()
+        self.relook.is_some() || self.reframe.is_some() || self.rescaled
     }
 
     /// The chained ENGINE sentence for the CLI / HTTP surfaces. The GUI has
@@ -2699,13 +2702,17 @@ fn turn_raster_file(
 /// order — the load-time migration funnel. Order is not arbitrary: the repair
 /// reads the photo's PIXELS (decode + neutral develop) while the reframe reads
 /// only its metadata, and the repair's early-out is the cheaper of the two.
+///
+/// The mask white-balance scale goes first: it reads nothing but
+/// the recipe, so it cannot fail and never waits on the photo.
 pub fn migrate_loaded_recipe(raw: &Path, r: &mut EditRecipe) -> LoadMigration {
+    let rescaled = r.convert_legacy_mask_wb();
     let relook = repair_pre_era_base_curve(raw, r);
     let (reframe, reframe_error) = match migrate_recipe_coord_frame(raw, r) {
         Ok(c) => (c, None),
         Err(e) => (None, Some(e.to_string())),
     };
-    LoadMigration { relook, reframe, reframe_error }
+    LoadMigration { relook, reframe, reframe_error, rescaled }
 }
 
 /// The photo's saved recipe (central store first, then legacy), parsed once —
@@ -2748,6 +2755,12 @@ fn saved_recipe_snapshot(raw: &Path, d: &crate::diag::Diag) -> Option<EditRecipe
         if let Ok(text) = crate::store::read_text_capped(&p, crate::store::MAX_STORE_JSON)
             && let Ok(mut r) = serde_json::from_str::<EditRecipe>(&text)
         {
+            // …and the mask white-balance scale, in the same
+            // funnel: today's callers read only the calibration halves off
+            // this snapshot, but it is the WHOLE recipe that is handed over,
+            // so its masks' Temp and Tint leave here on this build's scale
+            // like every other read of the file.
+            r.convert_legacy_mask_wb();
             if let Some(note) = repair_pre_era_base_curve_in(raw, &mut r, d) {
                 d.warn(note);
             }
@@ -6474,6 +6487,69 @@ pub fn find_sources_counted(dir: &Path) -> Result<(Vec<PathBuf>, usize)> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn an_older_builds_saved_recipe_leaves_every_door_on_this_builds_mask_scale() {
+        use crate::recipe::{is_v1_18_3_mask_wb_carried_over, MASK_WB_ERA, V1_18_3_MASK_WB};
+        let dir = std::env::temp_dir().join(format!("autoshade-pipeline-test-mask-wb-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let raw = dir.join("_pipe_mask_wb.arw");
+        std::fs::write(&raw, b"raw").unwrap();
+        let dev = crate::store::develop_dir(&raw);
+        let _ = std::fs::remove_dir_all(&dev);
+        std::fs::create_dir_all(&dev).unwrap();
+        std::fs::write(crate::store::recipe_target(&raw), V1_18_3_MASK_WB).unwrap();
+
+        let snapshot = saved_recipe_snapshot(&raw, &crate::diag::photo(&raw)).expect("the store answers");
+        assert!(is_v1_18_3_mask_wb_carried_over(&snapshot), "the calibration snapshot: {:?}", snapshot.masks);
+
+        let mut loaded: EditRecipe = serde_json::from_str(V1_18_3_MASK_WB).unwrap();
+        let first = migrate_loaded_recipe(&raw, &mut loaded);
+        assert!(first.rescaled && first.any(), "the load funnel reports the change");
+        assert_eq!(first.note(), None, "the picture is what it was: there is nothing to disclose");
+        assert!(is_v1_18_3_mask_wb_carried_over(&loaded), "the load funnel: {:?}", loaded.masks);
+        let second = migrate_loaded_recipe(&raw, &mut loaded);
+        assert!(!second.rescaled && !second.any(), "…once");
+        assert!(is_v1_18_3_mask_wb_carried_over(&loaded));
+
+        let exported = snapshot;
+        let document = crate::xmp::recipe_to_xmp(&exported);
+        let read_back = crate::xmp::xmp_to_recipe(&document);
+        assert!(is_v1_18_3_mask_wb_carried_over(&read_back), "{:?}", read_back.masks);
+
+        assert_eq!(
+            std::fs::read_to_string(crate::store::recipe_target(&raw)).unwrap(),
+            V1_18_3_MASK_WB,
+            "no door rewrites the file it read"
+        );
+
+        std::fs::write(crate::store::recipe_target(&raw), serde_json::to_string(&exported).unwrap()).unwrap();
+        let reread = saved_recipe_snapshot(&raw, &crate::diag::photo(&raw)).expect("the store answers");
+        assert!(is_v1_18_3_mask_wb_carried_over(&reread), "a saved recipe is not carried over twice");
+
+        let wb = |r: &EditRecipe| (r.masks[0].temperature, r.masks[0].tint, r.mask_wb_era);
+        let slider = EditRecipe {
+            masks: vec![crate::recipe::LocalAdjustment { temperature: 48.0, tint: -20.0, ..Default::default() }],
+            ..Default::default()
+        };
+        let external = crate::xmp::bare_document(&slider, None);
+        assert!(!external.contains("asr:Recipe="), "premise: no AutoShade payload");
+        let (temperature, tint, era) = wb(&crate::xmp::xmp_to_recipe_for_photo(&external, &raw));
+        assert!((temperature - 48.0).abs() < 1e-3 && (tint + 20.0).abs() < 1e-3 && era == MASK_WB_ERA, "{temperature} {tint}");
+        let mut older = slider.clone();
+        older.mask_wb_era = 0;
+        let older_export = crate::xmp::recipe_to_xmp(&older);
+        assert!(older_export.contains("asr:Recipe="), "premise: the document carries the develop itself");
+        let imported = crate::xmp::xmp_to_recipe_for_photo(&older_export, &raw);
+        let mut saved = older.clone();
+        assert!(saved.convert_legacy_mask_wb(), "premise: the saved develop's numbers move");
+        assert_eq!(wb(&imported), wb(&saved), "the sidecar reads as the develop it was exported from");
+        assert!((imported.masks[0].temperature - 25.6).abs() < 1e-3 && (imported.masks[0].tint + 10.0).abs() < 1e-3);
+
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&dev);
+    }
+
     #[test]
     fn the_analysis_frame_is_the_calibrated_develop_for_a_fresh_raw_analysis_only() {
         let embedded = image::DynamicImage::new_rgb8(4, 3);

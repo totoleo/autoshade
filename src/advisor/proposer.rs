@@ -449,6 +449,7 @@ impl PiProposer {
         // own zero would be read as "never seen" and the XMP merge would leave
         // the photographer's old `crs:Texture` standing over it.
         recipe.schema_era = crate::recipe::SCHEMA_ERA;
+        recipe.mask_wb_era = crate::recipe::MASK_WB_ERA;
         super::project_remote_recipe_text(&mut recipe, &[], base);
         // The provider's own disclosures, appended to the English rationale AND
         // carried as typed notes (A10): `push_note` does both, so the persisted

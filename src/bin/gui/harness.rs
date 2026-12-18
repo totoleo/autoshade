@@ -163,6 +163,8 @@ pub(crate) enum Event {
 /// The keys the GUI tests press, as the app's own names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Key {
+    ArrowUp,
+    ArrowDown,
     Escape,
     Enter,
     E,
@@ -178,6 +180,8 @@ pub(crate) enum Key {
 impl Key {
     fn into_egui(self) -> egui::Key {
         match self {
+            Key::ArrowUp => egui::Key::ArrowUp,
+            Key::ArrowDown => egui::Key::ArrowDown,
             Key::Escape => egui::Key::Escape,
             Key::Enter => egui::Key::Enter,
             Key::E => egui::Key::E,
@@ -368,6 +372,17 @@ impl Ctx {
 pub(crate) struct Out(egui::FullOutput);
 
 impl Out {
+    pub(crate) fn knob_centre(&self) -> Pt {
+        fn centre(s: &egui::Shape) -> Option<Pt> {
+            match s {
+                egui::Shape::Circle(c) => Some(pt(c.center.x, c.center.y)),
+                egui::Shape::Vec(v) => v.iter().rev().find_map(centre),
+                _ => None,
+            }
+        }
+        self.0.shapes.iter().rev().find_map(|s| centre(&s.shape)).expect("a slider knob was drawn")
+    }
+
     /// Every text the frame drew, in paint order. Framework shapes are walked
     /// here so no test file has to.
     pub(crate) fn texts(&self) -> Vec<String> {

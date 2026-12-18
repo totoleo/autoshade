@@ -102,6 +102,7 @@ pub(crate) use eframe::egui::{
     Shape,
     SidePanel,
     Slider,
+    SliderClamping,
     Stroke,
     StrokeKind,
     Style,

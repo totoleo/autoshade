@@ -197,6 +197,7 @@ pub(crate) fn read_saved_develop_locked(src: &std::path::Path) -> RestoredDevelo
         any = true;
         match serde_json::from_str::<EditRecipe>(&text) {
             Ok(mut r) => {
+                r.convert_legacy_mask_wb();
                 if !r.is_noop() {
                     clamp_dropped.absorb(r.clamp());
                     // Store recipes reference rasters by bare file name —
@@ -274,6 +275,7 @@ pub(crate) fn read_saved_develop_locked(src: &std::path::Path) -> RestoredDevelo
         let diag = autoshade::diag::photo(src);
         let (mut r, imported_clamp) =
             autoshade::xmp::xmp_to_recipe_clamped_with_diag(&text, &diag);
+        autoshade::xmp::carry_over_store_xmp(&mut r, &text);
         // Accumulated regardless of noop-ness (dedup vs the LR sidecar's
         // list) — see the accumulator's contract above.
         for k in autoshade::xmp::unparsable_crs_numbers(&text) {

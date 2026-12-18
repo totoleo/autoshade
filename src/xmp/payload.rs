@@ -354,6 +354,12 @@ pub(crate) struct Raster {
 /// that verified, and what did not (disclosed at restore time).
 pub(crate) struct Payload {
     pub(crate) recipe: EditRecipe,
+    /// The version of the build that wrote the payload, as its root states it
+    /// (`Writer="AutoShade X.Y.Z"`, stamped by every build since the first
+    /// payload, v1.3.1): `None` when the attribute is absent or is not that
+    /// shape. [`restore`] reads it to know what THAT build wrote into the
+    /// `crs:` settings for a mask's colour gains ([`GAINS_PROJECTED_SINCE`]).
+    pub(crate) writer: Option<[u32; 3]>,
     /// The document as written, without the payload ([`written_attrs`]):
     /// `None` for a payload written before the record existed, a fresh
     /// document (whose written form IS the bare projection), or a record that
@@ -462,7 +468,28 @@ fn decode(xmp: &str, prefix: &str, packed: &str) -> Result<Payload, String> {
             None
         }
     };
-    Ok(Payload { recipe, written, rasters, notes })
+    Ok(Payload { recipe, writer: writer_version(xmp, prefix), written, rasters, notes })
+}
+
+/// The first build whose writer spells a mask's colour gains as the mask's
+/// Temp, Tint and Exposure (`render::gains_as_white`, v1.17.0). Every writer
+/// from the first payload (v1.3.1) up to v1.16.x wrote the mask's OWN three
+/// there and kept the gains in the payload alone, naming the recolour as a
+/// loss the external editor does not render.
+const GAINS_PROJECTED_SINCE: [u32; 3] = [1, 17, 0];
+
+/// [`Payload::writer`]: `X.Y.Z` of `Writer="AutoShade X.Y.Z"`, three plain
+/// numbers and nothing after them — the shape `root_attrs` has always
+/// stamped. Anything else is `None`: a guess at a version would decide what
+/// a build is assumed to have written.
+fn writer_version(xmp: &str, prefix: &str) -> Option<[u32; 3]> {
+    let stated = simple_property(xmp, prefix, "Writer")?;
+    let mut parts = stated.trim().strip_prefix("AutoShade ")?.split('.');
+    let mut version = [0u32; 3];
+    for part in &mut version {
+        *part = parts.next()?.parse().ok()?;
+    }
+    parts.next().is_none().then_some(version)
 }
 
 /// The [`written_attrs`] record, verified: `Ok(None)` when the document
@@ -648,6 +675,27 @@ fn decode_raster(name: &str, crc: &str, data: &str) -> Result<Raster, String> {
 /// * a mask's INVERSION is one bit in two homes, and only their net reaches
 ///   the `crs:` spelling — the pair is reconciled as a unit by that net, see
 ///   [`reconcile_mask`].
+/// * a mask's TEMP and TINT in a payload that names no `mask_wb_era` — one
+///   v1.18.3 or an earlier build wrote — are that build's numbers, on its
+///   weaker scale, and so are the `crs:LocalTemperature` / `crs:LocalTint`
+///   it wrote beside them (the slider's own for a plain mask, its projection
+///   of the gains for a recolour carrier). P, W and C are compared as they
+///   stand, all three on that scale; then each Temp and Tint is restated
+///   leaf by leaf: one the document handed back as written is still that
+///   build's number and is carried onto this build's scale, and one that
+///   came back different — a number set in the external editor — stands as it is
+///   ([`mask_wb_from_payload`], [`carry_over_mask_wb`]). The sidecar imports
+///   to the picture it was exported with.
+/// * a mask that carries COLOUR GAINS, in such a payload, is read by what W
+///   can say about its three numbers ([`paired_mask`]). They came back as W
+///   has them: untouched, gains and all. They differ from a RECORDED
+///   document: edited — the gains go and the three are read leaf by leaf,
+///   like a plain mask's. They differ from a projection made again (no
+///   record): an edit cannot be told from a projection this build does not
+///   land on, so the gains go and both the document's Temp and Tint are
+///   carried over, as the build that wrote them read them. And a writer
+///   older than v1.17.0 never spelled the gains into the document at all:
+///   its three are the mask's own, read leaf by leaf with the gains kept.
 ///
 /// Masks are matched, not zipped: the payload's masks that the projection
 /// never wrote (a muted mask, a bitmap-based one) are restored as they were;
@@ -683,11 +731,34 @@ pub(crate) fn restore(
     for note in &payload.notes {
         warn(note.clone());
     }
+    // A payload that names no `mask_wb_era` is an older build's (v1.18.3 or
+    // earlier; an explicit 0 is the same statement, though no build writes
+    // one): its masks' Temp and Tint, and the `crs:` ones that build wrote
+    // beside them, are on that build's scale. Read here, off the recipe as
+    // the payload spelled it, before anything stamps it. The written
+    // document below is then that build's as well — the recorded one is, and
+    // the bare projection of a mask's gains (`render::gains_as_white`) is
+    // searched with a develop that reads the recipe on the scale it states
+    // (`render::mask_wb_gains`), so it ends on the three numbers that build
+    // wrote and the gains are recognised as untouched.
+    let older_mask_wb = payload.recipe.mask_wb_era < crate::recipe::MASK_WB_ERA;
+    // Use the recorded projection when available. A writer predating
+    // v1.17.0 could leave the gains in the payload alone.
+    let gains = match (&payload.written, payload.writer) {
+        _ if !older_mask_wb => GainsThree::Exact,
+        (Some(_), _) => GainsThree::Exact,
+        (None, Some(writer)) if writer < GAINS_PROJECTED_SINCE => GainsThree::OwnOrProjected,
+        // A payload with no writer this reader can parse was not left that
+        // way by any build of this app: nothing says its three were ever the
+        // mask's own, so it is read like a writer that projects.
+        (None, _) => GainsThree::Reprojected,
+    };
+    let wrote = Wrote { older_mask_wb, gains };
     let written = strip_mask_intent(&written_document(&payload, frame));
     // The raw reading: a photo-less outer read disables raster names only
     // once it is finished, so W keeps the bare names P and C are compared in.
     let written_then = super::read_document(&written, photo, None).0;
-    let mut r = match reconcile_recipes(&payload.recipe, &written_then, &crs) {
+    let mut r = match reconcile_recipes(&payload.recipe, &written_then, &crs, wrote) {
         Ok(r) => r,
         Err(why) => {
             warn(format!(
@@ -720,6 +791,15 @@ pub(crate) fn restore(
             r = back;
         }
     }
+    // Every mask Temp and Tint of `r` is on this build's scale by now: a
+    // current payload's and the document's own as they stood, an older
+    // payload's carried over leaf by leaf where the rule took them
+    // (`carry_over_mask_wb`). The stamp says so, once, for the
+    // whole recipe. The leaf rule alone would hand an older payload's silence
+    // on, and the recipe would be carried over a second time as an older
+    // build's save the next time its file was read
+    // (`EditRecipe::convert_legacy_mask_wb`) — one import, two pictures.
+    r.mask_wb_era = crate::recipe::MASK_WB_ERA;
     if let Some(dir) = develop_dir {
         if materialize {
             place_rasters(&mut r, &payload.rasters, dir, &warn);
@@ -763,21 +843,64 @@ fn strip_mask_intent(doc: &str) -> String {
     out
 }
 
+/// What [`restore`] knows about the build that wrote the payload and that the
+/// mask half of the rule needs ([`reconcile_masks`]). `NOW` is this build:
+/// nothing to restate.
+#[derive(Clone, Copy)]
+struct Wrote {
+    /// The payload names no `mask_wb_era`: its masks' Temp and Tint, and the
+    /// `crs:` ones written beside them, are on the scale of v1.18.3.
+    older_mask_wb: bool,
+    /// What W can say about a gains mask's three numbers.
+    gains: GainsThree,
+}
+
+impl Wrote {
+    const NOW: Self = Self { older_mask_wb: false, gains: GainsThree::Exact };
+}
+
+/// What the written document W is worth for the Temp, Tint and Exposure of a
+/// mask that carries colour gains — the three numbers a writer since v1.17.0
+/// spells the gains as. [`paired_mask`] holds the rule for each.
+#[derive(Clone, Copy, PartialEq)]
+enum GainsThree {
+    /// W is the document as written: its record, or — for a payload on
+    /// today's scale — the rule this reader has always had. Three that differ
+    /// from it were edited, and are read leaf by leaf.
+    Exact,
+    /// An older build's payload with no record, from a writer that projects
+    /// the gains (v1.17.0 on, or one the reader cannot name): W is a
+    /// projection made again, by this build. Three that differ from it are an
+    /// edit in the external editor OR a projection this build does not land on, and
+    /// nothing in the file says which.
+    Reprojected,
+    /// An older build's payload with no record, from a writer older than
+    /// v1.17.0: that writer wrote the mask's OWN three and kept the gains in
+    /// the payload alone ([`GAINS_PROJECTED_SINCE`]) — though a build of the
+    /// weeks before v1.17.0 that already projected still gave that version.
+    OwnOrProjected,
+}
+
 fn reconcile_recipes(
     p: &EditRecipe,
     w: &EditRecipe,
     c: &EditRecipe,
+    wrote: Wrote,
 ) -> Result<EditRecipe, String> {
     let to = |r: &EditRecipe| serde_json::to_value(r).map_err(|e| e.to_string());
     let (p, w, c) = (to(p)?, to(w)?, to(c)?);
-    serde_json::from_value(reconcile(&p, &w, &c, None)).map_err(|e| e.to_string())
+    serde_json::from_value(reconcile(&p, &w, &c, None, wrote)).map_err(|e| e.to_string())
 }
 
+/// `wrote`: what the writing build did differently from this one — it
+/// travels down to [`reconcile_masks`], the one place that knows which recipe
+/// each mask leaf came from.
 fn reconcile(
     p: &serde_json::Value,
     w: &serde_json::Value,
     c: &serde_json::Value,
     key: Option<&str>,
+    wrote: Wrote,
 ) -> serde_json::Value {
     use serde_json::Value;
     // Intent and provenance with no `crs:` spelling — see the `role` paragraph
@@ -802,7 +925,7 @@ fn reconcile(
             let mut out = serde_json::Map::new();
             for k in keys {
                 let get = |o: &'_ serde_json::Map<String, Value>| o.get(k).cloned().unwrap_or(Value::Null);
-                let v = reconcile(&get(po), &get(wo), &get(co), Some(k));
+                let v = reconcile(&get(po), &get(wo), &get(co), Some(k), wrote);
                 // `Null` is "absent" for a `skip_serializing_if` field, which
                 // is how a payload written without it stays without it.
                 if !v.is_null() {
@@ -813,14 +936,14 @@ fn reconcile(
         }
         (Value::Array(pa), Value::Array(wa), Value::Array(ca)) => {
             if key == Some("masks") {
-                return reconcile_masks(pa, wa, ca);
+                return reconcile_masks(pa, wa, ca, wrote);
             }
             if pa.len() == wa.len() && wa.len() == ca.len() {
                 Value::Array(
                     pa.iter()
                         .zip(wa)
                         .zip(ca)
-                        .map(|((x, y), z)| reconcile(x, y, z, key))
+                        .map(|((x, y), z)| reconcile(x, y, z, key, wrote))
                         .collect(),
                 )
             } else {
@@ -887,10 +1010,23 @@ fn approx_eq(a: &serde_json::Value, b: &serde_json::Value) -> bool {
 }
 
 /// The mask half of [`restore`]'s rule.
+///
+/// With an older build's payload (`older_mask_wb`) this is also where each
+/// mask's Temp and Tint are brought onto this build's scale, by where the
+/// rule took them from ([`carry_over_mask_wb`]): a mask the projection never
+/// wrote is the payload's alone, both leaves; a paired mask's leaf is that
+/// build's number where the document handed it back as written
+/// ([`mask_wb_from_payload`]); a correction added in the external editor is the
+/// document's and stands.
+///
+/// A paired mask that carries colour gains is read by what the written
+/// document can say about its three numbers, which in one case settles both
+/// leaves at once ([`paired_mask`]).
 fn reconcile_masks(
     p: &[serde_json::Value],
     w: &[serde_json::Value],
     c: &[serde_json::Value],
+    wrote: Wrote,
 ) -> serde_json::Value {
     let name_of = |m: &serde_json::Value| -> String {
         m.get("name").and_then(serde_json::Value::as_str).unwrap_or("").to_string()
@@ -939,16 +1075,20 @@ fn reconcile_masks(
     }
     let mut out = Vec::new();
     for (i, pm) in p.iter().enumerate() {
-        match p_to_w[i] {
+        let (mut mask, from_payload) = match p_to_w[i] {
             // Never written (muted, bitmap-based, or beyond a cap the
             // projection applied): the payload is the only record.
-            None => out.push(pm.clone()),
+            None => (pm.clone(), [true; 2]),
             Some(j) => match w_to_c[j] {
                 // Written, then removed in Lightroom.
-                None => {}
-                Some(k) => out.push(reconcile_mask(pm, &w[j], &c[k])),
+                None => continue,
+                Some(k) => paired_mask(pm, &w[j], &c[k], wrote),
             },
+        };
+        if wrote.older_mask_wb {
+            carry_over_mask_wb(&mut mask, from_payload);
         }
+        out.push(mask);
     }
     for (k, cm) in c.iter().enumerate() {
         if !c_used[k] {
@@ -972,9 +1112,20 @@ fn reconcile_masks(
 /// the two halves would each lose: a flipped net kept the payload's
 /// correction bit beside the document's own bit and undid the edit, and an
 /// untouched rewrite moved the home for nothing.
-fn reconcile_mask(p: &serde_json::Value, w: &serde_json::Value, c: &serde_json::Value) -> serde_json::Value {
+fn reconcile_mask(
+    p: &serde_json::Value,
+    w: &serde_json::Value,
+    c: &serde_json::Value,
+    gains_in_the_three: bool,
+) -> serde_json::Value {
     use serde_json::Value;
-    let mut out = recolour_carrier(reconcile(p, w, c, None), p, w, c);
+    // No mask holds masks: what an older writer did differently is
+    // `paired_mask`'s to settle, so the leaves below are read as today's.
+    let leaves = reconcile(p, w, c, None, Wrote::NOW);
+    // `gains_in_the_three`: the document spells the mask's colour gains as its
+    // three numbers, so the three are one value ([`recolour_carrier`]). False
+    // only for a document whose writer never did ([`paired_mask`]).
+    let mut out = if gains_in_the_three { recolour_carrier(leaves, p, w, c) } else { leaves };
     fn kind(m: &Value) -> Option<&str> {
         m.get("mask").and_then(|g| g.get("kind")).and_then(Value::as_str)
     }
@@ -1003,10 +1154,13 @@ fn reconcile_mask(p: &serde_json::Value, w: &serde_json::Value, c: &serde_json::
 /// payload's gains, so they are reconciled together: handed back as written,
 /// the payload's own Temp, Tint, Exposure and gains stand (the leaf rule has
 /// already chosen them); moved — an edit in Lightroom, or a build whose
-/// develop now projects the gains differently — the document's three stand
-/// and the gains go, since the document's colour already carries them. Leaf
-/// by leaf, a moved Temp would have joined the payload's gains and put the
-/// recolour on twice.
+/// develop now projects the gains differently — the document's three are
+/// taken and the gains go, since the document's colour already carries them.
+/// Leaf by leaf, a moved Temp would have joined the payload's gains and put
+/// the recolour on twice. What is taken here is the document's numbers; on
+/// which scale each Temp and Tint among them is read, for an older build's
+/// payload, and whether the document spells the gains at all, is
+/// [`paired_mask`]'s to settle.
 fn recolour_carrier(
     mut out: serde_json::Value,
     p: &serde_json::Value,
@@ -1014,20 +1168,158 @@ fn recolour_carrier(
     c: &serde_json::Value,
 ) -> serde_json::Value {
     use serde_json::Value;
-    let gains = p.get("color_gains").and_then(Value::as_array);
-    let neutral = gains.is_none_or(|g| g.iter().all(|v| v.as_f64() == Some(1.0)));
-    const CARRIER: [&str; 3] = ["temperature", "tint", "exposure_ev"];
-    let field = |m: &Value, k: &str| m.get(k).cloned().unwrap_or(Value::Null);
-    if neutral || CARRIER.iter().all(|k| approx_eq(&field(w, k), &field(c, k))) {
+    if !carrier_moved(p, w, c) {
         return out;
     }
     if let Value::Object(o) = &mut out {
         for k in CARRIER {
-            o.insert(k.to_string(), field(c, k));
+            o.insert(k.to_string(), mask_leaf(c, k));
         }
         o.remove("color_gains");
     }
     out
+}
+
+/// The three leaves a mask's colour gains are written as ([`recolour_carrier`]).
+const CARRIER: [&str; 3] = ["temperature", "tint", "exposure_ev"];
+
+fn mask_leaf(m: &serde_json::Value, k: &str) -> serde_json::Value {
+    m.get(k).cloned().unwrap_or(serde_json::Value::Null)
+}
+
+/// Did the document's Temp, Tint and Exposure of a mask whose payload carries
+/// colour gains come back different from what was written — the question
+/// [`recolour_carrier`] turns on.
+fn carrier_moved(p: &serde_json::Value, w: &serde_json::Value, c: &serde_json::Value) -> bool {
+    carries_gains(p) && !CARRIER.iter().all(|k| approx_eq(&mask_leaf(w, k), &mask_leaf(c, k)))
+}
+
+/// Does the payload's mask carry colour gains that are not neutral?
+fn carries_gains(p: &serde_json::Value) -> bool {
+    use serde_json::Value;
+    let gains = p.get("color_gains").and_then(Value::as_array);
+    !gains.is_none_or(|g| g.iter().all(|v| v.as_f64() == Some(1.0)))
+}
+
+/// One paired mask, reconciled, and which of its Temp and Tint are still the
+/// writing build's numbers (`[temperature, tint]`, for
+/// [`carry_over_mask_wb`]) — the rule for a mask that carries colour gains,
+/// by what the written document can say about its three numbers
+/// ([`GainsThree`]). A mask without gains, and a gains mask whose
+/// three came back as W has them, is read the one way there is: untouched,
+/// the payload's own leaves stand, the gains with them.
+///
+/// The three differ from W:
+/// * W exact (a record, or today's scale): they were edited. The gains go —
+///   the document's colour carries them — and the three are read leaf by
+///   leaf: the moved one stands as stated, a Temp or Tint left alone is
+///   still that build's number ([`mask_wb_from_payload`]).
+/// * W projected again, no record: an edit cannot be told from a projection
+///   this build does not land on, and the second is the likelier — it is
+///   every gains mask of such a sidecar. The gains go, the document's three
+///   are taken, and BOTH its Temp and Tint are read as the build that wrote
+///   the document read them: carried over. v1.18.3 read such a file at that
+///   strength; taking the leaves that differ as the external editor's would draw them
+///   about twice too strong.
+/// * a writer older than v1.17.0, no record: the three are not today's
+///   projection, so they are that writer's own form — the mask's OWN three,
+///   the gains in the payload alone. W is restated as that
+///   ([`written_before_the_projection`]) and the mask is read leaf by leaf
+///   WITH ITS GAINS: that document never carried their colour, so there is
+///   nothing to remove. (The projection form is tried first because builds
+///   of the weeks before v1.17.0 projected under the older version's name.)
+fn paired_mask(
+    p: &serde_json::Value,
+    w: &serde_json::Value,
+    c: &serde_json::Value,
+    wrote: Wrote,
+) -> (serde_json::Value, [bool; 2]) {
+    if carrier_moved(p, w, c) {
+        match wrote.gains {
+            GainsThree::Exact => {}
+            GainsThree::Reprojected => return (reconcile_mask(p, w, c, true), [true; 2]),
+            GainsThree::OwnOrProjected => {
+                let own = written_before_the_projection(p, w);
+                return (reconcile_mask(p, &own, c, false), mask_wb_from_payload(&own, c));
+            }
+        }
+    }
+    (reconcile_mask(p, w, c, true), mask_wb_from_payload(w, c))
+}
+
+/// The written mask `w` as a writer older than v1.17.0 wrote it for the
+/// payload's gains mask `p`.
+///
+/// `w` is read back from today's bare projection, where a mask's colour gains
+/// leave as its Temp, Tint and Exposure (`render::gains_as_white`). Up to
+/// v1.16.x the writer did no such thing: `masks_xml` wrote
+/// `m.exposure_ev`, `m.temperature` and `m.tint` as they stood and named the
+/// recolour as a loss, so what the document held for the three is the
+/// payload mask's OWN numbers. They are put back into `w` here, and the leaf
+/// rule then sees the document that build wrote.
+fn written_before_the_projection(p: &serde_json::Value, w: &serde_json::Value) -> serde_json::Value {
+    let mut own = w.clone();
+    if let Some(o) = own.as_object_mut() {
+        for k in CARRIER {
+            match p.get(k) {
+                Some(v) => o.insert(k.to_string(), v.clone()),
+                None => o.remove(k),
+            };
+        }
+    }
+    own
+}
+
+/// Which of a paired mask's Temp and Tint are still the numbers the build
+/// that wrote the payload stated (`[temperature, tint]`): each one the
+/// document handed back as written, leaf by leaf, whether or not the mask
+/// carries colour gains.
+///
+/// One rule for the whole reader: a number AutoShade wrote keeps AutoShade's
+/// picture, a number set in the external editor stands as stated. For a plain mask, and
+/// for a recolour carrier whose three came back as written, such a leaf is
+/// the payload's own ([`choose`]). For a carrier one of whose three was moved
+/// in the external editor the gains go and the document's three are taken
+/// ([`recolour_carrier`]) — and a Temp or Tint among them that came back as
+/// written is still what that build wrote, so it is carried over like a
+/// plain mask's, while the one the external editor moved stands at the number it
+/// states. The Exposure has one scale and is the document's either way.
+///
+/// It answers for a `w` that IS the document as written. Where `w` is only
+/// a projection made again and the three differ from it, a leaf that differs
+/// is not known to be the external editor's, and [`paired_mask`] does not ask here.
+fn mask_wb_from_payload(w: &serde_json::Value, c: &serde_json::Value) -> [bool; 2] {
+    ["temperature", "tint"].map(|k| approx_eq(&mask_leaf(w, k), &mask_leaf(c, k)))
+}
+
+/// Carry the leaves of `mask` that are still an older build's numbers
+/// (`from_payload`, as [`paired_mask`] or the unwritten-mask arm of
+/// [`reconcile_masks`] names them) onto this build's scale.
+///
+/// A sidecar AutoShade wrote must import to the picture it was exported
+/// with, whichever build wrote it: the sidecar is the copy of a develop that
+/// travels with the photo. Up to v1.18.3 a mask's Temp and Tint rendered on a
+/// weaker scale, and that build states them on it in the payload and in the
+/// `crs:` settings alike; carried over by the same exact rule as a saved
+/// recipe's (`render::local_wb_from_legacy`), the mask renders what that
+/// build rendered. A leaf the external editor MOVED is not touched: a number set in
+/// the external editor is read as it stands, the rule for every sidecar the external editor
+/// wrote. The two scalings are independent and linear, so the leaves are
+/// carried one by one.
+fn carry_over_mask_wb(mask: &mut serde_json::Value, from_payload: [bool; 2]) {
+    let Some(o) = mask.as_object_mut() else { return };
+    let stated = |o: &serde_json::Map<String, serde_json::Value>, k: &str| {
+        o.get(k).and_then(serde_json::Value::as_f64).map(|v| v as f32)
+    };
+    let (temperature, tint) = (stated(o, "temperature"), stated(o, "tint"));
+    let carried = crate::render::local_wb_from_legacy(temperature.unwrap_or(0.0), tint.unwrap_or(0.0));
+    for (k, had, now, take) in
+        [("temperature", temperature, carried.0, from_payload[0]), ("tint", tint, carried.1, from_payload[1])]
+    {
+        if take && had.is_some() {
+            o.insert(k.to_string(), serde_json::Value::from(now));
+        }
+    }
 }
 
 /// What this reader answers as the NAME of a written payload mask: the

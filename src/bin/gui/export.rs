@@ -35,6 +35,7 @@ pub(crate) fn resolve_snapshot_develop(
     }
     if let Some((text, from)) = &snap.recipe {
         let mut r = serde_json::from_str::<EditRecipe>(text)?;
+        r.convert_legacy_mask_wb();
         if r.is_noop() {
             // A neutral recipe.json restores NOTHING — on the open path and
             // here alike (2026-09-13): the projection beside it is derived
@@ -72,9 +73,10 @@ pub(crate) fn resolve_snapshot_develop(
         anyhow::bail!("{err}");
     }
     if let Some((t, k)) = snap.store_xmp.as_ref()
-        && let Some(hit) = xmp_arm(p, t, k, warns)
+        && let Some((mut recipe, kind)) = xmp_arm(p, t, k, warns)
     {
-        return Ok(Some(hit));
+        autoshade::xmp::carry_over_store_xmp(&mut recipe, t);
+        return Ok(Some((recipe, kind)));
     }
     if let Some(t) = snap.packet_xmp.as_ref()
         && let Some(hit) = xmp_arm(p, t, "XMP (embedded in the RAW)", warns)

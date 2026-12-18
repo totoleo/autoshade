@@ -68,6 +68,13 @@ pub struct EditRecipe {
     #[serde(default = "schema_era_legacy")]
     pub schema_era: u32,
 
+    /// Scale of all local temperature and tint adjustments. Missing means
+    /// legacy on disk. Current recipes always carry the stamp, even when
+    /// neutral, because an editor can add a mask to the serialized recipe.
+    /// Omitting zero keeps unconverted snapshots and deletion hashes stable.
+    #[serde(default = "mask_wb_era_legacy", skip_serializing_if = "is_mask_wb_era_legacy")]
+    pub mask_wb_era: u32,
+
     // --- Tone ---------------------------------------------------------------
     /// Global exposure in stops (EV). 0.0 = unchanged.
     pub exposure_ev: f32,
@@ -1097,6 +1104,27 @@ fn schema_era_legacy() -> u32 {
     0
 }
 
+/// Era 0 uses ±80 mired and the original tint range. Era 1 uses ±150
+/// mired and twice the tint range. Independent of geometry and schema.
+pub const MASK_WB_ERA: u32 = 1;
+
+/// Serde default for [`EditRecipe::mask_wb_era`] — the legacy scale, NOT the
+/// container's `Default::default()` value, by the argument
+/// [`coord_era_legacy`] makes: a file with no `mask_wb_era` key was written
+/// before the field existed, and every one of those states its masks' Temp
+/// and Tint on the weaker scale. Pinned by
+/// `absent_mask_wb_era_reads_as_the_legacy_scale`.
+fn mask_wb_era_legacy() -> u32 {
+    0
+}
+
+/// `skip_serializing_if` predicate for [`EditRecipe::mask_wb_era`]: only the
+/// legacy stamp is left unwritten — see that field's doc.
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde's predicate signature
+fn is_mask_wb_era_legacy(era: &u32) -> bool {
+    *era == mask_wb_era_legacy()
+}
+
 /// `skip_serializing_if` predicate for [`EditRecipe::quarter_turns`] — see
 /// that field's doc for why THIS field is skipped when the era stamps beside
 /// it never are. Pinned by
@@ -1150,6 +1178,7 @@ impl Default for EditRecipe {
             version: CALIB_ERA,
             coord_era: COORD_ERA,
             schema_era: SCHEMA_ERA,
+            mask_wb_era: MASK_WB_ERA,
             exposure_ev: 0.0,
             contrast: 0.0,
             highlights: 0.0,
@@ -2293,8 +2322,13 @@ pub struct LocalAdjustment {
     /// frame — the one shape of colour move a global mixer cannot make. Added
     /// in R23-1b beside `sharpness`, for the same reason.
     pub hue: f32,
-    /// Relative warm/cool shift (NOT Kelvin) → `crs:LocalTemperature`.
+    /// Relative warm/cool shift (NOT Kelvin), ±100 → `crs:LocalTemperature`.
+    /// Rendered by `render::local_temp_to_kelvin`; which scale this number
+    /// and the Tint below are stated in is the recipe's
+    /// [`EditRecipe::mask_wb_era`].
     pub temperature: f32,
+    /// Relative green/magenta shift, ±100 (+ magenta) → `crs:LocalTint`.
+    /// Rendered by `render::local_tint_to_engine`.
     pub tint: f32,
     /// Lightroom's mask "Color" swatch, its hue → `crs:LocalToningHue`, 0..360°
     /// stored as written (the file carries degrees, unscaled). A colour TINT,
@@ -3636,6 +3670,43 @@ impl EditRecipe {
     /// abuse bound: an honest run writes a few tens of kilobytes.
     pub(crate) const MAX_RATIONALE: usize = 512 * 1024;
 
+    /// A live editor or tool can omit the engine-only scale. Only a saved
+    /// recipe read from disk defaults to the legacy scale when it is absent.
+    pub(crate) fn from_live_edit(body: serde_json::Value) -> Result<Self, serde_json::Error> {
+        let states_mask_wb = body.get("mask_wb_era").is_some();
+        let mut recipe = Self::deserialize(body)?;
+        if states_mask_wb {
+            recipe.convert_legacy_mask_wb();
+        } else {
+            recipe.mask_wb_era = MASK_WB_ERA;
+        }
+        Ok(recipe)
+    }
+
+    /// Preserve the saved appearance before editing. Stamp even a neutral
+    /// recipe, but report a change only when a slider value moved. This
+    /// migration is idempotent and never rewrites the source file.
+    pub fn convert_legacy_mask_wb(&mut self) -> bool {
+        if self.mask_wb_era >= MASK_WB_ERA {
+            return false;
+        }
+        let mut moved = false;
+        for m in &mut self.masks {
+            let (temperature, tint) = crate::render::local_wb_from_legacy(m.temperature, m.tint);
+            moved |= temperature != m.temperature || tint != m.tint;
+            (m.temperature, m.tint) = (temperature, tint);
+        }
+        self.mask_wb_era = MASK_WB_ERA;
+        moved
+    }
+
+    /// Bare legacy store projections contain the former slider values.
+    /// A plain external document already uses the current slider scale.
+    pub(crate) fn convert_mask_wb_saved_as_xmp(&mut self) -> bool {
+        self.mask_wb_era = mask_wb_era_legacy();
+        self.convert_legacy_mask_wb()
+    }
+
     /// Clamp every slider into its documented legal range. The AI is
     /// instructed to stay in range, but we never trust the input blindly —
     /// an out-of-range value would otherwise corrupt the render downstream.
@@ -4649,6 +4720,11 @@ impl EditRecipe {
                 // still lose the `SavedDevelop::NoopOnly` precedence contest
                 // to a sidecar that holds real edits.
                 schema_era: EditRecipe::default().schema_era,
+                // …and for the mask white-balance stamp: which scale a
+                // recipe's mask Temp and Tint are stated in is provenance
+                // too. A recipe that carries such a number is not neutral
+                // because of the NUMBER, whatever the stamp says.
+                mask_wb_era: EditRecipe::default().mask_wb_era,
                 base_curve: Vec::new(),
                 // The as-shot WB anchor is the same kind of stamped
                 // calibration — a fresh-open stamp must still count as no-op.
@@ -4901,6 +4977,27 @@ impl Default for GradeStrength {
     fn default() -> Self {
         Self(Self::DEFAULT)
     }
+}
+
+/// A recipe file as v1.18.3 wrote it — every era key that build knew, no
+/// `mask_wb_era`, one mask whose Temp and Tint are on that build's scale —
+/// for the tests of every door a saved recipe is read through: carried over,
+/// the mask reads Temp 25.6 and Tint −10 ([`EditRecipe::convert_legacy_mask_wb`]).
+#[cfg(test)]
+pub(crate) const V1_18_3_MASK_WB: &str = r#"{"version":3,"coord_era":2,"schema_era":2,"contrast":7.0,
+    "masks":[{"name":"sky","exposure_ev":-0.4,"temperature":48.0,"tint":-20.0}]}"#;
+
+/// Is `r` [`V1_18_3_MASK_WB`] carried over: its mask on this build's scale,
+/// the recipe stamped, the rest as the file states it?
+#[cfg(test)]
+pub(crate) fn is_v1_18_3_mask_wb_carried_over(r: &EditRecipe) -> bool {
+    let near = |got: f32, want: f32| (got - want).abs() < 1e-4;
+    r.mask_wb_era == MASK_WB_ERA
+        && r.contrast == 7.0
+        && r.masks.len() == 1
+        && r.masks[0].exposure_ev == -0.4
+        && near(r.masks[0].temperature, 25.6)
+        && near(r.masks[0].tint, -10.0)
 }
 
 #[cfg(test)]
@@ -5947,6 +6044,108 @@ mod tests {
         // A mask WITHOUT a "range" key (pre-range recipes) defaults to None.
         let old_mask = r#"{ "masks": [ { "name": "sky" } ] }"#;
         assert_eq!(serde_json::from_str::<EditRecipe>(old_mask).unwrap().masks[0].range, None);
+    }
+
+    /// THE CONTRACT the mask white-balance carry-over is gated on
+    ///, and the same serde subtlety as `coord_era`'s: the
+    /// field-level default must beat the container's, or every recipe from
+    /// v1.18.3 and earlier would read as "already on this build's scale" and
+    /// its mask Temp and Tint would render about twice as strong as saved.
+    ///
+    /// The other half is what is WRITTEN. The current stamp always is; the
+    /// legacy one never is, so an older build's recipe that is only passed
+    /// along (a version snapshot, the fingerprint `store::recipe_struct_hash`
+    /// takes) re-serialises exactly as that build wrote it.
+    ///
+    /// MUTATION THIS CATCHES: the `default = "mask_wb_era_legacy"` attribute
+    /// dropped (the legacy file reads as era 1), the `skip_serializing_if`
+    /// dropped (an unconverted file gains a `"mask_wb_era":0` key) or widened
+    /// to the current stamp (a fresh recipe is written without its stamp and
+    /// read back as legacy), or the conversion moved into the deserialiser.
+    #[test]
+    fn absent_mask_wb_era_reads_as_the_legacy_scale() {
+        let read: EditRecipe = serde_json::from_str(V1_18_3_MASK_WB).unwrap();
+        assert_eq!(read.mask_wb_era, 0, "a file with no mask_wb_era key is on the scale of v1.18.3");
+        assert_eq!(
+            (read.masks[0].temperature, read.masks[0].tint),
+            (48.0, -20.0),
+            "reading a file converts nothing: the numbers stand until the recipe's own function moves them"
+        );
+        assert_eq!(EditRecipe::default().mask_wb_era, MASK_WB_ERA, "a fresh recipe is on this build's scale");
+        assert_ne!(mask_wb_era_legacy(), EditRecipe::default().mask_wb_era);
+        // The current stamp is written, and read back as written.
+        let json = serde_json::to_string(&EditRecipe::default()).unwrap();
+        assert!(json.contains(&format!("\"mask_wb_era\":{MASK_WB_ERA}")), "{json}");
+        assert_eq!(serde_json::from_str::<EditRecipe>(&json).unwrap().mask_wb_era, MASK_WB_ERA);
+        // The legacy one is not: an unconverted file goes back out without the key.
+        let back = serde_json::to_string(&read).unwrap();
+        assert!(!back.contains("mask_wb_era"), "{back}");
+        assert_eq!(serde_json::from_str::<EditRecipe>(&back).unwrap(), read);
+        // PROVENANCE, not an edit: a neutral recipe from an older build is
+        // still "no edits" (`schema_era`'s argument).
+        let neutral_legacy: EditRecipe = serde_json::from_str(r#"{"version":2}"#).unwrap();
+        assert_eq!(neutral_legacy.mask_wb_era, 0, "premise: it really is the legacy scale");
+        assert!(neutral_legacy.is_noop(), "the scale stamp is not an edit");
+    }
+
+    /// The carry-over itself: an older build's mask Temp and Tint land on
+    /// 80/150 and 1/2 of themselves, the recipe is stamped, nothing else in
+    /// it moves, and it happens ONCE — in memory, and across a save and a
+    /// re-read, which is where a second halving would otherwise creep in.
+    ///
+    /// MUTATION THIS CATCHES: the stamp not written by the conversion (the
+    /// re-read file converts again: 25.6 becomes 13.65), the gate on the
+    /// stamp dropped (a current recipe's Temp 48 is halved), or a control
+    /// beside Temp and Tint rescaled with them.
+    #[test]
+    fn a_legacy_mask_white_balance_is_carried_over_once() {
+        let near = |got: f32, want: f32| (got - want).abs() < 1e-4;
+        let mut r: EditRecipe = serde_json::from_str(V1_18_3_MASK_WB).unwrap();
+        let before = r.clone();
+        assert!(r.convert_legacy_mask_wb(), "the numbers moved");
+        assert!(near(r.masks[0].temperature, 25.6) && near(r.masks[0].tint, -10.0), "{:?}", r.masks[0]);
+        assert_eq!(r.mask_wb_era, MASK_WB_ERA);
+        assert!(is_v1_18_3_mask_wb_carried_over(&r), "the shared fixture's own check agrees");
+        assert!(!is_v1_18_3_mask_wb_carried_over(&before), "…and tells the unconverted file apart");
+        // Nothing but those two numbers and the stamp.
+        let mut expected = before.clone();
+        expected.mask_wb_era = MASK_WB_ERA;
+        (expected.masks[0].temperature, expected.masks[0].tint) = (r.masks[0].temperature, r.masks[0].tint);
+        assert_eq!(r, expected);
+        // Once in memory…
+        let once = r.clone();
+        assert!(!r.convert_legacy_mask_wb());
+        assert_eq!(r, once);
+        // …and once across a save: the file states its scale, and the next
+        // reader finds nothing to do.
+        let saved = serde_json::to_string(&r).unwrap();
+        assert!(saved.contains(&format!("\"mask_wb_era\":{MASK_WB_ERA}")), "{saved}");
+        let mut reread: EditRecipe = serde_json::from_str(&saved).unwrap();
+        assert!(!reread.convert_legacy_mask_wb());
+        assert_eq!(reread, once, "a saved, carried-over recipe reads back as it was saved");
+        // A recipe that states this build's scale is never converted.
+        let wb_mask = || LocalAdjustment { temperature: 48.0, tint: -20.0, ..Default::default() };
+        let mut current = EditRecipe { masks: vec![wb_mask()], ..Default::default() };
+        assert!(!current.convert_legacy_mask_wb());
+        assert_eq!((current.masks[0].temperature, current.masks[0].tint), (48.0, -20.0));
+        // An older recipe with no mask white balance is stamped and reports no move.
+        let mut plain: EditRecipe =
+            serde_json::from_str(r#"{"version":2,"masks":[{"name":"sky","exposure_ev":0.3}]}"#).unwrap();
+        assert!(!plain.convert_legacy_mask_wb());
+        assert_eq!(plain.mask_wb_era, MASK_WB_ERA);
+        assert_eq!((plain.masks[0].temperature, plain.masks[0].tint, plain.masks[0].exposure_ev), (0.0, 0.0, 0.3));
+        // The store's own .xmp — an older build's SAVE, read by a reader that
+        // builds on `EditRecipe::default()` and so arrives stamped current —
+        // is carried over whatever its stamp says, and also only once.
+        let mut from_store_xmp = EditRecipe { masks: vec![wb_mask()], ..Default::default() };
+        assert!(from_store_xmp.convert_mask_wb_saved_as_xmp());
+        assert!(
+            near(from_store_xmp.masks[0].temperature, 25.6) && near(from_store_xmp.masks[0].tint, -10.0),
+            "{:?}",
+            from_store_xmp.masks[0]
+        );
+        assert_eq!(from_store_xmp.mask_wb_era, MASK_WB_ERA);
+        assert!(!from_store_xmp.convert_legacy_mask_wb(), "stamped: the JSON door leaves it alone afterwards");
     }
 
     /// The serialisation choice `quarter_turns` makes and the two things it

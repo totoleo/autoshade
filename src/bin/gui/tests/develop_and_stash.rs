@@ -906,3 +906,66 @@
             _ => panic!("a strip record is on disk"),
         }
     }
+
+    #[test]
+    fn an_older_builds_saved_develop_opens_on_this_builds_mask_scale() {
+        let dir = std::env::temp_dir().join(format!("autoshade-gui-mask-wb-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = dir.join("_gui_mask_wb.ARW");
+        std::fs::write(&src, b"raw").unwrap();
+        let dev = autoshade::store::develop_dir(&src);
+        let _ = std::fs::remove_dir_all(&dev);
+        std::fs::create_dir_all(&dev).unwrap();
+        let _scrub = Scrub(vec![dir.clone(), dev.clone()]);
+        let older = r#"{"version":3,"coord_era":2,"schema_era":2,"contrast":7.0,"masks":[{"name":"sky","temperature":48.0,"tint":-20.0}]}"#;
+        let carried = |r: &EditRecipe| {
+            r.mask_wb_era == autoshade::recipe::MASK_WB_ERA
+                && r.masks.len() == 1
+                && (r.masks[0].temperature - 25.6).abs() < 1e-3
+                && (r.masks[0].tint + 10.0).abs() < 1e-3
+        };
+        let batch = |src: &std::path::Path| {
+            let snap = autoshade::store::read_develop_snapshot(src).unwrap();
+            crate::export::resolve_snapshot_develop(src, &snap, &mut Vec::new())
+                .unwrap()
+                .expect("the saved develop resolves for the batch")
+        };
+        let rj = autoshade::store::recipe_target(&src);
+
+        std::fs::write(&rj, older).unwrap();
+        let SavedDevelop::Restored(open, kind) = read_saved_develop(&src).saved else {
+            panic!("the saved develop restores");
+        };
+        assert_eq!(kind, "recipe.json");
+        assert!(carried(&open), "the open path: {:?}", open.masks);
+        assert!(carried(&batch(&src).0), "the batch twin");
+        assert_eq!(std::fs::read_to_string(&rj).unwrap(), older, "opening must not rewrite the save");
+
+        let v1 = autoshade::store::version_target(&src, 1);
+        std::fs::write(&v1, older).unwrap();
+        let mut app = AutoShadeApp::default();
+        app.editor_mut().photo_mut().src_path = Some(src.clone());
+        app.commands().load_version(1);
+        assert!(carried(&app.editor().doc().recipe), "the version loader: {:?} ({})", app.editor().doc().recipe.masks, app.workspace().status());
+        assert_eq!(std::fs::read_to_string(&v1).unwrap(), older, "loading a version must not rewrite it");
+
+        std::fs::write(&rj, serde_json::to_string(&open).unwrap()).unwrap();
+        let SavedDevelop::Restored(again, _) = read_saved_develop(&src).saved else {
+            panic!("this build's save restores");
+        };
+        assert!(carried(&again), "a saved develop is carried over once: {:?}", again.masks);
+        assert_eq!(again.masks, open.masks);
+        assert!(carried(&batch(&src).0));
+
+        std::fs::remove_file(&rj).unwrap();
+        let old: EditRecipe = serde_json::from_str(older).unwrap();
+        assert_eq!(old.mask_wb_era, 0, "premise: the older build's recipe");
+        std::fs::write(autoshade::store::xmp_target(&src), autoshade::xmp::recipe_to_xmp(&old)).unwrap();
+        let SavedDevelop::Restored(from_xmp, kind) = read_saved_develop(&src).saved else {
+            panic!("the stored .xmp restores");
+        };
+        assert_eq!(kind, "XMP");
+        assert!(carried(&from_xmp), "the stored .xmp: {:?}", from_xmp.masks);
+        assert!(carried(&batch(&src).0), "…and its batch twin");
+    }

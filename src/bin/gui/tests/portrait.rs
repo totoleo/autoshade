@@ -420,13 +420,13 @@
         assert_eq!(disk.masks.iter().map(|m| m.role).collect::<Vec<_>>(), roles, "the masks came back before the write");
         assert_eq!(disk.lens_blur.as_ref().map(|l| l.amount), Some(70.0), "the blur was written too");
         let f = &disk.masks[0];
-        assert_eq!((f.saturation, f.hue, f.temperature, f.clarity), (15.0, hue, -20.0, -40.0), "held before the write");
+        assert_eq!((f.saturation, f.hue, f.temperature, f.clarity), (15.0, hue, -autoshade::face::SKIN_TEMPERATURE_MAX, -40.0), "held before the write");
         assert_eq!(app.editor().session().hist.saved_recipe, app.editor().doc().recipe, "the saved look is the one on screen");
         { let (e, w, _l) = app.editor_workspace_mut(); e.guard_portrait_skin(w) };
         let face = &app.editor().doc().recipe.masks[0];
         assert_eq!(
             (face.saturation, face.hue, face.temperature, face.clarity),
-            (15.0, hue, -20.0, -40.0),
+            (15.0, hue, -autoshade::face::SKIN_TEMPERATURE_MAX, -40.0),
             "the AI's face mask meets the user's limits"
         );
     }
@@ -769,4 +769,32 @@
         let neutral = autoshade::face::skin_seed(&base.to_rgb8(), &face).unwrap();
         let moved = (0..3).map(|c| (seed.0[c] - neutral.0[c]).abs()).fold(0.0f32, f32::max);
         assert!(moved > 0.02, "the white balance moved the seed off the neutral frame's ({moved})");
+    }
+
+    #[test]
+    fn a_portrait_saved_at_the_older_warmth_limit_is_shown_as_saved_under_the_guard() {
+        let limit = autoshade::face::SKIN_TEMPERATURE_MAX;
+        for (older, reads) in [(20.0f32, "10.67"), (-20.0, "-10.67"), (15.0, "8"), (10.0, "5.33")] {
+            let mut app = portrait_app(Lang::En, true);
+            autoshade::face::skin_target(&mut app.editor_mut().doc_mut().recipe).unwrap().temperature = older;
+            app.editor_mut().doc_mut().recipe.mask_wb_era = 0;
+            assert!(app.editor_mut().doc_mut().recipe.convert_legacy_mask_wb(), "premise: the open carries the saved number over");
+            let opened = app.editor().doc().recipe.clone();
+            let warmth = autoshade::face::skin_target(&mut app.editor_mut().doc_mut().recipe).unwrap().temperature;
+            if older.abs() == 20.0 {
+                assert_eq!(warmth, limit.copysign(older), "the older limit lands on this one");
+            }
+            assert_eq!(autoshade::face::skin_values_beyond(&app.editor().doc().recipe), 0, "{older}: nothing is past the limits");
+            { let (e, w, _) = app.editor_workspace_mut(); e.decide_keep_skin_for_photo(w); }
+            assert!(app.editor().keep_skin_on(&app.workspace()), "{older}: the switch opens on");
+            app.editor_mut().session_mut().dirty = false;
+            let texts = portrait_panel_texts(&mut app);
+            assert_eq!(app.editor().doc().recipe, opened, "{older}: drawing the panel changed the develop");
+            assert!(!app.editor().session().dirty, "{older}: the photo was marked edited by being looked at");
+            assert!(texts.iter().any(|t| t == reads), "{older}: the warmth box reads {reads:?}: {texts:?}");
+            assert!(!texts.iter().any(|t| t == "11" || t == "-11"), "{older}: a number past the limit is on screen: {texts:?}");
+            { let (e, w, _) = app.editor_workspace_mut(); e.guard_portrait_skin(w); }
+            assert_eq!(app.editor().doc().recipe, opened, "{older}: the guard has nothing to move");
+            assert!(!app.editor().session().dirty);
+        }
     }

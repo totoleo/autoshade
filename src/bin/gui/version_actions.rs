@@ -185,6 +185,7 @@ impl Commands<'_> {
                     let s =
                         autoshade::store::read_text_capped(&p, autoshade::store::MAX_STORE_JSON)?;
                     let mut r = serde_json::from_str::<EditRecipe>(&s)?;
+                    r.convert_legacy_mask_wb();
                     let dropped = r.clamp();
                     // Snapshots name their rasters by bare file name, like
                     // the working recipe — re-anchor them to the develop dir.

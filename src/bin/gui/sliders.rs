@@ -221,12 +221,23 @@ pub(crate) fn slider_impl(
     // the label then truncates into what is left, and a row that fits at
     // its default still fits at either end of a drag (the 2026-09-15
     // 「100」 that ran the panel 4 px wide every frame).
+    // A restored mask can hold a fractional value on a whole-step slider.
+    // Round only an edit. Extend the rail to whole steps and clamp its end
+    // to the exact limit, which can lie between two steps.
+    let shown = *value;
+    let text = move |v: f64| emath::format_with_decimals_in_range(v, decimals..=decimals.max(2));
+    let rail_end = |end: f32, outward: fn(f32) -> f32| {
+        let step = snap as f32;
+        let steps = end / step;
+        if (steps - steps.round()).abs() < 1e-3 { end } else { outward(steps) * step }
+    };
+    let (rail_min, rail_max) = (rail_end(min, f32::floor), rail_end(max, f32::ceil));
     let value_w = {
         let style = ui.style().drag_value_text_style.resolve(ui.style());
         let widest = ui.fonts_mut(|f| {
-            [min, max]
+            [min, max, shown]
                 .into_iter()
-                .map(|v| f.layout_no_wrap(format!("{v:.decimals$}"), style.clone(), Color32::WHITE).size().x)
+                .map(|v| f.layout_no_wrap(text(f64::from(v)), style.clone(), Color32::WHITE).size().x)
                 .fold(0.0f32, f32::max)
         });
         (widest + 2.0 * ui.spacing().button_padding.x).max(ui.spacing().interact_size.x)
@@ -278,7 +289,8 @@ pub(crate) fn slider_impl(
                     DragValue::new(value)
                         .range(min..=max)
                         .speed(f64::from(speed).max(snap * 0.5))
-                        .fixed_decimals(decimals),
+                        .fixed_decimals(decimals)
+                        .custom_formatter(move |v, _| text(v)),
                 )
             });
             (name, number.inner)
@@ -286,13 +298,18 @@ pub(crate) fn slider_impl(
         let (name, number) = head.inner;
         ui.spacing_mut().slider_width = full;
         let rail = ui.add(
-            Slider::new(value, min..=max)
+            Slider::new(value, rail_min..=rail_max)
+                .clamping(SliderClamping::Edits)
                 .logarithmic(matches!(feel, SliderFeel::LogK))
                 .step_by(snap)
                 .fixed_decimals(decimals)
                 .show_value(false),
         );
-        paint_slider_knob(ui, &rail, *value, min, max, matches!(feel, SliderFeel::LogK));
+        if *value != shown {
+            let f = 10f32.powi(decimals as i32);
+            *value = ((*value * f).round() / f).clamp(min, max);
+        }
+        paint_slider_knob(ui, &rail, *value, rail_min, rail_max, matches!(feel, SliderFeel::LogK));
         (name, number, rail)
     });
     let (name, number, rail) = scope.inner;
@@ -304,7 +321,7 @@ pub(crate) fn slider_impl(
         *value = default;
         return true;
     }
-    let mut changed = rail.changed() || number.changed();
+    let mut changed = *value != shown;
     // The nudge is gated on "no widget owns the keyboard", so arrows typed
     // into a text field can never double-apply here.
     if (name.hovered() || rail.hovered() || number.hovered()) && ui.memory(|m| m.focused().is_none()) {

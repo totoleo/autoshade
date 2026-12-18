@@ -79,7 +79,7 @@ fn backup_saved_develop_unlocked(
         // The is_noop-guarded sidecar snapshot: dedup against the latest
         // version's xmp bytes lives inside snapshot_xmp_text, so repeated
         // programmatic writes do not spam versions.
-        Some(t) => Ok(snapshot_xmp_text(src, t)?.or(store_n)),
+        Some(t) => Ok(snapshot_xmp_text(src, t, false)?.or(store_n)),
         None => Ok(store_n),
     }
 }
@@ -129,6 +129,13 @@ fn backup_store_half_unlocked(
         if let Some(base) = rj.parent() {
             resolve_mask_paths(&mut existing, base);
         }
+        // …and `incoming` is a recipe a reader has already carried onto this
+        // build's mask white-balance scale, while an older
+        // build's file still states the old numbers: compared as the same
+        // reader would hand it over, or opening such a photo and saving it
+        // untouched would snapshot itself. Only this COPY is converted — the
+        // snapshot below is written from the file as it stands.
+        existing.convert_legacy_mask_wb();
         if existing == *inc {
             return Ok(None); // rewriting the same content needs no snapshot
         }
@@ -292,14 +299,14 @@ fn backup_xmp_only(src: &Path) -> std::io::Result<Option<u32>> {
         }
     }
     let Some(text) = found else { return Ok(None) };
-    snapshot_xmp_text(src, text)
+    snapshot_xmp_text(src, text, true)
 }
 
 /// The publish half shared by [`backup_xmp_only`] and the Lightroom-sidecar
 /// arm of [`backup_saved_develop`]: dedup against the latest version's xmp
 /// bytes, derive + stamp the recipe content, claim a number, publish both
 /// artifacts (lossless xmp first).
-fn snapshot_xmp_text(src: &Path, text: String) -> std::io::Result<Option<u32>> {
+fn snapshot_xmp_text(src: &Path, text: String, from_store: bool) -> std::io::Result<Option<u32>> {
     let dev = develop_dir(src);
     let stem = crate::pipeline::stem(src);
     // Change-detection instead of an is_noop skip: a derived-noop XMP can
@@ -334,6 +341,9 @@ fn snapshot_xmp_text(src: &Path, text: String) -> std::io::Result<Option<u32>> {
     }
     let diag = crate::diag::photo(src);
     let mut derived = crate::xmp::xmp_to_recipe_with_diag(&text, &diag);
+    if from_store {
+        crate::xmp::carry_over_store_xmp(&mut derived, &text);
+    }
     // A6 disclosure: numbers the import cannot read become silent neutrals
     // in this derived snapshot. Background path — the trace goes to stderr;
     // the interactive surfaces disclose the same fact at restore time.

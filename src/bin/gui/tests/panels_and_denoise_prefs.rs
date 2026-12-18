@@ -746,3 +746,99 @@
             );
         }
     }
+
+    fn lone_slider_frame(
+        ctx: &mut harness::Ctx, value: &mut f32, min: f32, max: f32, events: Vec<harness::Event>,
+    ) -> (bool, harness::Out) {
+        let mut changed = false;
+        let out = ctx.run_events_with(320.0, 200.0, None, events, |ctx| {
+            harness::central_panel(ctx, |ui| {
+                changed = crate::sliders::slider_hinted(ui, Lang::En, "Warmth", value, min, max, 0.0, "");
+            });
+        });
+        (changed, out)
+    }
+
+    #[test]
+    fn a_slider_shows_the_number_it_holds_and_changes_it_only_when_moved() {
+        let limit = 32.0f32 / 3.0;
+        assert!((limit - 10.666_667).abs() < 1e-5 && limit.fract() != 0.0, "premise: {limit}");
+        for (held, min, max, reads) in [
+            (25.6f32, -100.0f32, 100.0f32, "25.6"),
+            (-10.5, -100.0, 100.0, "-10.5"),
+            (limit, -limit, limit, "10.67"),
+            (-limit, -limit, limit, "-10.67"),
+            (13.0, -100.0, 100.0, "13"),
+        ] {
+            let mut ctx = harness::Ctx::new();
+            crate::theme::install_theme(&ctx, crate::theme::ThemePref::Dark);
+            let mut value = held;
+            for frame in 0..3 {
+                let (changed, out) = lone_slider_frame(&mut ctx, &mut value, min, max, vec![]);
+                assert!(!changed, "{held}: frame {frame} reported a change nobody made");
+                assert_eq!(value.to_bits(), held.to_bits(), "{held}: drawing it rewrote it to {value}");
+                let texts = out.texts();
+                assert!(texts.iter().any(|t| t == reads), "{held}: the box reads {reads:?}: {texts:?}");
+                assert!(!texts.iter().any(|t| t == "11" || t == "-11" || t == "26"), "{held}: a rounded number is on screen: {texts:?}");
+            }
+        }
+        let mut ctx = harness::Ctx::new();
+        crate::theme::install_theme(&ctx, crate::theme::ThemePref::Dark);
+        let mut value = 0.0f32;
+        let (_, out) = lone_slider_frame(&mut ctx, &mut value, -limit, limit, vec![]);
+        let knob = out.knob_centre();
+        let button = |pressed| harness::Event::PointerButton { pos: knob, pressed };
+        let _ = lone_slider_frame(&mut ctx, &mut value, -limit, limit, vec![harness::Event::PointerMoved(knob), button(true)]);
+        let part_way = harness::pt(knob.x + 60.0, knob.y);
+        let (changed, _) = lone_slider_frame(&mut ctx, &mut value, -limit, limit, vec![harness::Event::PointerMoved(part_way)]);
+        assert!(changed && value > 0.0 && value < limit && value.fract() == 0.0, "inside the track a drag lands on whole numbers: {value}");
+        let far = harness::pt(319.0, knob.y);
+        let (changed, _) = lone_slider_frame(&mut ctx, &mut value, -limit, limit, vec![harness::Event::PointerMoved(far)]);
+        assert!(changed, "the drag reached the end");
+        assert_eq!(value.to_bits(), limit.to_bits(), "the far end of the track is the limit itself, not {value}");
+        let (changed, out) = lone_slider_frame(&mut ctx, &mut value, -limit, limit, vec![harness::Event::PointerMoved(harness::pt(319.5, knob.y))]);
+        assert!(!changed && value.to_bits() == limit.to_bits(), "held at the end: {value}");
+        let texts = out.texts();
+        assert!(texts.iter().any(|t| t == "10.67") && !texts.iter().any(|t| t == "11"), "{texts:?}");
+        let near = harness::pt(0.0, knob.y);
+        let _ = lone_slider_frame(&mut ctx, &mut value, -limit, limit, vec![harness::Event::PointerMoved(near)]);
+        assert_eq!(value.to_bits(), (-limit).to_bits(), "and the near end is the other limit");
+        let _ = lone_slider_frame(&mut ctx, &mut value, -limit, limit, vec![button(false)]);
+        let mut ctx = harness::Ctx::new();
+        crate::theme::install_theme(&ctx, crate::theme::ThemePref::Dark);
+        let mut value = 10.0f32;
+        let (_, out) = lone_slider_frame(&mut ctx, &mut value, -limit, limit, vec![]);
+        let knob = out.knob_centre();
+        let _ = lone_slider_frame(&mut ctx, &mut value, -limit, limit, vec![harness::Event::PointerMoved(knob)]);
+        let (changed, _) = lone_slider_frame(&mut ctx, &mut value, -limit, limit, vec![harness::Event::Key(harness::Key::ArrowUp)]);
+        assert!(changed, "premise: the hovered slider takes the arrow");
+        assert_eq!(value.to_bits(), limit.to_bits(), "a step past the limit stops on it: {value}");
+        let (changed, _) = lone_slider_frame(&mut ctx, &mut value, -limit, limit, vec![harness::Event::Key(harness::Key::ArrowUp)]);
+        assert!(!changed && value.to_bits() == limit.to_bits(), "and stays there: {value}");
+        let _ = lone_slider_frame(&mut ctx, &mut value, -limit, limit, vec![harness::Event::Key(harness::Key::ArrowDown)]);
+        assert_eq!(value, 10.0, "one step back from the limit is the whole number below it");
+    }
+
+    #[test]
+    fn selecting_a_mask_an_older_build_saved_does_not_edit_it() {
+        let saved = EditRecipe {
+            masks: vec![autoshade::recipe::LocalAdjustment { name: "sky".into(), temperature: 48.0, tint: -21.0, ..Default::default() }],
+            mask_wb_era: 0,
+            ..Default::default()
+        };
+        let mut app = AutoShadeApp::default();
+        app.editor_mut().doc_mut().recipe = saved;
+        app.workspace_mut().masks_mut().sel_mask = Some(0);
+        assert!(app.editor_mut().doc_mut().recipe.convert_legacy_mask_wb(), "premise: the open carries the saved numbers over");
+        let opened = app.editor().doc().recipe.clone();
+        let (temperature, tint) = (opened.masks[0].temperature, opened.masks[0].tint);
+        assert!((temperature - 25.6).abs() < 1e-4 && tint == -10.5 && !app.editor().session().dirty, "premise: {temperature}, {tint}");
+        for frame in 0..2 {
+            let seen = tall_frame(&mut app, |a, ui| a.commands().develop_panel(ui));
+            assert_eq!(app.editor().doc().recipe, opened, "frame {frame}: drawing the mask's sliders changed the develop");
+            assert!(!app.editor().session().dirty, "frame {frame}: the photo was marked edited by being looked at");
+            for reads in ["25.6", "-10.5"] {
+                assert!(seen.iter().any(|t| t == reads), "frame {frame}: no box reads {reads:?}: {seen:?}");
+            }
+        }
+    }
