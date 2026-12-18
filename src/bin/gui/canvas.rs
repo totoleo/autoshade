@@ -210,6 +210,7 @@ impl Commands<'_> {
             return;
         };
 
+        let tex_size = if comparing { tex_size } else { self.editor.scheduler().draft.stands_for.unwrap_or(tex_size) };
         let uv = self.editor.view_uv(self.workspace);
         // Display size fits the VISIBLE window's aspect (in image pixels).
         let vis_px = vec2(uv.width() * tex_size.x, uv.height() * tex_size.y);

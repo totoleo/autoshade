@@ -121,6 +121,11 @@ The toolbar keeps **Open photo…**, **Reset**, undo and redo, the two turns,
 library's copy / paste / render rows, the canvas tool marks and the version
 strip under the canvas are drawn too.
 
+On a slow preview, the canvas can temporarily show a lower-resolution
+image as you move a slider. Once you pause, the preview returns to the
+selected resolution. Saving records your adjustments and exporting renders
+from the source at the requested size.
+
 ## Portraits panel
 
 The Portraits panel is the first thing in the side panel, above Normal's groups

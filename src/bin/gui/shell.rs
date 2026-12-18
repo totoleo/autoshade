@@ -470,16 +470,6 @@ impl Commands<'_> {
             self.workspace.view_mut().controls_rect = None;
         }
 
-        // Re-develop AFTER the controls are read (so this frame reflects edits).
-        // The preview build runs on a SINGLE background worker (latest wins), so
-        // egui's update loop never blocks on it — the old synchronous path froze
-        // the UI for the whole develop (100-300 ms at 2560/4096, and 0.6-1.2 s
-        // once a v0.8 zoned colour mask was present). While a frame is in flight,
-        // further edits only set `dirty`; the completion handler discards a stale
-        // frame and this block re-dispatches the newest recipe next tick, so
-        // fast drags coalesce to the worker's throughput without a render storm.
-        // The Before pane mirrors the canvas recipe's base_curve (calibration,
-        // not an edit — the ● logic ignores it, but the compare must not):
     }
 
     /// One update() phase — body extracted verbatim from the eframe

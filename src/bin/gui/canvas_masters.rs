@@ -186,12 +186,23 @@ pub(crate) fn request_thumb(&mut self, idx: usize) {
     );
 }
 
-/// Queue the latest preview state on the single CPU worker. Dispatch is O(1):
-/// base pixels are Arc-shared and the recipe is small. While a frame is in
-/// flight, edits only set `dirty`; no parallel render storm is possible.
 pub(crate) fn start_redevelop(&mut self) {
-    if self.editor.scheduler().inflight {
-        return;
+    self.start_redevelop_at(Instant::now());
+}
+
+pub(crate) fn start_redevelop_at(&mut self, now: Instant) {
+    let ctx = &self.services.view_ctx;
+    let plan = self.editor.plan_develop(now, ctx.input(|i| i.pointer.any_down()));
+    match plan {
+        DevelopPlan::Wait(delay) => {
+            if let Some(delay) = delay {
+                ctx.request_repaint_after(delay);
+            }
+            return;
+        }
+        DevelopPlan::Full if self.editor.scheduler().inflight => return,
+        DevelopPlan::Draft(_) if self.editor.scheduler().draft.inflight => return,
+        _ => {}
     }
     // The canvas is only right over pixels that carry its recipe's base
     // part (v1.17.0): hold the frame until they do.
@@ -218,10 +229,21 @@ pub(crate) fn start_redevelop(&mut self) {
     let recipe = self.editor.doc().recipe.clone();
     let show_clipping = self.workspace.chrome().show_clipping;
     let film = self.editor.film_short_edge();
+    let tag = self.editor.frame_tag();
+    if let DevelopPlan::Draft(edge) = plan {
+        let cut = self.editor.scheduler_mut().draft.dispatching(&base, edge, &recipe);
+        let render = move |image| build_preview(image, recipe, show_clipping, film, source, tag);
+        self.services.spawn_worker(
+            move || Msg::DraftDeveloped(Box::new(Ok(build_draft(base, cut, edge, render)))),
+            |e| Msg::DraftDeveloped(Box::new(Err(e))),
+        );
+        // Keep dirty set until a full render is dispatched after settling.
+        return;
+    }
     self.editor.scheduler_mut().inflight = true;
     self.editor.session_mut().dirty = false;
     self.services.spawn_worker(
-        move || Msg::Developed(Box::new(Ok(build_preview(base, recipe, show_clipping, film, source)))),
+        move || Msg::Developed(Box::new(Ok(build_preview(base, recipe, show_clipping, film, source, tag)))),
         |e| Msg::Developed(Box::new(Err(e))),
     );
 }
@@ -265,41 +287,86 @@ pub(crate) fn ensure_source_part(&mut self) -> bool {
     false
 }
 
-/// Accept one worker-built frame if it still describes the active base +
-/// recipe. Old frames are dropped without touching textures; `dirty` remains
-/// set by the newer edit and starts next. Texture handles are UPDATED in
-/// place, avoiding a manager allocate/free cycle on every slider tick.
+fn preview_develop_failed(&mut self, error: &anyhow::Error) {
+    let text = format!("{}: {error}", tr(self.lang, K_GUI_PREVIEW_DEVELOP_FAILED));
+    self.workspace.set_status(text.clone());
+    self.workspace.toast(ToastKind::Error, text);
+}
+
+fn owns_preview(&self, frame: &PreviewDone) -> bool {
+    self.editor.photo().base_preview.as_ref().is_some_and(|base| Arc::ptr_eq(base, &frame.base))
+        && frame.tag.card == self.editor.preview_card()
+}
+
+fn show_during_gesture(&mut self, ctx: &Ctx, frame: PreviewDone, now: Instant) {
+    let draft = &self.editor.scheduler().draft;
+    let settle = settle_time(draft.full_cost_of(&frame.base));
+    let held = ctx.input(|i| i.pointer.any_down());
+    if frame.tag.seq <= draft.shown_seq || draft.shows_full_of(&frame.base, &frame.recipe)
+        || (frame.recipe != self.editor.doc().recipe && !draft.in_gesture(now, held, settle))
+    {
+        return;
+    }
+    self.editor.scheduler_mut().draft.last_stir = Some(now);
+    self.show_frame(ctx, frame);
+    ctx.request_repaint();
+}
+
+pub(crate) fn finish_draft_at(&mut self, ctx: &Ctx, done: anyhow::Result<DraftDone>, now: Instant) {
+    self.editor.scheduler_mut().draft.inflight = false;
+    ctx.request_repaint();
+    let (frame, edge, reduced) = match done {
+        Ok(done) => done,
+        Err(e) => return self.preview_develop_failed(&e),
+    };
+    if !self.owns_preview(&frame) {
+        return;
+    }
+    self.editor.scheduler_mut().draft.reduced = Some((Arc::downgrade(&frame.base), edge, reduced));
+    if self.editor.doc().recipe != frame.recipe {
+        self.editor.session_mut().dirty = true;
+    }
+    self.show_during_gesture(ctx, frame, now);
+}
+
 pub(crate) fn finish_redevelop(&mut self, ctx: &Ctx, done: anyhow::Result<PreviewDone>) {
+    self.finish_redevelop_at(ctx, done, Instant::now());
+}
+
+pub(crate) fn finish_redevelop_at(&mut self, ctx: &Ctx, done: anyhow::Result<PreviewDone>, now: Instant) {
     self.editor.scheduler_mut().inflight = false;
     let frame = match done {
         Ok(frame) => frame,
-        // Pure preview work has no ordinary error path; only a caught panic
-        // lands here. Keep the last good frame and surface the failure —
-        // WITHOUT fail(): that helper also clears the global `busy` flag,
-        // which the preview path never set, and a panicking preview worker
-        // mid-export used to unlock every busy-gated action.
-        Err(e) => {
-            let text = format!("{}: {e}", tr(self.lang, K_GUI_PREVIEW_DEVELOP_FAILED));
-            self.workspace.set_status(text.clone());
-            self.workspace.toast(ToastKind::Error, text);
-            return;
-        }
+        Err(e) => return self.preview_develop_failed(&e),
     };
-    let current = self.editor.photo().base_preview
-        .as_ref()
-        .is_some_and(|base| Arc::ptr_eq(base, &frame.base))
-        && self.editor.doc().recipe == frame.recipe;
-    if !current {
-        // The frame was solved for a recipe that changed mid-flight. The
-        // redispatch gate is `dirty && !develop_inflight`, so a caller
-        // that mutated the recipe WITHOUT setting dirty (historically the
-        // crop path) would freeze the preview here forever — always
-        // re-arm, the gate coalesces to a single fresh develop.
+    let owns = self.owns_preview(&frame);
+    if owns {
+        self.editor.scheduler_mut().draft.note_full_cost(&frame.base, frame.took);
+    }
+    if !owns || self.editor.doc().recipe != frame.recipe || frame.tag.seq < self.editor.scheduler().draft.shown_seq {
         self.editor.session_mut().dirty = true;
         ctx.request_repaint();
+        if owns {
+            self.show_during_gesture(ctx, frame, now);
+        }
         return;
     }
     self.editor.scheduler_mut().count += 1;
+    let thumb = self.show_frame(ctx, frame);
+    if let Some(v) = self.editor.active_variant_mut() {
+        if let Some(tex) = &mut v.thumb {
+            tex.set(thumb, TextureOptions::LINEAR);
+        } else {
+            v.thumb = Some(ctx.load_texture("vthumb", thumb, TextureOptions::LINEAR));
+        }
+    }
+    self.workspace.overlay_mut().overlay_stale = true;
+    ctx.request_repaint();
+}
+
+/// A transient frame updates only the visible pixels, histogram and clipping
+/// layer. The final full render publishes its thumbnail to the card.
+fn show_frame(&mut self, ctx: &Ctx, frame: PreviewDone) -> ColorImage {
     self.workspace.chrome_mut().histogram = Some(frame.histogram);
 
     // The ColorImage arrives worker-built (see PreviewDone.after) — the UI
@@ -346,17 +413,7 @@ pub(crate) fn finish_redevelop(&mut self, ctx: &Ctx, done: anyhow::Result<Previe
         }
         None => self.workspace.chrome_mut().clip_tex = None,
     }
-    if let Some(v) = self.editor.active_variant_mut() {
-        if let Some(tex) = &mut v.thumb {
-            tex.set(frame.thumb, TextureOptions::LINEAR);
-        } else {
-            v.thumb = Some(ctx.load_texture("vthumb", frame.thumb, TextureOptions::LINEAR));
-        }
-    }
-    // A global change can alter a Range Mask's coverage reference. The
-    // coverage-aware key makes this a cheap no-op for ordinary local effect
-    // sliders, whose coverage is independent of their pixel adjustment.
-    self.workspace.overlay_mut().overlay_stale = true;
-    ctx.request_repaint();
+    self.editor.scheduler_mut().draft.frame_shown(&frame.base, frame.recipe, &frame.tag, frame.stands_for);
+    frame.thumb
 }
 }

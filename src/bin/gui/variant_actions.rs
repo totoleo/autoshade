@@ -161,7 +161,7 @@ pub(crate) fn switch_variant(&mut self, idx: usize, ctx: &Ctx) {
     // dispatch; `develop_inflight` = a frame the switch is about to make
     // the acceptance gate reject. Either way no completed frame depicts
     // the recipe snapshotted below.
-    let no_frame_landed = self.editor.session().dirty || self.editor.scheduler().inflight;
+    let no_frame_landed = self.editor.session().dirty || self.editor.scheduler().busy();
     self.editor.flush_active_variant(no_frame_landed);
     self.editor.doc_mut().active = idx;
     self.load_active(ctx);
@@ -201,7 +201,7 @@ pub(crate) fn push_variant(&mut self, v: Variant, ctx: &Ctx) {
     // Same guarded card drop as switch_variant (L06#6): the async
     // completion switches away from a variant whose latest edits may
     // never have landed a frame.
-    let no_frame_landed = self.editor.session().dirty || self.editor.scheduler().inflight;
+    let no_frame_landed = self.editor.session().dirty || self.editor.scheduler().busy();
     self.editor.flush_active_variant(no_frame_landed);
     self.editor.doc_mut().variants.push(v);
     self.editor.doc_mut().active = self.editor.doc().variants.len() - 1;

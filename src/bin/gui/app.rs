@@ -336,6 +336,7 @@ impl AutoShadeApp {
                 }
                 Msg::AiMasksResolved(boxed) => self.commands().on_ai_masks_resolved(lang, *boxed),
                 Msg::Developed(boxed) => self.commands().finish_redevelop(ctx, *boxed),
+                Msg::DraftDeveloped(boxed) => self.commands().finish_draft_at(ctx, *boxed, Instant::now()),
                 Msg::Analyzed(epoch, mut boxed) => {
                     // The look protocol's claim: only the pending look's own,
                     // current epoch may touch this result. A looked-for verb
@@ -1216,10 +1217,10 @@ impl AutoShadeApp {
             self.editor.set_before(&mut self.workspace, ctx, &b, &start);
         }
         // A held-still pointer still needs a repaint to receive the result.
-        if self.editor.session().dirty && !self.editor.scheduler().inflight {
+        if self.editor.session().dirty {
             self.commands().start_redevelop();
         }
-        if self.editor.scheduler().inflight {
+        if self.editor.scheduler().busy() {
             ctx.request_repaint();
         }
         // The mask coverage overlay follows develop / selection / toggle /

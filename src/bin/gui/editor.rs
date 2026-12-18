@@ -21,7 +21,7 @@ pub(crate) struct Editor {
     photo: PhotoPixels,
     /// The canvas textures and their identity (see [`CanvasPlates`]).
     plates: CanvasPlates,
-    /// The latest-wins develop scheduler's counters (see [`DevelopScheduler`]).
+    /// Preview scheduling and the reduced base for this canvas.
     scheduler: DevelopScheduler,
     /// The open document — recipe, cards, active index (see [`Document`]).
     doc: Document,
@@ -65,6 +65,13 @@ impl Editor {
 
     pub(crate) fn scheduler(&self) -> &DevelopScheduler {
         &self.scheduler
+    }
+
+    pub(crate) fn plan_develop(&mut self, now: Instant, pointer_down: bool) -> DevelopPlan {
+        match &self.photo.base_preview {
+            Some(base) => self.scheduler.draft.plan(base, &self.doc.recipe, now, pointer_down),
+            None => DevelopPlan::Full,
+        }
     }
 
     pub(crate) fn scheduler_mut(&mut self) -> &mut DevelopScheduler {

@@ -192,7 +192,7 @@
                 app.poll_workers(ctx);
                 let ready = !app.workspace().busy() && !app.workspace().open().open_in_flight
                     && app.workspace().open().source_part_inflight.is_none()
-                    && !app.editor().scheduler().inflight;
+                    && !app.editor().scheduler().busy();
                 if ready && !app.editor().session().dirty {
                     break;
                 }
@@ -229,7 +229,10 @@
             let ctx = harness::Ctx::new();
             crate::theme::install_fonts(&ctx);
             crate::theme::install_theme(&ctx, crate::theme::ThemePref::Dark);
-            app.workspace_mut().genai_mut().preview_edge = 1280;
+            let edge = 4096;
+            // A headless context has no graphics backend to report the texture limit.
+            ctx.input_mut(|i| i.max_texture_side = edge as usize);
+            app.workspace_mut().genai_mut().preview_edge = edge;
             app.commands().open_path(src.clone());
             settle_photo(&mut app, &ctx);
             assert_eq!(app.editor().photo().src_path.as_ref(), Some(&src));
@@ -242,9 +245,32 @@
         let (mut app, ctx) = open();
         assert_eq!(std::fs::read_to_string(&target).unwrap(), legacy);
         let initial = app.workspace().chrome().last_rgb.clone().unwrap();
+        app.editor_mut().doc_mut().recipe.contrast = 9.0;
+        app.editor_mut().session_mut().dirty = true;
+        app.commands().start_redevelop();
+        let drafted = app.editor().scheduler().draft.inflight;
+        let during_drag = src.with_extension("preview-export.jpg");
+        if drafted {
+            let start = Instant::now();
+            while app.editor().scheduler().draft.inflight {
+                app.poll_workers(&ctx);
+                assert!(start.elapsed() < Duration::from_secs(180), "the draft did not land");
+                std::thread::sleep(Duration::from_millis(15));
+            }
+            assert!(app.editor().scheduler().draft.stands_for.is_some());
+        }
         app.editor_mut().doc_mut().recipe.contrast = 18.0;
         app.editor_mut().session_mut().dirty = true;
+        if drafted {
+            // The displayed draft still has contrast 9. Both operations must use 18.
+            app.commands().save_xmp();
+            let saved: EditRecipe = serde_json::from_slice(&std::fs::read(&target).unwrap()).unwrap();
+            assert_eq!(saved.contrast, 18.0);
+            assert!(app.commands().start_render_to(during_drag.clone()), "{}", app.workspace().status());
+        }
         settle_photo(&mut app, &ctx);
+        assert!(app.editor().scheduler().draft.stands_for.is_none());
+        assert!(app.editor().scheduler().count >= 2);
         let edited = app.workspace().chrome().last_rgb.clone().unwrap();
         assert!(initial.as_raw() != edited.as_raw());
         app.commands().save_xmp();
@@ -264,9 +290,13 @@
         settle_photo(&mut app, &ctx);
         let delivered = image::open(export).expect("the retry delivered a decodable JPEG");
         assert!(delivered.width() >= edited.width() && delivered.height() >= edited.height());
+        if drafted {
+            let first = image::open(during_drag).expect("the export made with the draft on screen");
+            assert!(first == delivered, "export depends on the temporary frame");
+        }
         assert_eq!(autoshade::describe::frame_digest(&src).unwrap(), original);
         assert_eq!(autoshade::describe::frame_digest(&raw).unwrap(), original);
         app.workspace_mut().view_mut().mode = ViewMode::SideBySide;
         loaded_window_shot(&mut app, &ctx, sz(1440.0, 900.0)).save(dir.join("compare.png")).unwrap();
-        eprintln!("reopened {}x{} and exported {}x{}", edited.width(), edited.height(), delivered.width(), delivered.height());
+        eprintln!("used draft {drafted}, reopened {}x{} and exported {}x{}", edited.width(), edited.height(), delivered.width(), delivered.height());
     }

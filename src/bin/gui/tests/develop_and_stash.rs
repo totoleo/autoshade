@@ -25,7 +25,7 @@
         assert!(app.editor().session().dirty, "the in-flight guard swallows a second dispatch (edit stays armed)");
 
         // A matching frame is accepted and bumps the counter + sets the texture.
-        let good = build_preview(base.clone(), app.editor().doc().recipe.clone(), false, None, autoshade::render::SourceFrame::Baked(None, None));
+        let good = build_preview(base.clone(), app.editor().doc().recipe.clone(), false, None, autoshade::render::SourceFrame::Baked(None, None), app.editor_mut().frame_tag());
         app.commands().finish_redevelop(&ctx, Ok(good));
         assert_eq!(app.editor().scheduler().count, 1, "matching frame accepted");
         assert!(app.editor().plates().after_tex.is_some(), "after texture set");
@@ -36,13 +36,176 @@
         // AND the pending edit re-armed. `dirty` is cleared first — it was
         // still true from the swallowed dispatch above, so the re-arm
         // assertion used to be vacuously satisfiable (L26).
-        let stale = build_preview(base, app.editor().doc().recipe.clone(), false, None, autoshade::render::SourceFrame::Baked(None, None));
+        let stale = build_preview(base, app.editor().doc().recipe.clone(), false, None, autoshade::render::SourceFrame::Baked(None, None), app.editor_mut().frame_tag());
         app.editor_mut().doc_mut().recipe.masks[0].exposure_ev = 1.9; // user kept dragging
         app.editor_mut().session_mut().dirty = false;
         app.commands().finish_redevelop(&ctx, Ok(stale));
         assert_eq!(app.editor().scheduler().count, 1, "stale frame (recipe moved) discarded");
         assert!(app.editor().session().dirty, "a discarded stale frame re-arms the pending edit");
 
+    }
+
+    fn slow_preview_fixture() -> (AutoShadeApp, Arc<image::DynamicImage>, Scrub) {
+        let photo = std::env::temp_dir().join(format!("preview-{}.png", new_variant_id()));
+        let base = Arc::new(image::DynamicImage::ImageRgb8(image::RgbImage::from_fn(2048, 512, |x, y| {
+            image::Rgb([(x / 9) as u8, (y / 3) as u8, 120])
+        })));
+        base.save(&photo).unwrap();
+        let mut app = AutoShadeApp::default();
+        let editor = app.editor_mut();
+        editor.photo_mut().src_path = Some(photo.clone());
+        editor.photo_mut().source_preview = Some(base.clone());
+        editor.photo_mut().base_preview = Some(base.clone());
+        editor.doc_mut().variants = [VariantKind::Original, VariantKind::Fitted].map(|kind| Variant {
+            kind, id: new_variant_id(), name: None, recipe: EditRecipe::default(),
+            base: None, origin: None, thumb: None,
+        }).into();
+        editor.doc_mut().recipe.exposure_ev = 0.25;
+        editor.session_mut().dirty = true;
+        editor.scheduler_mut().draft.note_full_cost(&base, Duration::from_secs(2));
+        (app, base, Scrub(vec![photo]))
+    }
+
+    fn preview_message(app: &AutoShadeApp) -> Msg {
+        app.services().rx.as_ref().unwrap().recv_timeout(Duration::from_secs(120)).expect("a preview was dispatched")
+    }
+
+    fn receive_draft(app: &AutoShadeApp) -> DraftDone {
+        let Msg::DraftDeveloped(done) = preview_message(app) else { panic!("expected a reduced preview") };
+        (*done).unwrap()
+    }
+
+    #[test]
+    fn a_slow_preview_reuses_the_draft_and_settles_on_the_full_pixels() {
+        let (mut app, base, _scrub) = slow_preview_fixture();
+        let ctx = harness::Ctx::new();
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        app.workspace_mut().chrome_mut().show_clipping = true;
+        app.commands().start_redevelop_at(at(0));
+        let first = receive_draft(&app);
+        assert_eq!(first.0.rgb.dimensions(), (1024, 256));
+        let cut = first.2.clone();
+        assert!(app.editor().scheduler().draft.inflight);
+        app.editor_mut().doc_mut().recipe.exposure_ev = 0.7;
+        app.commands().start_redevelop_at(at(30));
+        app.commands().finish_draft_at(&ctx, Ok(first), at(70));
+        assert_eq!(app.editor().plates().after_tex.as_ref().unwrap().size(), [1024, 256]);
+        assert_eq!(app.editor().scheduler().draft.stands_for, Some(v2(2048.0, 512.0)));
+        assert!(app.editor().active_variant().unwrap().thumb.is_none());
+        assert!(app.editor().session().dirty);
+        app.commands().start_redevelop_at(at(80));
+        let second = receive_draft(&app);
+        assert!(Arc::ptr_eq(&second.2, &cut));
+        app.commands().start_redevelop_at(at(4000));
+        assert!(!app.editor().scheduler().inflight, "wait for the draft already on its way");
+        app.commands().finish_draft_at(&ctx, Ok(second), at(4100));
+        app.commands().start_redevelop_at(at(4300));
+        assert!(!app.editor().scheduler().inflight, "leave the draft visible while the gesture settles");
+        app.commands().start_redevelop_at(at(4501));
+        let Msg::Developed(done) = preview_message(&app) else { panic!("expected the final render") };
+        let full = (*done).unwrap();
+        assert!(Arc::ptr_eq(&base, &full.base));
+        assert_eq!(full.recipe, app.editor().doc().recipe);
+        let full_rgb = full.rgb.clone();
+        let full_histogram = full.histogram.clone();
+        app.commands().finish_redevelop_at(&ctx, Ok(full), at(6000));
+        assert_eq!(app.editor().scheduler().count, 1);
+        assert!(!app.editor().scheduler().busy() && !app.editor().session().dirty);
+        assert_eq!(app.editor().scheduler().draft.stands_for, None);
+        assert_eq!(app.editor().plates().after_tex.as_ref().unwrap().size(), [2048, 512]);
+        assert_eq!(app.workspace().chrome().clip_tex.as_ref().unwrap().size(), [2048, 512]);
+        assert!(app.workspace().chrome().last_rgb.as_ref().unwrap() == &full_rgb);
+        assert_eq!(app.workspace().chrome().histogram.as_ref(), Some(&full_histogram));
+        assert!(app.editor().active_variant().unwrap().thumb.is_some());
+    }
+
+    #[test]
+    fn a_preview_cannot_cross_a_card_or_photo_even_on_the_same_base() {
+        let (mut app, base, _scrub) = slow_preview_fixture();
+        let ctx = harness::Ctx::new();
+        let now = Instant::now();
+        let source = app.editor().source_frame().unwrap();
+        let tag = app.editor_mut().frame_tag();
+        let full = build_preview(base, app.editor().doc().recipe.clone(), false, None, source, tag);
+        app.commands().start_redevelop_at(now);
+        let draft = receive_draft(&app);
+        app.editor_mut().doc_mut().active = 1;
+        app.commands().finish_draft_at(&ctx, Ok(draft), now);
+        assert!(app.editor().plates().after_tex.is_none());
+        app.editor_mut().doc_mut().active = 0;
+        app.editor_mut().photo_mut().src_path = Some(PathBuf::from("another.png"));
+        app.commands().finish_redevelop_at(&ctx, Ok(full), now);
+        assert!(app.editor().plates().after_tex.is_none());
+        assert!(app.editor().active_variant().unwrap().thumb.is_none());
+        assert!(app.editor().session().dirty);
+    }
+
+    #[test]
+    fn a_full_preview_can_follow_an_active_gesture_but_never_an_expired_one() {
+        let (mut app, base, _scrub) = slow_preview_fixture();
+        let ctx = harness::Ctx::new();
+        let start = Instant::now();
+        app.editor_mut().scheduler_mut().draft.note_full_cost(&base, Duration::from_millis(80));
+        app.commands().start_redevelop_at(start);
+        let Msg::Developed(done) = preview_message(&app) else { panic!("a fast render uses full size") };
+        let mut first = (*done).unwrap();
+        first.took = Duration::from_millis(80);
+        let shown = first.rgb.clone();
+        app.editor_mut().doc_mut().recipe.exposure_ev += 0.5;
+        app.editor_mut().session_mut().dirty = true;
+        app.commands().start_redevelop_at(start + Duration::from_millis(10));
+        app.commands().finish_redevelop_at(&ctx, Ok(first), start + Duration::from_millis(30));
+        assert!(app.workspace().chrome().last_rgb.as_ref().unwrap() == &shown);
+        assert!(app.editor().active_variant().unwrap().thumb.is_none());
+        assert!(app.editor().session().dirty);
+        app.commands().start_redevelop_at(start + Duration::from_millis(50));
+        let Msg::Developed(done) = preview_message(&app) else { panic!("expected the second full render") };
+        let mut second = (*done).unwrap();
+        second.took = Duration::from_millis(80);
+        assert!(second.rgb != shown);
+        app.editor_mut().doc_mut().recipe.exposure_ev += 0.5;
+        app.commands().finish_redevelop_at(&ctx, Ok(second), start + Duration::from_secs(3));
+        assert!(app.workspace().chrome().last_rgb.as_ref().unwrap() == &shown);
+        assert!(app.editor().session().dirty);
+        assert_eq!(app.editor().scheduler().count, 0);
+    }
+
+    #[test]
+    fn a_late_full_frame_cannot_displace_a_newer_draft() {
+        let (mut app, base, _scrub) = slow_preview_fixture();
+        let ctx = harness::Ctx::new();
+        let now = Instant::now();
+        let source = app.editor().source_frame().unwrap();
+        let tag = app.editor_mut().frame_tag();
+        let full = build_preview(base, app.editor().doc().recipe.clone(), false, None, source, tag);
+        app.editor_mut().doc_mut().recipe.exposure_ev = 0.75;
+        app.commands().start_redevelop_at(now);
+        let draft = receive_draft(&app);
+        let newer = draft.0.rgb.clone();
+        app.commands().finish_draft_at(&ctx, Ok(draft), now);
+        app.commands().finish_redevelop_at(&ctx, Ok(full), now);
+        assert!(app.workspace().chrome().last_rgb.as_ref().unwrap() == &newer);
+        assert_eq!(app.editor().scheduler().count, 0);
+        assert!(app.editor().session().dirty);
+    }
+
+    #[test]
+    fn a_failed_draft_allows_a_full_retry() {
+        let (mut app, _, _scrub) = slow_preview_fixture();
+        let ctx = harness::Ctx::new();
+        let now = Instant::now();
+        app.commands().start_redevelop_at(now);
+        drop(receive_draft(&app));
+        app.commands().finish_draft_at(&ctx, Err(anyhow::anyhow!("interrupted preview")), now);
+        assert!(!app.editor().scheduler().busy());
+        assert!(app.editor().session().dirty);
+        assert!(app.workspace().status().contains("interrupted preview"));
+        app.commands().start_redevelop_at(now + Duration::from_secs(2));
+        let Msg::Developed(done) = preview_message(&app) else { panic!("the retry needs full resolution") };
+        app.commands().finish_redevelop(&ctx, *done);
+        assert_eq!(app.editor().scheduler().count, 1);
+        assert!(app.editor().active_variant().unwrap().thumb.is_some());
     }
 
     /// MOTION (2026-10-14): a re-render of the same photo and version updates
@@ -59,21 +222,21 @@
         app.editor_mut().photo_mut().src_path.get_or_insert_with(|| PathBuf::from("fade-photo.arw"));
         let mut ctx = harness::Ctx::new();
         let base = app.editor().photo().base_preview.clone().unwrap();
-        let frame = |app: &AutoShadeApp| {
-            build_preview(base.clone(), app.editor().doc().recipe.clone(), false, None, autoshade::render::SourceFrame::Baked(None, None))
+        let frame = |app: &mut AutoShadeApp| {
+            build_preview(base.clone(), app.editor().doc().recipe.clone(), false, None, autoshade::render::SourceFrame::Baked(None, None), app.editor_mut().frame_tag())
         };
 
-        { let f = frame(&app); app.commands().finish_redevelop(&ctx, Ok(f)); }
+        { let f = frame(&mut app); app.commands().finish_redevelop(&ctx, Ok(f)); }
         assert!(app.editor().plates().canvas_fade.is_some(), "the first frame fades in from the empty canvas");
         let first = app.editor().plates().after_tex.as_ref().unwrap().id();
         app.editor_mut().plates_mut().canvas_fade = None;
 
-        { let f = frame(&app); app.commands().finish_redevelop(&ctx, Ok(f)); }
+        { let f = frame(&mut app); app.commands().finish_redevelop(&ctx, Ok(f)); }
         assert!(app.editor().plates().canvas_fade.is_none(), "a re-render of the same version must not fade");
         assert_eq!(app.editor().plates().after_tex.as_ref().unwrap().id(), first, "…and updates the texture in place");
 
         app.editor_mut().doc_mut().active += 1; // the version the frame is for changed
-        { let f = frame(&app); app.commands().finish_redevelop(&ctx, Ok(f)); }
+        { let f = frame(&mut app); app.commands().finish_redevelop(&ctx, Ok(f)); }
         let (old, _) = app.editor().plates().canvas_fade.as_ref().expect("a swap fades");
         assert_eq!(old.as_ref().map(|t| t.id()), Some(first), "the outgoing frame is the one faded out");
         assert_ne!(app.editor().plates().after_tex.as_ref().unwrap().id(), first, "the new frame gets its own texture");

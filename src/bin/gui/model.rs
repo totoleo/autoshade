@@ -1238,9 +1238,11 @@ pub(crate) struct PasteOutcome {
 /// CPU-built preview frame. Everything expensive is worker-side: engine
 /// develop, geometry, the one RGB8 conversion, histogram, clipping pixels and
 /// the 96px variant thumbnail. The UI thread only submits the prepared images
-/// to egui textures. `base` + `recipe` are identity tags: if either differs
-/// when the result arrives, the frame is stale and is discarded (latest wins).
+/// to the canvas. The tag binds a result to its photo, card and dispatch.
 pub(crate) struct PreviewDone {
+    pub(crate) tag: FrameTag,
+    pub(crate) took: Duration,
+    pub(crate) stands_for: Option<Vec2>,
     pub(crate) base: Arc<image::DynamicImage>,
     pub(crate) recipe: EditRecipe,
     /// Kept AFTER display too (as `last_rgb`) so toggling the clipping layer
@@ -1308,9 +1310,8 @@ pub(crate) enum Msg {
     // (MasterLoaded carries the SPAWN-time edge and file stamp: the landing
     // used to stat and read preferences at completion time, filing the
     // pixels under an identity they never had — L12-2/L12-6.)
-    /// A synchronous GUI develop used to block egui's update loop. Preview work
-    /// now returns here from a single latest-wins worker.
     Developed(Box<anyhow::Result<PreviewDone>>),
+    DraftDeveloped(Box<anyhow::Result<DraftDone>>),
     /// Carries the gen_epoch it was started under: Analyze is cancellable
     /// (abandon-only — the advisor has no cancel checkpoints, so ✕ unblocks
     /// the UI now and the network call dies at its stall/progress deadline),

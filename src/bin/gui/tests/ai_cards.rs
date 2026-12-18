@@ -1178,7 +1178,7 @@
             .find("self.commands().fork_edited_card();")
             .map(|i| i + panels)
             .expect("the frame hook after the panels");
-        let dispatch = src.find("if self.editor.session().dirty && !self.editor.scheduler().inflight {").expect("the dispatch");
+        let dispatch = src.find("self.commands().start_redevelop();").expect("the dispatch");
         assert!(hook < dispatch, "the hook runs before the develop is dispatched");
 
         // The fill develops the card's picture for the model, asks the
@@ -1254,7 +1254,7 @@
         develops_at_film(src, "pub(crate) fn handle_range_pick(", "self.editor.film_short_edge()", framed);
         develops_at_film(src, "pub(crate) fn handle_point_color_pick(", "self.editor.film_short_edge()", framed);
         develops_at_film(src, "fn developed_card_pixels(", "autoshade::decode::film_short_edge(path)", framed);
-        develops_at_film(src, "pub(crate) fn start_redevelop(", "self.editor.film_short_edge()", "build_preview(");
+        develops_at_film(src, "pub(crate) fn start_redevelop_at(", "self.editor.film_short_edge()", "build_preview(");
         develops_at_film(src, "pub(crate) fn build_preview(", "film_short_edge", "develop_preview_film(");
         let serve = include_str!("../../../serve.rs");
         develops_at_film(serve, "fn api_develop(", "decode::film_short_edge(&src)", "develop_preview_film(");
