@@ -40,6 +40,9 @@
 //!   halves is the page-touch RATE, on a machine whose baseline already
 //!   faulted at ~61 k demand-zero faults/s.
 //!
+//! * On Windows the GUI thread keeps normal priority while background
+//!   workers yield to interactive applications (see [`yield_cpu_to_other_programs`]).
+//!
 //! What is deliberately NOT gated: preview-sized work (the develop preview
 //! renders from the cached preview base; thumbnails are bounded by
 //! `big_decode_gate` and their own six-slot cap) and the python segmentation
@@ -47,6 +50,30 @@
 //! busy-gated one at a time already).
 
 use std::sync::{Condvar, Mutex};
+
+/// Call on the event-loop thread before creating workers. Only boost that
+/// thread if the process class was lowered, so it stays at normal priority.
+#[cfg(windows)]
+pub(crate) fn yield_cpu_to_other_programs() {
+    use windows_sys::Win32::System::Threading::{
+        GetCurrentProcess, GetCurrentThread, SetPriorityClass, SetThreadPriority,
+        BELOW_NORMAL_PRIORITY_CLASS, THREAD_PRIORITY_HIGHEST,
+    };
+    // SAFETY: both handles are the calling process's and thread's own
+    // pseudo-handles, valid for the life of the process; the two calls change
+    // scheduling priority and touch no memory.
+    unsafe {
+        if SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS) != 0 {
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+        }
+    }
+}
+
+/// macOS and Linux keep their scheduling: the report and the measurement are
+/// Windows', and a niceness lowered there cannot be raised again for the one
+/// window thread without privilege.
+#[cfg(not(windows))]
+pub(crate) fn yield_cpu_to_other_programs() {}
 
 /// The commit-charge floor, in MB, budgeted for ONE full-frame pass — the
 /// measured corpus constant the CLI planner divides by, shared so the two
@@ -209,6 +236,36 @@ mod tests {
         assert_eq!(render_threads(4, Some(tight)), 4);
         assert_eq!(render_threads(0, Some(tight)), 1);
         assert_eq!(render_threads(0, None), 1);
+    }
+
+    /// The processor rule, read back from Windows: the process sits in the
+    /// below-normal class, the thread that asked is at that class's highest
+    /// level (level with other programs), and a thread started afterwards
+    /// gets the class's ordinary level — below the window's, with no call of
+    /// its own. A thread of this test stands in for the window's; the test
+    /// process stays below normal afterwards, which changes no result.
+    #[cfg(windows)]
+    #[test]
+    fn the_window_thread_stays_level_and_every_other_thread_sits_below() {
+        use windows_sys::Win32::System::Threading::{
+            GetCurrentProcess, GetCurrentThread, GetPriorityClass, GetThreadPriority,
+            BELOW_NORMAL_PRIORITY_CLASS, THREAD_PRIORITY_HIGHEST, THREAD_PRIORITY_NORMAL,
+        };
+        std::thread::spawn(|| {
+            yield_cpu_to_other_programs();
+            // SAFETY: the calling process's and thread's own pseudo-handles.
+            let (class, window) =
+                unsafe { (GetPriorityClass(GetCurrentProcess()), GetThreadPriority(GetCurrentThread())) };
+            assert_eq!(class, BELOW_NORMAL_PRIORITY_CLASS);
+            assert_eq!(window, THREAD_PRIORITY_HIGHEST);
+            // SAFETY: as above, on the new thread.
+            let worker = std::thread::spawn(|| unsafe { GetThreadPriority(GetCurrentThread()) })
+                .join()
+                .expect("the worker thread ran");
+            assert_eq!(worker, THREAD_PRIORITY_NORMAL, "a later thread sits at the class's own level");
+        })
+        .join()
+        .expect("the stand-in window thread ran");
     }
 
     /// The estimate floors at the corpus constant — a small header must not
