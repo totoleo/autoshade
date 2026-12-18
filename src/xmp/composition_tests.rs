@@ -247,9 +247,13 @@ fn r35_export_truth_for_a_scratch_recipe_names_every_remaining_loss() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap();
     assert!(path.canonicalize().unwrap().starts_with(&root));
     let recipe: EditRecipe = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    let (doc, losses) = recipe_to_xmp_in_frame(&recipe, FrameAspect::from_size(2048.0, 1365.0));
+    let frame = FrameAspect::from_size(2048.0, 1365.0);
+    let (doc, losses) = recipe_to_xmp_in_frame(&recipe, frame);
     std::fs::write(path.with_extension("xmp"), &doc).unwrap();
-    let reread = xmp_to_recipe(&doc);
+    // The complete sidecar restores muted and bitmap masks from the private
+    // payload. Only the settings projection is subject to the reported losses.
+    let restored = xmp_to_recipe(&doc);
+    let projected = xmp_to_recipe(&bare_document(&recipe, frame));
     let signature = |m: &LocalAdjustment| {
         (m.name.clone(), m.role, m.inverted,
             m.components.iter().map(|c| (c.mode, c.net_inverted())).collect::<Vec<_>>())
@@ -257,7 +261,13 @@ fn r35_export_truth_for_a_scratch_recipe_names_every_remaining_loss() {
     let expected: Vec<_> = recipe.masks.iter().filter(|m|
         m.enabled && !matches!(m.mask, MaskGeometry::Bitmap { .. })
     ).map(signature).collect();
-    let got: Vec<_> = reread.masks.iter().map(signature).collect();
+    assert!(!expected.is_empty(), "the scratch recipe needs an enabled native mask");
+    assert_eq!(
+        restored.masks.iter().map(signature).collect::<Vec<_>>(),
+        recipe.masks.iter().map(signature).collect::<Vec<_>>(),
+        "the private payload must retain the complete mask set"
+    );
+    let got: Vec<_> = projected.masks.iter().map(signature).collect();
     eprintln!("source spellable mask set: {expected:#?}");
     eprintln!("parsed mask set: {got:#?}");
     eprintln!("remaining named losses: {}", describe_mask_losses(&losses).unwrap_or_default());
