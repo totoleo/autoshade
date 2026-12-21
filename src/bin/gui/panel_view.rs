@@ -151,14 +151,15 @@ impl PanelView<'_, '_> {
     ) -> Option<(TextureId, Vec2)> {
         let src = self.editor.photo().src_path.clone()?;
         let base = self.editor.photo().base_preview.clone()?;
-        let entry = autoshade::recipe_library::read(name).ok()?;
+        let skin = self.editor.skin_held(self.workspace);
         let stamp = std::fs::metadata(autoshade::recipe_library::entry_path(name))
             .and_then(|m| m.modified())
             .ok();
         let key = format!(
-            "{name}|{}|{stamp:?}|{:p}",
+            "{name}|{}|{stamp:?}|{:p}|{}|{skin}",
             src.display(),
-            std::sync::Arc::as_ptr(&base)
+            std::sync::Arc::as_ptr(&base),
+            self.editor.session().hist.revision
         );
         if let Some(p) = &self.workspace.rlib().recipe_preview
             && p.key == key
@@ -166,10 +167,7 @@ impl PanelView<'_, '_> {
             return Some((p.texture.id(), p.texture.size_vec2()));
         }
         let plate = autoshade::render::Plate::thumbnail_of(&base, 420);
-        // What APPLYING would show: the target's own calibration, the
-        // library entry's edit — the same shaping the paste path runs.
-        let mut r = crate::persist::paste_recipe_for(&src, &entry);
-        r.clamp();
+        let r = crate::photo_editor::Preset::Saved(name.into()).apply(self.editor.preset_base(), skin).ok()?;
         let img = autoshade::render::develop_preview(plate.shared().as_ref(), &r);
         let rgba = img.to_rgba8();
         let size = [rgba.width() as usize, rgba.height() as usize];
@@ -1382,10 +1380,8 @@ impl PanelView<'_, '_> {
                 ui.row(|ui| {
                     ui.label(tr(lang, K_DEVELOP_FORMAT));
                     ui.menu("save_fmt", tr(lang, self.workspace.exp().format.label()), Some(130.0), |ui| {
-                            for f in ExportFormat::ALL {
-                                ui.selectable_value(&mut self.workspace.exp_mut().format, f, tr(lang, f.label()));
-                            }
-                        });
+                        crate::shell::export_formats(ui, lang, &mut self.workspace.exp_mut().format);
+                    });
                 });
                 ui.row(|ui| {
                     ui.label(tr(lang, K_DEVELOP_LONG_EDGE));

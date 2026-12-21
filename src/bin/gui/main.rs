@@ -75,6 +75,7 @@ mod test_store;
 #[cfg(test)]
 mod harness;
 mod shell;
+mod photo_editor;
 mod headings;
 mod theme;
 mod util;

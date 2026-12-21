@@ -22,6 +22,7 @@ impl Commands<'_> {
             self.workspace.toast(ToastKind::Error, t);
             return;
         }
+        self.workspace.ui_mut().photo_editor.grid = false;
         // Flush every typed-but-uncommitted name before the stash below
         // snapshots the strip — a thumbnail click / Ctrl+O / arrow-key nav
         // with a name box focused silently stashed the OLD name (U10). Each
@@ -32,6 +33,7 @@ impl Commands<'_> {
         // before the strip is snapshotted (the immutability rule's boundary
         // discipline — every persist entry point forks first).
         self.fork_edited_card();
+        self.remember_outgoing_photo(&path);
         // …and the buffers themselves die with the photo (M15): carried
         // across, a same-index mask / same-number version / same-card rename
         // box on the NEXT photo skipped the reseed and greeted it pre-filled
@@ -97,9 +99,15 @@ impl Commands<'_> {
                 let id = active
                     .map_or_else(|| ORIGINAL_VARIANT_ID.to_string(), |v| v.id.clone());
                 let name = active.and_then(|v| v.name.clone());
+                let dialogue_history = if old != path {
+                    self.editor.commit_now(self.workspace);
+                    self.editor.session().hist.stash_dialogue()
+                } else {
+                    None
+                };
                 self.workspace.open_mut().nav_stash.insert(
                     old,
-                    StashEntry { recipe, base, origin, kind, id, name, others, active_pos },
+                    StashEntry { recipe, base, origin, kind, id, name, others, active_pos, dialogue_history },
                 );
             }
         }

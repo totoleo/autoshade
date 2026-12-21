@@ -439,6 +439,7 @@ pub(crate) fn on_opened(&mut self, ctx: &Ctx, lang: Lang, boxed: Box<anyhow::Res
                         // outranks it — that stash is their newest work.
                         self.editor.session_mut().hist.saved_recipe = recipe.clone();
                         let mut from_stash = false;
+                        let mut dialogue_history = None;
                         // The stash (this session's newest work) outranks
                         // disk WHOLESALE — recipe and pixel identity both:
                         // a stashed source-based canvas (e.g. the retouch
@@ -474,6 +475,7 @@ pub(crate) fn on_opened(&mut self, ctx: &Ctx, lang: Lang, boxed: Box<anyhow::Res
                         if let Some(st) =
                             self.editor.photo().src_path.as_ref().and_then(|p| self.workspace.open_mut().nav_stash.remove(p))
                         {
+                            dialogue_history = st.dialogue_history;
                             recipe = st.recipe;
                             saved_kind = Some(st.kind);
                             active_id = st.id;
@@ -811,7 +813,10 @@ pub(crate) fn on_opened(&mut self, ctx: &Ctx, lang: Lang, boxed: Box<anyhow::Res
                         self.editor.decide_keep_skin_for_photo(&mut self.workspace);
                         self.workspace.chrome_mut().last_rgb = None; // retained frame was the old photo's
                         autoshade::render::forget_kept_frames();
-                        self.editor.reset_history(&self.workspace); // a new photo starts a fresh undo history
+                        self.editor.reset_history(&self.workspace);
+                        if let Some(steps) = dialogue_history {
+                            self.editor.history_mut().restore_dialogue(*steps);
+                        }
                         self.workspace.overlay_mut().region = None; // and a fresh local-edit selection
                         self.workspace.overlay_mut().region_drag = None;
                         // View + tool state is per-photo.

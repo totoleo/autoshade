@@ -446,6 +446,11 @@
                 fit_ref: Some(std::env::temp_dir().join(format!("autoshade-library-{}/_buttons-reference.png", std::process::id()))),
                 ..Default::default()
             }; view }).but_lang(lang);
+        let panels = &mut app.workspace_mut().ui_mut().photo_editor;
+        panels.manual = true;
+        panels.all_tools = true;
+        panels.library_tools = true;
+        panels.variants = true;
         app.editor_mut().photo_mut().base_preview = Some(std::sync::Arc::new(image::DynamicImage::new_rgb8(64, 96)));
         app.editor_mut().doc_mut().recipe.masks.push(LocalAdjustment {
             mask: MaskGeometry::Bitmap { path: "mask-buttons.png".into() },

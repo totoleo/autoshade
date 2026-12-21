@@ -951,7 +951,8 @@ impl Editor {
     /// frame) narrowed by zoom/pan. `pan` is stored in crop-window coords and
     /// re-clamped here so edge panning never accumulates out of range.
     pub(crate) fn view_uv(&mut self, workspace: &mut WorkspaceView) -> Rect {
-        let win = match (&self.doc().recipe.crop, workspace.crop().mode) {
+        let crop = workspace.ui().photo_editor.preview_crop(self.doc().recipe.crop);
+        let win = match (crop, workspace.crop().mode) {
             (Some(c), false) => Rect::from_min_max(
                 pos2(c.left.min(c.right), c.top.min(c.bottom)),
                 pos2(c.right.max(c.left), c.bottom.max(c.top)),
@@ -1498,15 +1499,25 @@ impl Editor {
     /// corrected base mapped back through the engine's own inverse
     /// (`render::corrected_to_sensor_frame`), otherwise the base itself.
     pub(crate) fn original_frame_base(&self) -> Option<Arc<image::DynamicImage>> {
-        let base = self.photo().base_preview.clone()?;
-        if !self.base_corrected() {
-            return Some(base);
+        Some(Self::original_frame_for(
+            self.photo().base_preview.as_ref()?,
+            self.base_corrected(),
+            &self.doc().recipe,
+        ))
+    }
+
+    pub(crate) fn original_frame_for(
+        base: &Arc<image::DynamicImage>,
+        corrected: bool,
+        recipe: &EditRecipe,
+    ) -> Arc<image::DynamicImage> {
+        if corrected {
+            let geom = autoshade::render::geometry_profile(recipe);
+            if let Some((img, _)) = autoshade::render::corrected_to_sensor_frame(base, &geom, 0.0) {
+                return Arc::new(image::DynamicImage::ImageRgb8(img.to_rgb8()));
+            }
         }
-        let geom = autoshade::render::geometry_profile(&self.doc().recipe);
-        Some(match autoshade::render::corrected_to_sensor_frame(&base, &geom, 0.0) {
-            Some((img, _)) => Arc::new(image::DynamicImage::ImageRgb8(img.to_rgb8())),
-            None => base,
-        })
+        base.clone()
     }
 }
 
@@ -1574,6 +1585,8 @@ impl Editor {
             base: self.active_variant().and_then(|v| v.base.clone()),
             origin: self.active_variant().and_then(|v| v.origin.clone()),
             keep_skin: self.skin_switch(workspace),
+            turn: None,
+            preset: None,
         }
     }
 
@@ -1586,6 +1599,7 @@ impl Editor {
     pub(crate) fn reset_history(&mut self, workspace: &WorkspaceView) {
         let head = self.current_step(workspace);
         let hist = self.history_mut();
+        hist.revision = hist.revision.wrapping_add(1);
         hist.committed = head;
         hist.undo_stack.clear();
         hist.redo_stack.clear();
@@ -1600,6 +1614,7 @@ impl Editor {
         let cur = self.current_step(workspace);
         let hist = self.history_mut();
         if cur.recipe != hist.committed.recipe || !cur.same_pixels(&hist.committed) {
+            hist.revision = hist.revision.wrapping_add(1);
             hist.undo_stack.push(std::mem::replace(&mut hist.committed, cur));
             if hist.undo_stack.len() > 100 {
                 hist.undo_stack.remove(0); // cap history memory

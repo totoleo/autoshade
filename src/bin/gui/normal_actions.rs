@@ -64,7 +64,7 @@ impl Commands<'_> {
     /// look), and the look on screen is the head.
     pub(crate) fn carry_look_history(&mut self, (undo, redo): (Vec<UndoStep>, Vec<UndoStep>)) {
         let here = self.editor.current_step(&self.workspace);
-        let onto = |s: UndoStep| UndoStep { recipe: s.recipe, base: here.base.clone(), origin: here.origin.clone(), keep_skin: s.keep_skin };
+        let onto = |s: UndoStep| UndoStep { base: here.base.clone(), origin: here.origin.clone(), ..s };
         self.editor.session_mut().hist.undo_stack = undo.into_iter().map(onto).collect();
         self.editor.session_mut().hist.redo_stack = redo.into_iter().map(onto).collect();
         self.editor.session_mut().hist.committed = here;

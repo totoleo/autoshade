@@ -30,7 +30,7 @@ pub use pi_verify::PiVerifier;
 
 // The MCP server (`src/mcp.rs`) validates a recipe through the same normalise
 // steps the text path uses; the critic's reply is parsed by the same parser.
-pub(crate) use judge::{parse_judgement, rubric_for};
+pub(crate) use judge::{judgement_schema, parse_judgement, rubric_for};
 pub(crate) use proposer::{expand_ai_mask_intents, repair_hsl_axis_lengths, take_opinions};
 
 /// Read a JSON body with a hard byte cap. Kept as a small utility after the
@@ -642,8 +642,8 @@ pub fn hist_summary(h: &Histogram) -> String {
         .collect();
 
     format!(
-        "mean_luma={mean:.0}/255, luma_q5_q25_q50_q75_q95=[{}], mean_rgb=[{:.0},{:.0},{:.0}] \
-         (matched means = neutral; a high channel names the cast), clip_black={:.2}%, \
+        "mean_luma={mean:.0}/255, luma_q5_q25_q50_q75_q95=[{}], mean_rgb=[{:.1},{:.1},{:.1}] \
+         (whole frame, includes subject colours), clip_black={:.2}%, \
          clip_white={:.2}%, luma_16buckets_pct=[{}]",
         qs.join(","),
         mean_of(&h.r),

@@ -1551,6 +1551,26 @@
 
 ## 1. The core idea
 
+The [desktop photo editor](PHOTO_EDITOR.md) uses one recipe and undo stack for
+[presets, manual controls and conversation](../src/bin/gui/photo_editor.rs).
+The [conversation entry](../src/bin/gui/photo_editor.rs) forwards the complete
+user message to pi. The photo, recent session context, tool declarations and
+explicit editor selections accompany it separately. Pi can reply in prose,
+ask a question or call a tool. Only typed tool arguments reach the
+[editor bridge](../src/harness/dialogue.rs). The host resolves references,
+validates preset names and slider ranges, fits the crop, resolves masks and
+checks each target on a private copy. Visual review compares that candidate
+with the original view. A revision starts from the same snapshot. An accepted
+edit becomes one undo step. Text replies remain in the active pi session.
+Changes to other photographs require confirmation of the target list.
+
+The optional [local vision server](../src/harness/local_vision.rs) belongs to
+the desktop editor. A model-assisted request starts it on demand. By default
+the request owns the process until completion or cancellation. With reuse
+enabled, the editor retains a ready server across requests and replaces it
+when the saved model settings change. Only the trusted per-user settings can
+name its executable. An external loopback server remains caller-owned.
+
 The expensive, judgement-heavy part of developing a RAW photo is *deciding what
 to change* (this sky is blown, those shadows are crushed, the white balance is
 2°°too cool, straighten the horizon). The mechanical part is *applying* those
@@ -3257,15 +3277,14 @@ primitives, no-clobber publishing), `migrate.rs` (migrating legacy stores) and
 beyond visibility and the lines of the tests that read the file as text, every
 non-blank line of the old file lands once in the new ones.
 
-The recipe library (`src/recipe_library.rs`) sits beside that store and is not
-a second one: `<store>/recipes/<name>.json` holds NAMED develops that belong to
-no photo, one plain file per entry in the same shape `recipe.json` has, so
-`autoshade apply` reads an entry unchanged and the GUI and the CLI share a
-single format. `recipe_library::portable` is the one rule for what may leave a
-photo — the bitmap rasters, reverse-fit zones, pass-through map, colour field,
-fill layers and lens blur whose pixels, cells or depth belong to the source
-frame are dropped and counted for disclosure — and the GUI's clipboard paste
-computes its foreign payload through that same function.
+The [recipe library](../src/recipe_library.rs) keeps named presets in
+`<store>/recipes/<name>.json` using the regular `recipe.json` format. The
+desktop preset strip and library manager share these entries. Clipboard
+transfer and named presets share the exclusions for photo-specific assets.
+`recipe_library::preset` keeps reusable selections without their source
+rasters. For one photo, `on_photo` combines the saved controls with the
+current edit. The host locates new masks on the target when the user applies
+the preset and checks the edit revision before committing one undo step.
 
 The strip record's ACTIVE half (`active_kind` / `active_pos` / `active_id` /
 `active_name`) describes the card whose develop `recipe.json` mirrors, so

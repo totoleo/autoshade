@@ -433,6 +433,31 @@ pub fn spawn_child(cmd: &mut std::process::Command) -> std::io::Result<std::proc
     }
 }
 
+type CancelFlag = std::sync::Arc<std::sync::atomic::AtomicBool>;
+
+thread_local! {
+    static SIDECAR_CANCEL: std::cell::RefCell<Option<CancelFlag>> = const { std::cell::RefCell::new(None) };
+}
+
+/// A mask can start several synchronous sidecars on this worker. A stop
+/// belongs to this edit only, including while another edit holds the GPU.
+pub fn with_sidecar_cancel<T>(flag: &CancelFlag, body: impl FnOnce() -> T) -> T {
+    struct Restore(Option<CancelFlag>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SIDECAR_CANCEL.replace(self.0.take());
+        }
+    }
+    let _restore = Restore(SIDECAR_CANCEL.replace(Some(flag.clone())));
+    body()
+}
+
+fn sidecar_cancelled() -> bool {
+    SIDECAR_CANCEL.with_borrow(|flag| {
+        flag.as_ref().is_some_and(|f| f.load(std::sync::atomic::Ordering::Relaxed))
+    })
+}
+
 /// Spawn a [`sidecar_command`] and wait for it under `budget`.
 ///
 /// `who` names the bridge in every message the user can see; `launched` is what
@@ -447,6 +472,7 @@ pub fn run_sidecar_child(
     budget: std::time::Duration,
 ) -> anyhow::Result<std::process::Output> {
     use anyhow::Context;
+    anyhow::ensure!(!sidecar_cancelled(), "{who} cancelled");
     let child = spawn_child(cmd).with_context(|| {
         format!("launch {who} ({launched}) — is Python on PATH / AUTOSHADE_PYTHON set?")
     })?;
@@ -763,6 +789,40 @@ mod full_res_slot_tests {
 #[cfg(test)]
 mod sidecar_executor_tests {
     use std::time::Duration;
+
+    #[test]
+    fn a_stop_reaps_only_the_current_workers_sidecar_and_blocks_its_next_launch() {
+        use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+
+        const CHILD: &str = "AUTOSHADE_STOP_TEST_CHILD";
+        if std::env::var_os(CHILD).is_some() {
+            std::thread::sleep(Duration::from_secs(12));
+            return;
+        }
+        let stop = Arc::new(AtomicBool::new(false));
+        let other = Arc::new(AtomicBool::new(false));
+        let mut cmd = super::sidecar_command(std::env::current_exe().unwrap());
+        cmd.args(["--exact", "sidecar_executor_tests::a_stop_reaps_only_the_current_workers_sidecar_and_blocks_its_next_launch"])
+            .env(CHILD, "1");
+        super::with_sidecar_cancel(&stop, || {
+            let trigger = stop.clone();
+            let sent = std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(250));
+                trigger.store(true, Ordering::Relaxed);
+                assert!(!super::sidecar_cancelled());
+            });
+            let start = std::time::Instant::now();
+            let result = super::run_sidecar_child(&mut cmd, "worker", "test", Duration::from_secs(8));
+            sent.join().unwrap();
+            assert!(result.unwrap_err().to_string().contains("cancelled"));
+            assert!(start.elapsed() < Duration::from_secs(5));
+            super::with_sidecar_cancel(&other, || assert!(!super::sidecar_cancelled()));
+            let mut missing = super::sidecar_command("missing-worker");
+            let blocked = super::run_sidecar_child(&mut missing, "worker", "test", Duration::ZERO);
+            assert!(blocked.unwrap_err().to_string().contains("cancelled"));
+        });
+        assert!(!super::sidecar_cancelled());
+    }
 
     /// Nothing builds a python child by hand any more.
     ///

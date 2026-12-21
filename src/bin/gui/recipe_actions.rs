@@ -17,120 +17,59 @@ impl Commands<'_> {
         }
     }
 
-    /// Localized wording for a refused name.
+    pub(crate) fn create_preset(&mut self, name: &str, entry: &EditRecipe) -> Result<String, String> {
+        use autoshade::recipe_library as library;
+        if entry.is_noop() {
+            return Err(tr(self.lang, K_PHOTO_PRESET_EMPTY).into());
+        }
+        let name = library::check_name(name).map_err(|e| recipe_name_error(self.lang, e))?;
+        if library::exists(&name) {
+            return Err(trf(self.lang, K_ACTIONS_A_RECIPE_NAMED_ALREADY_EXISTS, &[("name", &name)]));
+        }
+        library::create(&name, entry).map_err(|e| {
+            trf(self.lang, K_ACTIONS_RECIPE_COULD_NOT_BE_SAVED, &[("name", &name), ("err", &e.to_string())])
+        })?;
+        self.workspace.refresh_recipes();
+        self.workspace.rlib_mut().recipe_sel = Some(name.clone());
+        if let Some(index) = self.workspace.rlib().recipes.iter().position(|r| r.name == name) {
+            self.workspace.ui_mut().photo_editor.reveal_preset(index);
+        }
+        Ok(name)
+    }
 
-    /// What a portable entry left behind, as one list of user-facing fragments.
-
-
-    /// Save the open photo's develop into the library under a name.
     pub(crate) fn save_current_recipe(&mut self) {
-        let Some(src) = self.editor.photo().src_path.clone() else {
-            return;
-        };
-        if self.workspace.busy() {
+        if self.workspace.busy() || self.editor.photo().src_path.is_none() {
             return;
         }
-        // Every other persistence-shaped verb commits open name boxes first.
         self.commit_pending_names();
         let typed = self.workspace.rlib().recipe_name_buf.trim();
         let name = if typed.is_empty() { self.recipe_default_name() } else { typed.to_string() };
-        let name = match autoshade::recipe_library::check_name(&name) {
-            Ok(name) => name,
-            Err(e) => {
-                let text = recipe_name_error(self.lang, e);
-                self.workspace.recipe_status(false, text);
-                return;
-            }
-        };
-        if autoshade::recipe_library::exists(&name) {
-            let text = trf(self.lang, K_ACTIONS_A_RECIPE_NAMED_ALREADY_EXISTS, &[("name", &name)]);
-            self.workspace.recipe_status(false, text);
-            return;
-        }
-        let (entry, losses) = autoshade::recipe_library::portable(&self.editor.doc().recipe, false);
-        match autoshade::recipe_library::create(&name, &entry) {
-            Ok(()) => {
-                let _ = src;
+        let (entry, losses) = autoshade::recipe_library::preset(&self.editor.doc().recipe);
+        match self.create_preset(&name, &entry) {
+            Ok(name) => {
                 self.workspace.rlib_mut().recipe_name_buf.clear();
-                self.workspace.refresh_recipes();
-                self.workspace.rlib_mut().recipe_sel = Some(name.clone());
-                let base = trf(self.lang, K_ACTIONS_SAVED_RECIPE, &[("name", &name)]);
-                let text = if losses.is_empty() {
-                    base
-                } else {
-                    format!(
-                        "{} — {} {}",
-                        base,
-                        tr(self.lang, K_ACTIONS_LEFT_OUT_WHAT_BELONGS_TO_THE_SOURCE_PHOTO),
-                        recipe_losses(self.lang, losses)
-                    )
-                };
-                self.workspace.recipe_status(true, text);
+                self.report_recipe_saved(K_ACTIONS_SAVED_RECIPE, &name, losses);
             }
-            Err(e) => {
-                let text = trf(self.lang, K_ACTIONS_RECIPE_COULD_NOT_BE_SAVED, &[("name", &name), ("err", &e.to_string())]);
-                self.workspace.recipe_status(false, text);
-            }
+            Err(e) => self.workspace.recipe_status(false, e),
         }
     }
 
-    /// Put a library entry on the canvas. Nothing is written until Ctrl+S —
-    /// the same stance as loading a version.
-    pub(crate) fn apply_recipe_to_open(&mut self, name: &str) {
-        if self.workspace.busy() {
-            return;
+    fn report_recipe_saved(&mut self, key: autoshade::text::Key, name: &str, losses: autoshade::recipe_library::Losses) {
+        let mut text = trf(self.lang, key, &[("name", name)]);
+        if !losses.is_empty() {
+            text.push_str(&format!(
+                " — {} {}",
+                tr(self.lang, K_ACTIONS_LEFT_OUT_WHAT_BELONGS_TO_THE_SOURCE_PHOTO),
+                recipe_losses(self.lang, losses)
+            ));
         }
-        let Some(src) = self.editor.photo().src_path.clone() else {
-            return;
-        };
-        self.commit_pending_names();
-        let entry = match autoshade::recipe_library::read(name) {
-            Ok(r) => r,
-            Err(e) => {
-                let text = trf(self.lang, K_ACTIONS_RECIPE_COULD_NOT_BE_READ, &[("name", name), ("err", &e.to_string())]);
-                self.workspace.recipe_status(false, text);
-                return;
-            }
-        };
-        // The target's own calibration and baked-source rules, through the
-        // same shaper the clipboard paste uses.
-        let mut live = crate::persist::paste_recipe_for(&src, &entry);
-        if self.editor.skin_held_for(&self.workspace, &src) {
-            autoshade::face::keep_skin_natural_in(&mut live);
-        }
-        if self.editor.active_on_ai_pixels() {
-            live.strip_baked_start();
-            live.as_shot_k = None;
-            live.as_shot_tint = None;
-        }
-        let dropped = live.clamp();
-        if !dropped.is_empty() {
-            let t = trf(
-                self.lang,
-                K_CANVAS_RECIPE_LIMITS_DISCARDED_MASK_S_COMPONENT_S_CURVE,
-                &[
-                    ("n", &dropped.dropped_masks.to_string()),
-                    ("m", &dropped.dropped_components.to_string()),
-                    ("c", &dropped.truncated_curve_points.to_string()),
-                    ("s", &dropped.truncated_string_bytes.to_string()),
-                ],
-            );
-            self.workspace.toast(ToastKind::Error, t);
-        }
-        if let Err(e) = autoshade::pipeline::migrate_recipe_coord_frame(&src, &mut live) {
-            self.workspace.toast(
-                ToastKind::Error,
-                coord_migration_failure_sentence(self.lang, &e.to_string()),
-            );
-        }
-        self.editor.doc_mut().recipe = live;
-        self.editor.session_mut().dirty = true;
-        // A recipe placed on the pristine ✨ card is an edit like any other:
-        // it lands on a new ✎ card (the immutability rule).
-        self.fork_edited_card();
-        self.editor.resync_recipe_display(&mut self.workspace);
-        let text = trf(self.lang, K_ACTIONS_APPLIED_RECIPE_CTRL_Z_RETURNS_TO_BEFORE, &[("name", name)]);
         self.workspace.recipe_status(true, text);
+    }
+
+    pub(crate) fn apply_recipe_to_open(&mut self, name: &str) {
+        if !self.workspace.busy() && self.editor.photo().src_path.is_some() {
+            self.place_preset(crate::photo_editor::Preset::Saved(name.to_owned()));
+        }
     }
 
     /// Write a library entry into the selected photos' develops (the paste
@@ -165,22 +104,15 @@ impl Commands<'_> {
             return;
         }
         self.commit_pending_names();
-        let (entry, losses) = autoshade::recipe_library::portable(&self.editor.doc().recipe, false);
+        let (entry, losses) = autoshade::recipe_library::preset(&self.editor.doc().recipe);
+        if entry.is_noop() {
+            self.workspace.recipe_status(false, tr(self.lang, K_PHOTO_PRESET_EMPTY).into());
+            return;
+        }
         match autoshade::recipe_library::replace(name, &entry) {
             Ok(()) => {
                 self.workspace.refresh_recipes();
-                let base = trf(self.lang, K_ACTIONS_UPDATED_RECIPE, &[("name", name)]);
-                let text = if losses.is_empty() {
-                    base
-                } else {
-                    format!(
-                        "{} — {} {}",
-                        base,
-                        tr(self.lang, K_ACTIONS_LEFT_OUT_WHAT_BELONGS_TO_THE_SOURCE_PHOTO),
-                        recipe_losses(self.lang, losses)
-                    )
-                };
-                self.workspace.recipe_status(true, text);
+                self.report_recipe_saved(K_ACTIONS_UPDATED_RECIPE, name, losses);
             }
             Err(e) => {
                 let text = trf(self.lang, K_ACTIONS_RECIPE_COULD_NOT_BE_SAVED, &[("name", name), ("err", &e.to_string())]);
@@ -254,7 +186,6 @@ pub(crate) fn recipe_name_error(lang: Lang, e: autoshade::recipe_library::NameEr
 }
 
 pub(crate) fn recipe_losses(lang: Lang, losses: autoshade::recipe_library::Losses) -> String {
-    let lang = lang;
     let mut parts: Vec<String> = Vec::new();
     if losses.masks > 0 {
         parts.push(trf(lang, K_ACTIONS_BITMAP_MASK_S, &[("n", &losses.masks.to_string())]));
@@ -270,6 +201,9 @@ pub(crate) fn recipe_losses(lang: Lang, losses: autoshade::recipe_library::Losse
     }
     if losses.geometry {
         parts.push(tr(lang, K_ACTIONS_CROP_STRAIGHTEN).to_string());
+    }
+    if losses.repairs > 0 {
+        parts.push(trf(lang, K_PHOTO_REPAIRS, &[("n", &losses.repairs.to_string())]));
     }
     parts.join(", ")
 }

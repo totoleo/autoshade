@@ -236,7 +236,8 @@ pub use baked::{
     stamp_baked_geometry, stamp_colour_nr, stamp_mask_frame, BakedColourNr, BakedGeometry, MaskRaster, RasterFrame,
     SourceFrame, BAKED_GEOMETRY_KEY, BAKED_GEOMETRY_TIFF_TAG, COLOUR_NR_KEY, COLOUR_NR_TIFF_TAG,
 };
-use source::{apply_crop, render_frame, rgb16_source};
+pub(crate) use source::{apply_crop, crop_window};
+use source::{render_frame, rgb16_source};
 #[cfg(test)]
 use source::{cfa_needs_geometry_demosaic, cfa_taps, demosaic_over_cfa_geometry, wrap_table};
 pub use tone::curve_lut;
@@ -252,7 +253,7 @@ pub(crate) use mask_gains::gains_as_white;
 pub(crate) use mask_gains::v1_18_3;
 #[cfg(test)]
 pub(crate) use tone::{limit_tone_sliders, parametric_lut};
-pub use wb::{local_temp_to_kelvin, local_tint_to_engine, solve_wb_for, solve_wb_from_neutral};
+pub use wb::{local_temp_to_kelvin, local_tint_to_engine, sample_5x5_mean, solve_wb_for, solve_wb_from_neutral};
 pub(crate) use wb::{WHITE_CLIP, WbLaw, blown_white, linear_to_srgb, local_wb_from_legacy, srgb_to_linear};
 #[cfg(test)]
 pub(crate) use wb::wb_gains;

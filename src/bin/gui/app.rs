@@ -218,6 +218,8 @@ impl AutoShadeApp {
         app.workspace.fit_mut().ask_fit_after_generate = prefs.ask_fit_after_generate;
         app.workspace.genai_mut().adjust_quality = crate::logic::prefs::choice(prefs.adjust_quality);
         app.workspace.view_mut().mode = prefs.view_mode;
+        app.workspace.ui_mut().photo_editor.manual_default = prefs.manual_default;
+        app.workspace.ui_mut().photo_editor.manual = prefs.manual_default;
         app.workspace.exp_mut().long_edge = prefs.exp_long_edge;
         app.workspace.exp_mut().sharpen = crate::logic::prefs::clamp_sharpen(prefs.exp_sharpen);
         app.workspace.exp_mut().quality = crate::logic::prefs::clamp_quality(prefs.exp_quality);
@@ -337,12 +339,28 @@ impl AutoShadeApp {
                 Msg::AiMasksResolved(boxed) => self.commands().on_ai_masks_resolved(lang, *boxed),
                 Msg::Developed(boxed) => self.commands().finish_redevelop(ctx, *boxed),
                 Msg::DraftDeveloped(boxed) => self.commands().finish_draft_at(ctx, *boxed, Instant::now()),
+                Msg::PhotoSession(result) => self.commands().finish_photo_session(*result),
+                Msg::Dialogue(epoch, result) => self.commands().finish_dialogue(ctx, epoch, *result),
+                Msg::PresetList(rows) => {
+                    if !self.workspace.rlib().recipes_loaded {
+                        self.workspace.set_recipes(rows);
+                    }
+                }
+                Msg::Presets(seq, result) => self.commands().finish_presets(ctx, seq, *result),
+                Msg::PresetResolved(epoch, result) => self.commands().finish_saved_preset(epoch, *result),
                 Msg::Analyzed(epoch, mut boxed) => {
                     // The look protocol's claim: only the pending look's own,
                     // current epoch may touch this result. A looked-for verb
                     // also puts back what its fresh look replaced, BEFORE the
                     // shared landing writes.
                     let gen_epoch = self.workspace.tools().gen_epoch;
+                    if epoch == gen_epoch
+                        && let Some(start) = self.workspace.ui_mut().photo_editor.analysis.take()
+                        && boxed.is_ok()
+                        && !start.matches(&self.editor, &self.workspace)
+                    {
+                        *boxed = Err(anyhow::anyhow!("{}", tr(lang, K_PHOTO_CONFLICT)));
+                    }
                     let claim = logic::look::claim(&mut self.workspace.tools_mut().look, epoch, gen_epoch, &boxed);
                     if let Some(claim) = &claim
                         && let Ok((recipe, _, _)) = &mut *boxed
@@ -489,7 +507,9 @@ impl AutoShadeApp {
                 }
                 Msg::MaskRefined(res) => self.commands().on_mask_refined(lang, res),
                 Msg::Folder(boxed) => {
+                    let browse = matches!(boxed.as_ref(), Ok((_, photos, _)) if !photos.is_empty());
                     self.commands().on_folder(lang, *boxed);
+                    if browse { self.workspace.ui_mut().photo_editor.grid = true; }
                     self.workspace.show_startup_note();
                 }
                 Msg::Thumb { generation, idx, img } => self.workspace.on_thumb(ctx, generation, idx, *img),
@@ -929,7 +949,11 @@ impl AutoShadeApp {
             // Esc leaves whatever on-image tool is active (the universal
             // editor exit) — the transient windows own their Esc in the
             // pre-tier above; painted canvases/samples stay for resuming.
-            if do_escape
+            if do_escape && self.workspace.ui().photo_editor.grid && self.editor.photo().src_path.is_some() {
+                self.workspace.ui_mut().photo_editor.grid = false;
+            } else if do_escape && self.workspace.ui().photo_editor.history {
+                self.workspace.ui_mut().photo_editor.history = false;
+            } else if do_escape
                 && (self.workspace.tool_armed() || self.workspace.overlay().region_drag.is_some() || self.workspace.view().before)
             {
                 // disarm_tools also kills the transient gesture anchors — a
@@ -1135,7 +1159,7 @@ impl AutoShadeApp {
             self.commands().commit_pending_names();
             self.commands().fork_edited_card();
             let unsaved_open = self.editor.quit_guard_open_dirty();
-            if self.workspace.busy() {
+            if self.workspace.busy() || self.workspace.ui().photo_editor.session_pending() {
                 // A running export / retouch / paid AI generation dies with
                 // the process — the ✕ used to bypass every guard mid-flight.
                 // Block and say why; close again once the worker lands.
@@ -1402,6 +1426,7 @@ impl AutoShadeApp {
             ask_fit_after_generate: self.workspace.fit().ask_fit_after_generate,
             adjust_quality: self.workspace.genai().adjust_quality,
             view_mode: self.workspace.view().mode,
+            manual_default: self.workspace.ui().photo_editor.manual_default,
             exp_long_edge: self.workspace.exp().long_edge,
             exp_sharpen: self.workspace.exp().sharpen,
             exp_quality: self.workspace.exp().quality,

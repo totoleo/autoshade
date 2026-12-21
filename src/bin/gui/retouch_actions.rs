@@ -364,7 +364,7 @@ pub(crate) fn start_ai_denoise(&mut self) {
         // recipe's camera profile and Look table, which the card's preview
         // develop cannot add afterwards.
         let part = autoshade::render::BasePart::of(&self.editor.doc().recipe);
-        let (epoch, _flag) = self.workspace.arm_cancel(); // sidecar compute: Cancel = abandon (epoch discard)
+        let (epoch, cancel) = self.workspace.arm_cancel();
         self.services.spawn_worker(
             move || {
                 let _mem = crate::budget::heavy_permit(crate::budget::estimate_mb(Some(&path))); // full-frame commit budget (budget.rs)
@@ -372,7 +372,9 @@ pub(crate) fn start_ai_denoise(&mut self) {
                     let cfg = autoshade::config::Config::load();
                     let opts =
                         autoshade::denoise::DenoiseOpts::from_config(&cfg, None, strength);
-                    autoshade::denoise::denoise_active(&opts, &path, &part, &out)?;
+                    autoshade::with_sidecar_cancel(&cancel, || {
+                        autoshade::denoise::denoise_active(&opts, &path, &part, &out)
+                    })?;
                     // baked-by-construction: the pixel master this job just wrote.
                     let img = autoshade::render::thumbnail(&autoshade::decode::load_image(&out)?, edge, edge);
                     // NewDenoised: a new ◈ card hangs off the master.

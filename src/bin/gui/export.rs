@@ -261,12 +261,8 @@ pub(crate) fn paste_payload(src: EditRecipe, paste_geometry: bool) -> PastePaylo
         own.crop = None;
         own.straighten_deg = 0.0;
     }
-    // The foreign arm's rule lives in `recipe_library::portable` — the library
-    // saves entries through the same function, so a paste and a library entry
-    // carry exactly what the other would (the bitmap masks and the reverse-fit
-    // zones whose rasters belong to one photo, the pass-through map, the
-    // per-photo colour field, the source frame's fill layers, and the lens
-    // blur whose depth map measures the source scene).
+    // Clipboard paste and named presets share photo-specific exclusions.
+    // Only paste can opt into carrying the source composition.
     let (foreign, losses) = autoshade::recipe_library::portable(&own, paste_geometry);
     PastePayload {
         own,

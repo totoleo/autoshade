@@ -207,6 +207,11 @@ fn rename_moves_the_file_and_update_keeps_the_name() {
     assert_eq!(back.contrast, 44.0, "the content was replaced");
     assert!(!recipe_library::entry_path(&to).exists());
 
+    app.editor_mut().doc_mut().recipe = EditRecipe::default();
+    app.commands().update_recipe_from_open(&from);
+    assert_eq!(app.workspace().status(), tr(Lang::En, K_PHOTO_PRESET_EMPTY));
+    assert_eq!(recipe_library::read(&from).unwrap(), back);
+
     app.commands().rename_recipe(&from, &to);
     assert!(!recipe_library::entry_path(&from).exists(), "the old file is gone");
     assert!(recipe_library::entry_path(&to).is_file(), "the file moved");
@@ -295,10 +300,6 @@ fn the_selected_recipe_shows_the_settings_it_changes() {
     );
 }
 
-/// The selected recipe is developed on the open photo for the preview pane.
-///
-/// MUTATION THIS CATCHES: render the entry as stored (no `paste_recipe_for`)
-/// or skip the preview entirely — the texture is never built.
 #[test]
 fn the_selected_recipe_is_previewed_on_the_open_photo() {
     let name = unique("Preview");

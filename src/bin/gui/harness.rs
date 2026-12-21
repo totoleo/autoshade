@@ -148,7 +148,10 @@ impl RectT {
 /// One synthetic input event. Only the events the tests inject are modelled;
 /// each carries the app's own geometry, not the framework's.
 #[derive(Clone, Copy, Debug)]
-pub(crate) enum Event {
+pub(crate) enum Event<'a> {
+    Text(&'a str),
+    Preedit(&'a str),
+    Commit(&'a str),
     PointerMoved(Pt),
     PointerButton { pos: Pt, pressed: bool },
     Key(Key),
@@ -196,9 +199,12 @@ impl Key {
     }
 }
 
-impl Event {
+impl Event<'_> {
     fn into_egui(self) -> egui::Event {
         match self {
+            Event::Text(t) => egui::Event::Text(t.into()),
+            Event::Preedit(t) => egui::Event::Ime(egui::ImeEvent::Preedit(t.into())),
+            Event::Commit(t) => egui::Event::Ime(egui::ImeEvent::Commit(t.into())),
             Event::PointerMoved(p) => egui::Event::PointerMoved(egui::pos2(p.x, p.y)),
             Event::PointerButton { pos, pressed } => egui::Event::PointerButton {
                 pos: egui::pos2(pos.x, pos.y),
@@ -295,8 +301,13 @@ pub(crate) fn central_panel(ctx: &egui::Context, body: impl FnOnce(&mut egui::Ui
 impl Ctx {
     /// One whole-app frame over `size` at `tick`, injecting `events`.
     pub(crate) fn frame(&mut self, app: &mut crate::AutoShadeApp, size: Sz, tick: usize, events: Vec<Event>) -> Out {
+        self.frame_with_mods(app, size, tick, events, Mods::default())
+    }
+
+    pub(crate) fn frame_with_mods(&mut self, app: &mut crate::AutoShadeApp, size: Sz, tick: usize, events: Vec<Event>, mods: Mods) -> Out {
         let input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(size.w, size.h))),
+            modifiers: egui::Modifiers { command: mods.command, ctrl: mods.ctrl, shift: mods.shift, ..Default::default() },
             time: Some(tick as f64 / 2.0),
             events: events.into_iter().map(Event::into_egui).collect(),
             ..Default::default()
@@ -395,15 +406,32 @@ impl Out {
         self.0.shapes.iter().find_map(|s| find(&s.shape, texture.id()))
     }
 
+    pub(crate) fn record(&self, tex: &mut ShotTextures) {
+        tex.apply(&self.0.textures_delta);
+        for id in &self.0.textures_delta.free { tex.0.remove(id); }
+    }
+
+    pub(crate) fn pixels(&self, ctx: &Ctx, tex: &ShotTextures, size: Sz) -> image::RgbaImage {
+        let prims = ctx.0.tessellate(self.0.shapes.clone(), self.0.pixels_per_point);
+        rasterise(&prims, tex, egui::vec2(size.w,size.h), self.0.pixels_per_point, egui::Color32::BLACK)
+    }
+
     pub(crate) fn text_rect(&self, label: &str) -> Option<RectT> {
-        fn find(shape: &egui::Shape, label: &str) -> Option<RectT> {
+        self.text_rect_where(label, |_| true)
+    }
+
+    pub(crate) fn text_rect_where(&self, label: &str, accept: impl Fn(RectT) -> bool) -> Option<RectT> {
+        fn find(shape: &egui::Shape, label: &str, accept: &dyn Fn(RectT) -> bool) -> Option<RectT> {
             match shape {
-                egui::Shape::Text(t) if t.galley.text() == label => Some(rect(t.visual_bounding_rect())),
-                egui::Shape::Vec(v) => v.iter().find_map(|s| find(s, label)),
+                egui::Shape::Text(t) if t.galley.text() == label => {
+                    let r = rect(t.visual_bounding_rect());
+                    accept(r).then_some(r)
+                }
+                egui::Shape::Vec(v) => v.iter().find_map(|s| find(s, label, accept)),
                 _ => None,
             }
         }
-        self.0.shapes.iter().find_map(|s| find(&s.shape, label))
+        self.0.shapes.iter().find_map(|s| find(&s.shape, label, &accept))
     }
 
     /// Every text the frame drew, in paint order. Framework shapes are walked
@@ -433,6 +461,12 @@ impl Out {
 pub(crate) struct ShotTextures(std::collections::HashMap<egui::TextureId, (usize, usize, Vec<egui::Color32>)>);
 
 impl ShotTextures {
+    pub(crate) fn rgb(&self, texture: &egui::TextureHandle) -> image::RgbImage {
+        let (width, height, pixels) = &self.0[&texture.id()];
+        let bytes = pixels.iter().flat_map(|p| [p.r(), p.g(), p.b()]).collect();
+        image::RgbImage::from_raw(*width as u32, *height as u32, bytes).unwrap()
+    }
+
     pub(crate) fn apply(&mut self, delta: &egui::TexturesDelta) {
         for (id, d) in &delta.set {
             let (w, h) = (d.image.width(), d.image.height());
@@ -564,7 +598,8 @@ pub(crate) fn controls_shot(
     let out = last.expect("at least one frame");
     // The panel's own layer only: the show-everything hook also pops every
     // tooltip, which the picture is not about.
-    let shapes: Vec<_> = out.shapes.iter().filter(|c| c.clip_rect.right() <= panel.max.x + 1.0).cloned().collect();
+    let shapes: Vec<_> = out.shapes.iter().filter(|c| c.clip_rect.left() >= panel.min.x - 1.0
+        && c.clip_rect.right() <= panel.max.x + 1.0).cloned().collect();
     let prims = ctx.tessellate(shapes, out.pixels_per_point);
     let bg = ctx.style().visuals.panel_fill;
     (rasterise(&prims, &tex, egui::vec2(size.w, size.h), out.pixels_per_point, bg), Out(out), panel)
@@ -601,7 +636,10 @@ pub(crate) fn controls_gutter_report(shot: &Out, panel: RectT, theme: crate::the
     let bar_left = content_right - style.spacing.scroll.bar_width;
     let mut past = Vec::new();
     let mut wide = Vec::new();
-    for c in shot.0.shapes.iter().filter(|c| c.clip_rect.right() <= panel.max.x + 0.5) {
+    let mut painted = false;
+    for c in shot.0.shapes.iter().filter(|c| c.clip_rect.left() >= panel.min.x - 1.0
+        && c.clip_rect.right() <= panel.max.x + 0.5) {
+        painted |= matches!(&c.shape, egui::Shape::Text(t) if !t.galley.text().is_empty());
         walk(&c.shape, c.clip_rect, bar_left, &mut past);
         // What reaches the screen: the shape cut by its own clip (a prompt's
         // hint runs on inside its field's clip), and not the panel's own frame
@@ -611,6 +649,7 @@ pub(crate) fn controls_gutter_report(shot: &Out, panel: RectT, theme: crate::the
             wide.push(format!("{r:?}"));
         }
     }
+    assert!(painted, "controls produced no measurable text");
     GutterReport { past, wide, bar_left, content_right }
 }
 
@@ -876,11 +915,12 @@ fn panel_with_row(ctx: &mut Ctx, row: f32, id: &str) -> f32 {
             "gallery" => crate::side_panel::library_side_panel(ctx, content),
             _ => unreachable!(),
         };
-        frame = Some((panel.response.rect, ctx.available_rect().left()));
+        frame = Some((panel.response.rect, ctx.available_rect()));
     });
     let (rect, canvas) = frame.expect("the panel was drawn");
     let kept = egui::containers::panel::PanelState::load(&ctx.0, egui::Id::new(id)).expect("stored").rect.width();
-    assert!((canvas - rect.right()).abs() < 0.5, "{id}: canvas at {canvas}, panel {rect:?}");
+    let gap = if id == "controls" { rect.left() - canvas.right() } else { canvas.left() - rect.right() };
+    assert!(gap.abs() < 0.5, "{id}: canvas at {canvas:?}, panel {rect:?}");
     assert!((rect.width() - kept).abs() < 0.5, "{id}: laid {rect:?}, stored {kept}");
     kept
 }

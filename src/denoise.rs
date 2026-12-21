@@ -172,9 +172,10 @@ pub(crate) fn bounded_child_output(
     let stderr_thread = drain(child.stderr.take());
     let start = std::time::Instant::now();
     let status = loop {
+        let stopped = crate::sidecar_cancelled();
         match child.try_wait() {
             Ok(Some(status)) => break status,
-            Ok(None) if start.elapsed() >= budget => {
+            Ok(None) if stopped || start.elapsed() >= budget => {
                 // The TREE first (before the reaping `wait` — the unix pgid
                 // rule), then the direct child as the belt.
                 if let Some(g) = &group {
@@ -184,6 +185,9 @@ pub(crate) fn bounded_child_output(
                 let _ = child.wait();
                 let _ = join_bounded(stdout_thread, "stdout");
                 let _ = join_bounded(stderr_thread, "stderr");
+                if stopped {
+                    bail!("{who} cancelled");
+                }
                 bail!(
                     "{who} timed out after {:.1}s and was killed \
                      (raise {budget_env} if your runs are legitimately slower)",

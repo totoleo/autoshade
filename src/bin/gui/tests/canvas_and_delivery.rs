@@ -704,11 +704,11 @@
     /// an alpha, and every face intent without a raster, gets an all-white
     /// one (a real PNG, so the render reads it).
     fn white_alpha_runner(
-        _photo: &std::path::Path,
+        photo: &std::path::Path,
         _pixels: &std::path::Path,
         r: &mut EditRecipe,
     ) -> autoshade::pipeline::DevelopMasks {
-        let alpha = std::env::temp_dir().join(format!("autoshade-gui-ai-alpha-{}.png", std::process::id()));
+        let alpha = photo.with_extension("alpha.png");
         if !alpha.is_file() {
             image::GrayImage::from_pixel(32, 24, image::Luma([255u8])).save(&alpha).unwrap();
         }
@@ -801,8 +801,7 @@
         std::fs::create_dir_all(&dev).unwrap();
         let out = std::env::temp_dir().join(format!("autoshade-gui-ai-mask-out-{}", std::process::id()));
         std::fs::create_dir_all(&out).unwrap();
-        let alpha_png = std::env::temp_dir().join(format!("autoshade-gui-ai-alpha-{}.png", std::process::id()));
-        let _scrub = Scrub(vec![dir, dev, out.clone(), alpha_png]);
+        let _scrub = Scrub(vec![dir, dev, out.clone()]);
         let saved = EditRecipe { masks: vec![lightroom_sky()], ..Default::default() };
         std::fs::write(autoshade::store::recipe_target(&src), serde_json::to_string(&saved).unwrap()).unwrap();
         let mut app = AutoShadeApp::default().but_seams(TestSeams { ai_mask_stub: Some(white_alpha_runner), ..Default::default() });
@@ -870,8 +869,7 @@
         }
         let out = std::env::temp_dir().join(format!("autoshade-gui-face-intent-out-{}", std::process::id()));
         std::fs::create_dir_all(&out).unwrap();
-        let alpha_png = std::env::temp_dir().join(format!("autoshade-gui-ai-alpha-{}.png", std::process::id()));
-        let mut scrub = vec![dir, out.clone(), alpha_png];
+        let mut scrub = vec![dir, out.clone()];
         scrub.extend(devs);
         let _scrub = Scrub(scrub);
         let mut app = AutoShadeApp::default().but_seams(TestSeams { ai_mask_stub: Some(white_alpha_runner), ..Default::default() });

@@ -1885,6 +1885,9 @@ pub struct Crop {
     pub bottom: f32,
 }
 
+/// Maximum size of the local adjustment stack accepted by `EditRecipe::clamp`.
+pub(crate) const MAX_MASKS: usize = 64;
+
 /// A single point on the master tone curve.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -3724,7 +3727,6 @@ impl EditRecipe {
         // beside the RAW. Past 16 MiB `store::read_sidecar` then refuses to
         // read that sidecar back, which silently costs the Lightroom merge its
         // base. The web route's own 256 MiB body cap is the only other ceiling.
-        const MAX_MASKS: usize = 64;
         const MAX_CURVE_POINTS: usize = 256;
         const MAX_BASE_KNOTS: usize = 256;
         /// A mask label is a UI affordance; Lightroom's own are far shorter.

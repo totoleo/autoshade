@@ -203,14 +203,16 @@ impl Commands<'_> {
     pub(crate) fn after_view(&mut self, ui: &mut Ui, width: f32, height: f32, comparing: bool) {
         let lang = self.lang;
         let (mut caption, bounds) = canvas_pane(ui, vec2(width, height));
-        let tex = if comparing { self.editor.plates().before_tex.as_ref() } else { self.editor.plates().after_tex.as_ref() };
+        let trial = self.workspace.ui().photo_editor.preview.as_ref();
+        let trying = !comparing && trial.is_some();
+        let tex = if comparing { self.editor.plates().before_tex.as_ref() } else { trial.or(self.editor.plates().after_tex.as_ref()) };
         let Some((id, tex_size)) = tex.map(|t| (t.id(), t.size_vec2())) else {
             caption.spinner();
             caption.label(Text::new(tr(lang, K_CANVAS_PREPARING_PREVIEW)).weak());
             return;
         };
 
-        let tex_size = if comparing { tex_size } else { self.editor.scheduler().draft.stands_for.unwrap_or(tex_size) };
+        let tex_size = if comparing || trying { tex_size } else { self.editor.scheduler().draft.stands_for.unwrap_or(tex_size) };
         let uv = self.editor.view_uv(self.workspace);
         // Display size fits the VISIBLE window's aspect (in image pixels).
         let vis_px = vec2(uv.width() * tex_size.x, uv.height() * tex_size.y);
@@ -239,7 +241,9 @@ impl Commands<'_> {
         // Caption row: mode hint left, zoom readout + Fit / 1:1 right. Every
         // armed-tool hint names its exit (Esc), and the placement hint speaks
         // the armed KIND's language instead of calling a radial a gradient.
-        let hint = if comparing {
+        let hint = if trying {
+            tr(lang, K_PHOTO_PREVIEW)
+        } else if comparing {
             if self.workspace.view().before {
                 // The latch came from \ — "release B" was a lie there (M21).
                 tr(lang, K_CANVAS_BEFORE_SOURCE_PRESS_AGAIN_OR_ESC_TO_RETURN_TO_ED)
@@ -284,6 +288,15 @@ impl Commands<'_> {
         } else {
             Text::new(hint).weak().small()
         };
+        if !self.workspace.ui().photo_editor.manual && !comparing && !armed {
+            if trying {
+                caption.label(Text::new(tr(lang, K_PHOTO_PREVIEW)).color(self.workspace.ui().theme.colors().accent_text));
+            } else {
+                caption.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    ui.label(Text::new(format!("{:.0}%", scale * 100.)).weak().small()).on_hover_text(hint);
+                });
+            }
+        } else {
         row_ending_in(
             &mut caption,
             |ui| {
@@ -363,8 +376,15 @@ impl Commands<'_> {
             },
             |ui| ui.add(Label::new(tip).truncate()).on_hover_text(hint),
         );
+        }
 
         let resp = ui.interact(rect, ui.id().with("canvas_image"), Sense::click_and_drag());
+        if trying {
+            // A trial must never start the B-key source transition. Its
+            // previous image would otherwise tint the first hover frames.
+            ui.painter_at(rect).image(id, rect, uv, Color32::WHITE);
+            return;
+        }
         self.editor.paint_canvas_image(ui, rect, uv, id, comparing);
         // Diagnostic layers, uv-synced with the image (hidden while comparing):
         // clipping warnings, then the selected mask's coverage on top.

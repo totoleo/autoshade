@@ -311,6 +311,7 @@
         app.workspace_mut().open_mut().nav_stash.insert(
             std::env::temp_dir().join(format!("autoshade-chain-{}/other.ARW", std::process::id())),
             StashEntry {
+                dialogue_history: None,
                 id: String::new(),
                 name: None,
                 recipe: stash_recipe.clone(),

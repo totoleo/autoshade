@@ -469,8 +469,8 @@
             thumb: None,
         }];
         app.editor_mut().doc_mut().recipe = pre_era.clone();
-        app.editor_mut().session_mut().hist.committed = UndoStep { recipe: pre_era.clone(), base: None, origin: None, keep_skin: None };
-        app.editor_mut().session_mut().hist.undo_stack.push(UndoStep { recipe: pre_era.clone(), base: None, origin: None, keep_skin: None });
+        app.editor_mut().session_mut().hist.committed = UndoStep { recipe: pre_era.clone(), ..Default::default() };
+        app.editor_mut().session_mut().hist.undo_stack.push(UndoStep { recipe: pre_era.clone(), ..Default::default() });
         // Same-path FRESH reopen in flight: fact without request — refused.
         app.workspace_mut().open_mut().open_in_flight = true;
         app.workspace_mut().open_mut().open_same_path = true;

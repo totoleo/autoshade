@@ -191,6 +191,9 @@
      ..Default::default()
  }; editor });
         app.workspace_mut().normal_mut().runner = Some(heuristic_runner);
+        let panels = &mut app.workspace_mut().ui_mut().photo_editor;
+        panels.manual = true;
+        panels.all_tools = true;
         (app, src, Scrub(vec![dir, dev]))
     }
 
@@ -718,6 +721,7 @@
         app.workspace_mut().open_mut().nav_stash.insert(
             other.clone(),
             StashEntry {
+                dialogue_history: None,
                 recipe: EditRecipe { exposure_ev: 2.0, ..Default::default() },
                 base: None,
                 origin: None,

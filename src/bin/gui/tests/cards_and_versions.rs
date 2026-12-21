@@ -366,6 +366,7 @@ rationale: "stale rationale".into(),
             })
             .collect();
         let st = crate::model::StashEntry {
+            dialogue_history: None,
             recipe: app.editor().doc().recipe.clone(),
             base: None,
             origin: None,

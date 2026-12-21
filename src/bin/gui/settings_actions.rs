@@ -21,6 +21,7 @@ impl Commands<'_> {
         let local = autoshade::config::load_local_settings();
         let comfy = autoshade::comfy::Settings::load();
         self.workspace.ui_mut().settings = SettingsForm {
+            local_vision: local.local_vision.unwrap_or_default(),
             analysis_provider_api: cfg.analysis_is_api(),
             image_provider_oauth: cfg.image_is_oauth(),
             analysis_model: cfg.analysis_model.clone(),
@@ -105,12 +106,19 @@ impl Commands<'_> {
     /// Persist the Settings form to autoshade.local.json (gitignored). A blank key
     /// keeps the stored one. The next Analyze/Export reloads Config, so it applies.
     pub(crate) fn save_settings_form(&mut self) {
+        use autoshade::harness::local_vision::LocalModel;
+        let vision = &self.workspace.ui().settings.local_vision;
+        if vision.enabled && !LocalModel::valid_files(vision) {
+            self.workspace.ui_mut().settings.status = tr(self.lang, K_PHOTO_LOCAL_FILES).into();
+            return;
+        }
         // The whole load-merge-save runs under the cross-process settings
         // lock (`config::update_local_settings`): this panel and the serve
         // process merge onto the same file, and the old unlocked cycle here
         // let a save that landed between its load and its rename be erased.
         let form = &self.workspace.ui().settings;
         let saved = autoshade::config::update_local_settings(|cur| {
+            cur.local_vision = Some(form.local_vision.clone());
             cur.analysis_provider =
                 Some(if form.analysis_provider_api { "api" } else { "oauth" }.to_string());
             cur.image_provider =
@@ -202,6 +210,10 @@ impl Commands<'_> {
         let typed_analysis = !self.workspace.ui().settings.analysis_api_key.trim().is_empty();
         match saved {
             Ok(p) => {
+                let next = LocalModel::load();
+                if next.settings != self.services.local_model.borrow().settings {
+                    self.services.local_model.replace(Arc::new(next));
+                }
                 self.workspace.ui_mut().settings.analysis_api_key.clear();
                 self.workspace.ui_mut().settings.image_api_key.clear();
                 // Presence reflects the RESOLVED config (file merged with env) —

@@ -154,6 +154,16 @@ impl Commands<'_> {
                             self.workspace.ui_mut().settings.out_dir = dir.display().to_string();
                         }
                     }
+                    logic::settings::SettingsAction::PickVisionFile(file) => {
+                        let mut dialog = rfd::FileDialog::new();
+                        if file != logic::settings::VisionFile::Server {
+                            dialog = dialog.add_filter("GGUF", &["gguf"]);
+                        }
+                        if let Some(path) = dialog.pick_file() {
+                            *file.field(&mut self.workspace.ui_mut().settings.local_vision) =
+                                path.to_string_lossy().into_owned();
+                        }
+                    }
                     logic::settings::SettingsAction::SaveForm => self.save_settings_form(),
                     logic::settings::SettingsAction::FetchModels(side) => {
                         let role = match side {

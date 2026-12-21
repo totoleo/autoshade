@@ -11,6 +11,7 @@ pub(crate) enum ModelSide {
 /// What the settings panel asks for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SettingsAction {
+    PickVisionFile(VisionFile),
     /// Pick an old pre-store ./out folder and migrate its develops.
     ImportLegacyFolder,
     /// Pick the delivery folder into the form field.
@@ -21,4 +22,21 @@ pub(crate) enum SettingsAction {
     FetchModels(ModelSide),
     /// Install the pinned Python environment for the sidecars.
     InstallPython,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum VisionFile {
+    Server,
+    Model,
+    Projection,
+}
+
+impl VisionFile {
+    pub(crate) fn field(self, cfg: &mut autoshade::config::LocalVision) -> &mut String {
+        match self {
+            Self::Server => &mut cfg.server,
+            Self::Model => &mut cfg.model,
+            Self::Projection => &mut cfg.projection,
+        }
+    }
 }

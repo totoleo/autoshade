@@ -14,6 +14,10 @@ use std::process::Command as ProcessCommand;
 use crate::advisor::{Decision, Verdict};
 use crate::recipe::EditRecipe;
 
+pub mod dialogue;
+pub mod local_vision;
+pub mod session;
+
 /// One completed harness run, read back from the summary the harness writes.
 pub struct Run {
     pub summary: serde_json::Value,
@@ -131,6 +135,49 @@ fn node_command(node: &str) -> ProcessCommand {
         crate::hide_child_console(&mut cmd);
     }
     cmd
+}
+
+/// The worker owns its Node process and any tools it launches. On Windows
+/// the job also closes when the editor exits before the worker can return.
+struct PiChild {
+    child: std::process::Child,
+    group: Option<crate::KillGroup>,
+}
+
+impl PiChild {
+    fn start(cmd: &mut ProcessCommand) -> Result<Self> {
+        anyhow::ensure!(!crate::sidecar_cancelled(), "pi cancelled");
+        crate::arm_kill_group(cmd);
+        let child = crate::spawn_child(cmd).context("launch pi")?;
+        let group = crate::assign_kill_group(&child);
+        Ok(Self { child, group })
+    }
+
+    fn wait_for(&mut self, budget: Option<std::time::Duration>) -> Result<std::process::ExitStatus> {
+        let started = std::time::Instant::now();
+        loop {
+            if let Some(status) = self.child.try_wait()? {
+                return Ok(status);
+            }
+            anyhow::ensure!(!crate::sidecar_cancelled(), "pi cancelled");
+            if let Some(limit) = budget {
+                anyhow::ensure!(started.elapsed() < limit, "the pi model call timed out after {limit:?}");
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+    }
+}
+
+impl Drop for PiChild {
+    fn drop(&mut self) {
+        if !matches!(self.child.try_wait(), Ok(Some(_))) {
+            if let Some(group) = &self.group {
+                group.kill_tree();
+            }
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+        }
+    }
 }
 
 /// The analysis-role key the harness process must see. The harness IS the
@@ -308,7 +355,7 @@ fn run_inner(photo: &Path, defer: bool) -> Result<Run> {
         }
     }
     apply_analysis_key(&mut cmd);
-    let status = cmd.status().with_context(|| format!("spawn {node}"))?;
+    let status = PiChild::start(&mut cmd)?.wait_for(None)?;
     if !status.success() {
         anyhow::bail!("the pi harness failed ({status})");
     }
@@ -483,26 +530,24 @@ pub(crate) fn complete(call: &ModelCall, timeout_secs: u64) -> Result<String> {
         .with_context(|| format!("create {}", sessions.display()))?;
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis())
+        .map(|d| d.as_nanos())
         .unwrap_or(0);
     let pid = std::process::id();
     let request_path = sessions.join(format!(".model-req-{pid}-{stamp}.json"));
     let result_path = sessions.join(format!(".model-res-{pid}-{stamp}.json"));
-    std::fs::write(
-        &request_path,
-        serde_json::to_vec(&model_request_json(call))?,
-    )
-    .with_context(|| format!("write {}", request_path.display()))?;
-
     let node = node_exe();
     let mut cmd = node_command(&node);
     cmd.arg(&script)
         .env("AUTOSHADE_MODEL_REQUEST", &request_path)
         .env("AUTOSHADE_MODEL_RESULT", &result_path)
         .env("AUTOSHADE_DATA_DIR", &store);
+    let request = model_request_json(call);
     apply_analysis_key(&mut cmd);
-    let mut child = cmd.spawn().with_context(|| format!("spawn {node}"))?;
-    let status = wait_with_timeout(&mut child, timeout_secs);
+    let status = (|| {
+        std::fs::write(&request_path, serde_json::to_vec(&request)?)
+            .with_context(|| format!("write {}", request_path.display()))?;
+        PiChild::start(&mut cmd)?.wait_for(Some(std::time::Duration::from_secs(timeout_secs)))
+    })();
     let text = std::fs::read_to_string(&result_path).ok();
     let _ = std::fs::remove_file(&request_path);
     let _ = std::fs::remove_file(&result_path);
@@ -527,30 +572,46 @@ pub(crate) fn complete(call: &ModelCall, timeout_secs: u64) -> Result<String> {
     )
 }
 
-/// Wait for `child`, killing it once `timeout_secs` elapse. `std::process` has
-/// no wait-with-timeout, and the paid API's per-call budget must not become an
-/// unbounded hang now that the call is a child process.
-fn wait_with_timeout(
-    child: &mut std::process::Child,
-    timeout_secs: u64,
-) -> Result<std::process::ExitStatus> {
-    let started = std::time::Instant::now();
-    loop {
-        if let Some(status) = child.try_wait()? {
-            return Ok(status);
-        }
-        if started.elapsed() > std::time::Duration::from_secs(timeout_secs) {
-            let _ = child.kill();
-            let _ = child.wait();
-            anyhow::bail!("the pi model call timed out after {timeout_secs}s");
-        }
-        std::thread::sleep(std::time::Duration::from_millis(100));
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stopping_a_pi_worker_interrupts_the_wait_and_prevents_another_call() {
+        use std::io::{Read, Write};
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::time::{Duration, Instant};
+        const CHILD: &str = "AUTOSHADE_PI_WAIT_TEST_CHILD";
+        if std::env::var_os(CHILD).is_some() {
+            std::io::stderr().write_all(b"ready").unwrap();
+            std::thread::sleep(Duration::from_secs(8));
+            return;
+        }
+        let mut cmd = ProcessCommand::new(std::env::current_exe().unwrap());
+        cmd.args([
+            "--exact",
+            "harness::tests::stopping_a_pi_worker_interrupts_the_wait_and_prevents_another_call",
+        ])
+        .env(CHILD, "1")
+        .stderr(std::process::Stdio::piped());
+        let stop = Arc::new(AtomicBool::new(false));
+        crate::with_sidecar_cancel(&stop, || {
+            let mut child = PiChild::start(&mut cmd).unwrap();
+            let mut pipe = child.child.stderr.take().unwrap();
+            let mut buf = [0; 5];
+            pipe.read_exact(&mut buf).unwrap();
+            assert_eq!(&buf, b"ready");
+            let start = Instant::now();
+            stop.store(true, Ordering::Relaxed);
+            assert!(child.wait_for(None).unwrap_err().to_string().contains("cancelled"));
+            drop(child);
+            // Returning a cancellation error alone would leave the writer alive.
+            assert_eq!(pipe.read(&mut buf).unwrap(), 0);
+            assert!(start.elapsed() < Duration::from_secs(3));
+            assert!(PiChild::start(&mut cmd).is_err());
+        });
+    }
 
     #[test]
     fn model_request_carries_the_instruction_frames_and_system() {

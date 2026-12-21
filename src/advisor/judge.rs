@@ -223,7 +223,7 @@ pub fn hint_action(hint: &str, zoned_used: bool, can_zone: bool) -> FitAction {
 /// NO minimum/maximum on numbers — an unsupported keyword 400s the whole
 /// call and there is no negotiation for schema shape, so the score range is
 /// enforced by the clamp on arrival instead).
-fn judgement_schema() -> Value {
+pub(crate) fn judgement_schema() -> Value {
     json!({
         "type": "object",
         "additionalProperties": false,

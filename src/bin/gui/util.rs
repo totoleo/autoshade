@@ -1034,35 +1034,7 @@ pub(crate) fn unique_out(path: &std::path::Path, tag: &str) -> Option<PathBuf> {
     autoshade::pipeline::unique_out(path, tag)
 }
 
-/// Mean of the 5×5 neighbourhood around a normalised point, as 0..1 sRGB;
-/// `None` when the window falls entirely outside the image.
-///
-/// Both pickers — the WB eyedropper and the colour-range sample — read the
-/// 8-bit texture the user is AIMING at, which is the deliberate choice (U14):
-/// the aim surface IS the display. Per-pixel reads on 25 samples also beat
-/// the full-frame `to_rgb8()` copy the first versions allocated per click.
-pub(crate) fn sample_5x5_mean(img: &image::DynamicImage, nx: f32, ny: f32) -> Option<[f32; 3]> {
-    use image::GenericImageView as _;
-    let (w, h) = img.dimensions();
-    let (cx, cy) = (
-        (nx * (w.saturating_sub(1)) as f32).round() as i64,
-        (ny * (h.saturating_sub(1)) as f32).round() as i64,
-    );
-    let (mut acc, mut n) = ([0.0f32; 3], 0.0f32);
-    for dy in -2..=2i64 {
-        for dx in -2..=2i64 {
-            let (x, y) = (cx + dx, cy + dy);
-            if x >= 0 && y >= 0 && (x as u32) < w && (y as u32) < h {
-                let p = img.get_pixel(x as u32, y as u32);
-                for c in 0..3 {
-                    acc[c] += p[c] as f32 / 255.0;
-                }
-                n += 1.0;
-            }
-        }
-    }
-    (n > 0.0).then(|| [acc[0] / n, acc[1] / n, acc[2] / n])
-}
+pub(crate) use autoshade::render::sample_5x5_mean;
 
 /// Give back an atomically claimed output name when nothing real landed.
 ///

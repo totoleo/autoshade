@@ -284,6 +284,7 @@ pub(crate) struct Prefs {
     /// The adjust fold's own quality; old prefs default to high (0).
     pub(crate) adjust_quality: usize,
     pub(crate) view_mode: ViewMode,
+    pub(crate) manual_default: bool,
     pub(crate) exp_long_edge: u32,
     pub(crate) exp_sharpen: f32,
     pub(crate) exp_quality: f32,
@@ -342,7 +343,8 @@ impl Default for Prefs {
             // Free to answer, and 「Don't ask again」 is one click inside it.
             ask_fit_after_generate: true,
             adjust_quality: 0,
-            view_mode: ViewMode::SideBySide,
+            view_mode: ViewMode::AfterOnly,
+            manual_default: false,
             exp_long_edge: 0,
             exp_sharpen: 0.0,
             exp_quality: 95.0,
@@ -602,6 +604,7 @@ pub(crate) struct ShellState {
     pub(crate) show_shortcuts: bool,
     pub(crate) show_analysis_full: bool,
     pub(crate) panels_hidden: bool,
+    pub(crate) photo_editor: crate::photo_editor::State,
     pub(crate) defocus_next: bool,
     pub(crate) confirm_quit: bool,
     pub(crate) os_theme_synced: bool,
@@ -620,6 +623,7 @@ impl Default for ShellState {
             show_shortcuts: false,
             show_analysis_full: false,
             panels_hidden: false,
+            photo_editor: Default::default(),
             defocus_next: false,
             confirm_quit: false,
             os_theme_synced: false,
@@ -977,7 +981,7 @@ impl Default for ViewState {
             zoom_target: 1.0,
             controls_rect: None,
             before: false,
-            mode: ViewMode::SideBySide,
+            mode: ViewMode::AfterOnly,
         }
     }
 }
@@ -1088,6 +1092,7 @@ impl Default for OverlayState {
 /// to the app struct.
 #[derive(Default)]
 pub(crate) struct HistoryState {
+    pub(crate) revision: u64,
     pub(crate) undo_stack: Vec<UndoStep>,
     pub(crate) redo_stack: Vec<UndoStep>,
     pub(crate) committed: UndoStep,
@@ -1295,6 +1300,11 @@ pub(crate) struct OverlayKey {
 /// Messages from worker threads back to the UI. The large payloads are boxed so
 /// the channel message stays small (clippy::large_enum_variant).
 pub(crate) enum Msg {
+    PhotoSession(Box<anyhow::Result<autoshade::harness::session::View>>),
+    Dialogue(u64, Box<anyhow::Result<crate::photo_editor::Answer>>),
+    PresetList(Vec<autoshade::recipe_library::Stored>),
+    Presets(u64, Box<anyhow::Result<crate::photo_editor::Previews>>),
+    PresetResolved(u64, Box<anyhow::Result<crate::photo_editor::ResolvedPreset>>),
     /// Decoded base + the photo's fresh start and the base part it was
     /// developed under (see [`OpenedBase`]).
     Opened(Box<anyhow::Result<OpenedBase>>),
@@ -1312,11 +1322,8 @@ pub(crate) enum Msg {
     // pixels under an identity they never had — L12-2/L12-6.)
     Developed(Box<anyhow::Result<PreviewDone>>),
     DraftDeveloped(Box<anyhow::Result<DraftDone>>),
-    /// Carries the gen_epoch it was started under: Analyze is cancellable
-    /// (abandon-only — the advisor has no cancel checkpoints, so ✕ unblocks
-    /// the UI now and the network call dies at its stall/progress deadline),
-    /// and a cancelled call's late result must be discarded, not installed
-    /// and PERSISTED over whatever the user has since done. The third tuple
+    /// The starting gen_epoch keeps late results from overwriting edits
+    /// after cancellation, including a reply already in the queue. The third tuple
     /// element is the deterministic-rationale notes (L12#2B) the landing
     /// installs for draw-time localization.
     Analyzed(
@@ -1627,6 +1634,7 @@ pub(crate) const CLAUDE_ALIASES: [&str; 4] = ["fable", "opus", "sonnet", "haiku"
 /// an existing secret) — mirroring the web `/api/settings` contract.
 #[derive(Default)]
 pub(crate) struct SettingsForm {
+    pub(crate) local_vision: autoshade::config::LocalVision,
     pub(crate) analysis_provider_api: bool, // false = OAuth (claude CLI), true = OpenAI-compatible API
     pub(crate) image_provider_oauth: bool,  // true = Codex bridge (ChatGPT sub), false = OpenAI-compatible API
     pub(crate) analysis_model: String,
@@ -1791,6 +1799,8 @@ pub(crate) enum SliderFeel {
 /// compared by `Arc::ptr_eq`, never by pixels.
 #[derive(Clone, Default)]
 pub(crate) struct UndoStep {
+    pub(crate) turn: Option<Arc<autoshade::harness::dialogue::Turn>>,
+    pub(crate) preset: Option<crate::photo_editor::Preset>,
     pub(crate) recipe: EditRecipe,
     pub(crate) base: Option<Arc<image::DynamicImage>>,
     pub(crate) origin: Option<PathBuf>,
@@ -1834,12 +1844,19 @@ pub(crate) struct PendingSave {
     pub(crate) strip: Option<autoshade::store::VariantsRecord>,
 }
 
+pub(crate) struct StashedHistory {
+    pub(crate) head: UndoStep,
+    pub(crate) undo: Vec<UndoStep>,
+    pub(crate) redo: Vec<UndoStep>,
+}
+
 /// The canvas snapshot navigation stashes for a photo with unsaved work:
 /// the recipe PLUS the active variant's pixel identity. A baked in-place
 /// retouch is unsaved work too — restoring the recipe alone silently dropped
 /// the healed pixels when you navigated away and back. `base` is the
 /// preview-res Arc (refcount bump, no copy); `origin` the full-res master.
 pub(crate) struct StashEntry {
+    pub(crate) dialogue_history: Option<Box<StashedHistory>>,
     pub(crate) recipe: EditRecipe,
     pub(crate) base: Option<Arc<image::DynamicImage>>,
     pub(crate) origin: Option<PathBuf>,
@@ -2248,6 +2265,7 @@ mod pixel_identity_tests {
             base,
             origin: Some(PathBuf::from(origin)),
             keep_skin: None,
+            ..Default::default()
         }
     }
 

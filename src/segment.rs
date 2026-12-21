@@ -1163,9 +1163,22 @@ pub fn resolve_ai_masks(
     src: &Path,
     recipe: &mut crate::recipe::EditRecipe,
 ) -> AiMaskResolution {
+    resolve_ai_masks_on(cfg, raw, src, recipe, None)
+}
+
+/// A desktop selection uses the same uncut, original-frame pixels as the
+/// manual mask controls, including the active master's geometry and scale.
+pub(crate) fn resolve_ai_masks_on(
+    cfg: &Config,
+    raw: &Path,
+    src: &Path,
+    recipe: &mut crate::recipe::EditRecipe,
+    editor_frame: Option<&image::DynamicImage>,
+) -> AiMaskResolution {
     use crate::recipe::MaskGeometry;
 
     let mut out = AiMaskResolution::default();
+    let frame_id = std::cell::OnceCell::new();
     // Read the frame ONCE, before the mask walk borrows the recipe mutably —
     // and read it from the recipe being resolved, which is the whole point of
     // handing this function the authoritative recipe in the first place.
@@ -1210,13 +1223,16 @@ pub fn resolve_ai_masks(
                 }
             };
             // KEYED AND HOMED ON THE PHOTO, never on the pixel source (F1-C).
-            let target = crate::store::raster_target(
-                raw,
-                &frame_scoped_key(
-                    ai_cache_key_with_prompt(raw, subtype, rx, ry, turns, prompt_points.as_deref()),
-                    src,
-                ),
-            );
+            let key = ai_cache_key_with_prompt(raw, subtype, rx, ry, turns, prompt_points.as_deref());
+            let key = match editor_frame {
+                Some(image) => {
+                    let id = frame_id.get_or_init(|| fnv1a64(image.as_bytes().iter().copied()));
+                    let identity = format!("{key}|editor={}x{}:{id:016x}", image.width(), image.height());
+                    format!("ai-mask-{:016x}", fnv1a64(identity.bytes()))
+                }
+                None => frame_scoped_key(key, src),
+            };
+            let target = crate::store::raster_target(raw, &key);
             // Built BEFORE the cache probe now, because the probe needs it —
             // `should_renew_cached_alpha` asks the sidecar whether this machine
             // has gained the primary backend. Still cheap (two clones and a
@@ -1259,7 +1275,7 @@ pub fn resolve_ai_masks(
             }
             // The preview, decoded at most once per call — from the RENDER
             // SOURCE's pixels, in the RECIPE's frame.
-            let input = preview.get_or_insert_with(|| stage_source_frame(src, turns));
+            let input = preview.get_or_insert_with(|| stage_source_frame(src, turns, editor_frame));
             let Some(input) = input.as_ref() else {
                 out.unresolved
                     .push((mask_name.clone(), "the source frame could not be decoded".into()));
@@ -1317,12 +1333,23 @@ pub fn resolve_ai_masks(
 /// this frame stay in the same space; the mask is sampled in that same
 /// normalised space (`render::sample_gray_norm`), so both ends agree without
 /// either one knowing the photo's pixel dimensions.
-fn stage_source_frame(src: &Path, quarter_turns: u8) -> Option<PathBuf> {
-    let frame = mask_source_frame(src, quarter_turns, SEGMENT_FRAME_EDGE)
-        .map_err(|e| {
-            eprintln!("⚠ AI mask: cannot decode {} for segmentation: {e:#}", src.display());
-        })
-        .ok()?;
+fn stage_source_frame(
+    src: &Path,
+    quarter_turns: u8,
+    editor_frame: Option<&image::DynamicImage>,
+) -> Option<PathBuf> {
+    let decoded;
+    let frame = match editor_frame {
+        Some(frame) => frame,
+        None => {
+            decoded = mask_source_frame(src, quarter_turns, SEGMENT_FRAME_EDGE)
+                .map_err(|e| {
+                    eprintln!("⚠ AI mask: cannot decode {} for segmentation: {e:#}", src.display());
+                })
+                .ok()?;
+            &decoded
+        }
+    };
     let out = staging_path(src);
     frame
         .to_rgb8()
@@ -1333,8 +1360,8 @@ fn stage_source_frame(src: &Path, quarter_turns: u8) -> Option<PathBuf> {
 }
 
 /// The longest edge a RAW's sensor develop is made at for the segmenter: the
-/// alpha is sampled in normalised coordinates at any render size, and the
-/// desktop app segments its own working preview, which is no larger.
+/// alpha is sampled in normalised coordinates at any render size. The
+/// desktop can supply its own working preview instead.
 const SEGMENT_FRAME_EDGE: u32 = 4096;
 
 /// The frame a mask raster is CUT on for `src`, in the recipe's quarter turns,

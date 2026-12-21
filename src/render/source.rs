@@ -1100,16 +1100,19 @@ pub(super) fn demosaic_over_cfa_geometry(
 /// paths so ONE rounding rule serves both (they must agree: the same recipe
 /// exports the same rectangle whichever source it rides). A degenerate
 /// rectangle is a no-op rather than a zero-size image.
-pub(super) fn apply_crop(img: DynamicImage, crop: Option<&Crop>) -> DynamicImage {
-    let Some(c) = crop else { return img };
-    let (iw, ih) = (img.width() as f32, img.height() as f32);
+pub(crate) fn crop_window(width: u32, height: u32, c: &Crop) -> Option<(u32, u32, u32, u32)> {
+    let (iw, ih) = (width as f32, height as f32);
     let x = (c.left.clamp(0.0, 1.0) * iw).round() as u32;
     let y = (c.top.clamp(0.0, 1.0) * ih).round() as u32;
     let cw = ((c.right - c.left).clamp(0.0, 1.0) * iw).round() as u32;
     let ch = ((c.bottom - c.top).clamp(0.0, 1.0) * ih).round() as u32;
-    if cw == 0 || ch == 0 {
+    (cw > 0 && ch > 0).then_some((x, y, cw, ch))
+}
+
+pub(crate) fn apply_crop(img: DynamicImage, crop: Option<&Crop>) -> DynamicImage {
+    let Some((x, y, cw, ch)) = crop.and_then(|c| crop_window(img.width(), img.height(), c)) else {
         return img;
-    }
+    };
     img.crop_imm(x, y, cw, ch)
 }
 

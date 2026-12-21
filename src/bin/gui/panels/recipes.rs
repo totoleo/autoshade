@@ -470,7 +470,7 @@ fn paint_recipe_row(
 /// `text` cut to `max_w` with an ellipsis (egui 0.29 has no overflow
 /// character on a laid-out galley, so this walks the tail off and re-measures;
 /// the galleys are cached, and a row name is a few dozen characters).
-fn truncate_to(ui: &Ui, text: &str, font: FontId, max_w: f32) -> String {
+pub(crate) fn truncate_to(ui: &Ui, text: &str, font: FontId, max_w: f32) -> String {
     let width = |s: &str| {
         ui.fonts_mut(|f| {
             f.layout_no_wrap(s.to_owned(), font.clone(), Color32::PLACEHOLDER).size().x

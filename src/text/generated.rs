@@ -1554,8 +1554,127 @@ pub const K_UPDATE_CHECK_TOAST_AVAILABLE: Key = Key::Resource(1536);
 pub const K_VARIANTS_MASTER_UNAVAILABLE: Key = Key::Resource(1537);
 pub const K_VARIANTS_MASTER_MISSING: Key = Key::Resource(1538);
 pub const K_VARIANTS_REPAIRED: Key = Key::Resource(1539);
+pub const K_PHOTO_SERIES_CHANGED: Key = Key::Resource(1540);
+pub const K_PHOTO_SERIES_OPEN: Key = Key::Resource(1541);
+pub const K_PHOTO_SERIES_MISSING: Key = Key::Resource(1542);
+pub const K_PHOTO_SERIES_STOPPED: Key = Key::Resource(1543);
+pub const K_PHOTO_SERIES_SESSION: Key = Key::Resource(1544);
+pub const K_PHOTO_MULTI_TIP: Key = Key::Resource(1545);
+pub const K_PHOTO_MARKED: Key = Key::Resource(1546);
+pub const K_PHOTO_SELECT_TARGETS: Key = Key::Resource(1547);
+pub const K_PHOTO_MATCH_CURRENT: Key = Key::Resource(1548);
+pub const K_PHOTO_SERIES_CHECK: Key = Key::Resource(1549);
+pub const K_PHOTO_SERIES_RUN: Key = Key::Resource(1550);
+pub const K_PHOTO_SERIES_DONE: Key = Key::Resource(1551);
+pub const K_PHOTO_SERIES_RETRY: Key = Key::Resource(1552);
+pub const K_PHOTO_SERIES_PROGRESS: Key = Key::Resource(1553);
+pub const K_PHOTO_CONVERSATION: Key = Key::Resource(1554);
+pub const K_PHOTO_NEW_SESSION: Key = Key::Resource(1555);
+pub const K_PHOTO_SESSIONS: Key = Key::Resource(1556);
+pub const K_PHOTO_EMPTY_SESSION: Key = Key::Resource(1557);
+pub const K_PHOTO_SESSION_FAILED: Key = Key::Resource(1558);
+pub const K_PHOTO_RETRY_SESSION: Key = Key::Resource(1559);
+pub const K_PHOTO_REFERENCE: Key = Key::Resource(1560);
+pub const K_PHOTO_APPROVED: Key = Key::Resource(1561);
+pub const K_PHOTO_REFERENCE_MISSING: Key = Key::Resource(1562);
+pub const K_PHOTO_NO_REFERENCE: Key = Key::Resource(1563);
+pub const K_PHOTO_REFERENCE_LABEL: Key = Key::Resource(1564);
+pub const K_PHOTO_APPROVE_CURRENT: Key = Key::Resource(1565);
+pub const K_PHOTO_REFERENCE_TIP: Key = Key::Resource(1566);
+pub const K_PHOTO_LOCAL_TITLE: Key = Key::Resource(1567);
+pub const K_PHOTO_LOCAL_ENABLE: Key = Key::Resource(1568);
+pub const K_PHOTO_LOCAL_SERVER: Key = Key::Resource(1569);
+pub const K_PHOTO_LOCAL_WEIGHTS: Key = Key::Resource(1570);
+pub const K_PHOTO_LOCAL_VISION: Key = Key::Resource(1571);
+pub const K_PHOTO_LOCAL_KEEP: Key = Key::Resource(1572);
+pub const K_PHOTO_LOCAL_KEEP_TIP: Key = Key::Resource(1573);
+pub const K_PHOTO_LOCAL_FILES: Key = Key::Resource(1574);
+pub const K_PHOTO_LOCAL_LOADING: Key = Key::Resource(1575);
+pub const K_PHOTO_LOCAL_FAILED: Key = Key::Resource(1576);
+pub const K_PHOTO_GALLERY: Key = Key::Resource(1577);
+pub const K_PHOTO_PRESETS: Key = Key::Resource(1578);
+pub const K_PHOTO_MANUAL: Key = Key::Resource(1579);
+pub const K_PHOTO_PIN: Key = Key::Resource(1580);
+pub const K_PHOTO_VERSIONS: Key = Key::Resource(1581);
+pub const K_PHOTO_LIBRARY: Key = Key::Resource(1582);
+pub const K_PHOTO_GALLERY_TOOLS: Key = Key::Resource(1583);
+pub const K_PHOTO_HISTORY: Key = Key::Resource(1584);
+pub const K_PHOTO_NO_TURNS: Key = Key::Resource(1585);
+pub const K_PHOTO_HIDE: Key = Key::Resource(1586);
+pub const K_PHOTO_SOFT: Key = Key::Resource(1587);
+pub const K_PHOTO_CLEAR: Key = Key::Resource(1588);
+pub const K_PHOTO_WARM: Key = Key::Resource(1589);
+pub const K_PHOTO_FILM: Key = Key::Resource(1590);
+pub const K_PHOTO_MONO: Key = Key::Resource(1591);
+pub const K_PHOTO_MESSAGE: Key = Key::Resource(1592);
+pub const K_PHOTO_SEND: Key = Key::Resource(1593);
+pub const K_PHOTO_WORKING: Key = Key::Resource(1594);
+pub const K_PHOTO_LOCATING: Key = Key::Resource(1595);
+pub const K_PHOTO_CHECKING: Key = Key::Resource(1596);
+pub const K_PHOTO_REVIEWING: Key = Key::Resource(1597);
+pub const K_PHOTO_REPLANNING: Key = Key::Resource(1598);
+pub const K_PHOTO_REVIEW_FAILED: Key = Key::Resource(1599);
+pub const K_PHOTO_DONE: Key = Key::Resource(1600);
+pub const K_PHOTO_FAILED: Key = Key::Resource(1601);
+pub const K_PHOTO_UNSUPPORTED: Key = Key::Resource(1602);
+pub const K_PHOTO_NO_MODEL: Key = Key::Resource(1603);
+pub const K_PHOTO_NO_DELTA: Key = Key::Resource(1604);
+pub const K_PHOTO_NO_TARGET: Key = Key::Resource(1605);
+pub const K_PHOTO_NO_CHANGE: Key = Key::Resource(1606);
+pub const K_PHOTO_CONFLICT: Key = Key::Resource(1607);
+pub const K_PHOTO_RETRY: Key = Key::Resource(1608);
+pub const K_PHOTO_PREVIOUS: Key = Key::Resource(1609);
+pub const K_PHOTO_DISCARD: Key = Key::Resource(1610);
+pub const K_PHOTO_APPLIED: Key = Key::Resource(1611);
+pub const K_PHOTO_MORE: Key = Key::Resource(1612);
+pub const K_PHOTO_AUTO: Key = Key::Resource(1613);
+pub const K_PHOTO_WHOLE: Key = Key::Resource(1614);
+pub const K_PHOTO_FACE: Key = Key::Resource(1615);
+pub const K_PHOTO_EYES: Key = Key::Resource(1616);
+pub const K_PHOTO_SKY: Key = Key::Resource(1617);
+pub const K_PHOTO_SUBJECT: Key = Key::Resource(1618);
+pub const K_PHOTO_BACKGROUND: Key = Key::Resource(1619);
+pub const K_PHOTO_PRIVATE: Key = Key::Resource(1620);
+pub const K_PHOTO_OFFLINE: Key = Key::Resource(1621);
+pub const K_PHOTO_BROWSE: Key = Key::Resource(1622);
+pub const K_PHOTO_SEND_CANCEL: Key = Key::Resource(1623);
+pub const K_PHOTO_PREVIEW: Key = Key::Resource(1624);
+pub const K_PHOTO_ADJUST: Key = Key::Resource(1625);
+pub const K_PHOTO_EDIT: Key = Key::Resource(1626);
+pub const K_PHOTO_SAVE: Key = Key::Resource(1627);
+pub const K_PHOTO_EXPORT: Key = Key::Resource(1628);
+pub const K_PHOTO_COMPARE: Key = Key::Resource(1629);
+pub const K_PHOTO_MANUAL_STEP: Key = Key::Resource(1630);
+pub const K_PHOTO_CANCEL_PREVIEW: Key = Key::Resource(1631);
+pub const K_PHOTO_SAVE_PRESET: Key = Key::Resource(1632);
+pub const K_PHOTO_SAVE_PRESET_TIP: Key = Key::Resource(1633);
+pub const K_PHOTO_PRESET_NAME: Key = Key::Resource(1634);
+pub const K_PHOTO_PRESET_MATCH: Key = Key::Resource(1635);
+pub const K_PHOTO_CREATE_PRESET: Key = Key::Resource(1636);
+pub const K_PHOTO_MY_PRESETS: Key = Key::Resource(1637);
+pub const K_PHOTO_BUILT_IN: Key = Key::Resource(1638);
+pub const K_PHOTO_PRESET_SAVED: Key = Key::Resource(1639);
+pub const K_PHOTO_PRESET_SKIP: Key = Key::Resource(1640);
+pub const K_PHOTO_REPAIRS: Key = Key::Resource(1641);
+pub const K_PHOTO_PRESET_EMPTY: Key = Key::Resource(1642);
+pub const K_PHOTO_PRESET_AREAS: Key = Key::Resource(1643);
+pub const K_PHOTO_PRESET_LOCAL: Key = Key::Resource(1644);
+pub const K_PHOTO_PRESET_LOCAL_TIP: Key = Key::Resource(1645);
+pub const K_PHOTO_PRESET_AREA_FAILED: Key = Key::Resource(1646);
+pub const K_PHOTO_PRESET_CHANGED: Key = Key::Resource(1647);
+pub const K_PHOTO_PRESET_UNCHANGED: Key = Key::Resource(1648);
+pub const K_PHOTO_STOPPED: Key = Key::Resource(1649);
+pub const K_PHOTO_BRIDGE_FAILED: Key = Key::Resource(1650);
+pub const K_PHOTO_CONNECTION_FAILED: Key = Key::Resource(1651);
+pub const K_PHOTO_ACCESS_FAILED: Key = Key::Resource(1652);
+pub const K_PHOTO_SERVICE_FAILED: Key = Key::Resource(1653);
+pub const K_PHOTO_INCOMPLETE: Key = Key::Resource(1654);
+pub const K_PHOTO_TIMEOUT: Key = Key::Resource(1655);
+pub const K_PHOTO_TRIAL_DISCARDED: Key = Key::Resource(1656);
+pub const K_PHOTO_RESTORED_BEFORE: Key = Key::Resource(1657);
+pub const K_PHOTO_RESTORED_AFTER: Key = Key::Resource(1658);
 
-pub(crate) static EN: [&str; 1540] = [
+pub(crate) static EN: [&str; 1659] = [
     "A pristine ✨ AI generated card has no develop to snapshot — move a slider to start an ✎ Edited AI image card, or run 「Reverse-fit」",
     "A recipe named 「{name}」 already exists",
     "A recipe needs a name",
@@ -1577,7 +1696,7 @@ pub(crate) static EN: [&str; 1540] = [
     "busy — the photo opens when the current task finishes",
     "busy — variants unlock when the current task finishes",
     "Cancel",
-    "cancelled — the app is free again and the late result is discarded; a generative call stops at its next checkpoint, while an AI analyze keeps running (and billing) until it finishes or times out",
+    "Cancelled. Your edits are unchanged.",
     "{n} clear(s) could not be marked: {detail} — a sidecar beside the RAW may restore those edits on the next open",
     "Cloning… (local pixel compute)",
     "「{name}」 copied onto the ▣ Original card (its pixels are untouched) — Ctrl+Z undoes it; Ctrl+S then saves it as this photo's develop",
@@ -1773,7 +1892,7 @@ pub(crate) static EN: [&str; 1540] = [
     "{decision} — {reasons}",
     "The AI follows the Direction you type; the reference library is not read.",
     "The AI follows the finished photos in your reference library closest to this one; the Direction text is not sent.",
-    "the cancelled AI call is still running (and still billed) — this re-arms when it finishes or times out",
+    "Stopping the previous analysis. Try again when it finishes.",
     "The look it aimed for:",
     "The negative the reverse-fit starts FROM: the ▣ original, or a ◈ denoised / ▦ stacked master. Automatic = the ◈ / ▦ card you stand on, else the first one in the strip, else ▣.",
     "The reference library could not be read ({err}) — rebuild it below.",
@@ -1873,7 +1992,7 @@ pub(crate) static EN: [&str; 1540] = [
     "Space+drag / middle-drag",
     "Step through the library",
     "Step through the library (outside the controls panel)",
-    "Stop waiting: the app unblocks now and the late result is discarded. A generative call halts at its next checkpoint; an AI analyze keeps running (and billing) until it finishes or times out",
+    "Cancel and discard this result. Remote requests already sent may still be billed.",
     "The edit fills the canvas; hold B to quickly compare the original",
     "This card differs from its saved develop — Ctrl+S saves every card; switching photos keeps unsaved work for this session only",
     "This cheat-sheet",
@@ -1883,7 +2002,7 @@ pub(crate) static EN: [&str; 1540] = [
     "⭮ Turn right",
     "↶ Undo",
     "Undo / Redo",
-    "● unsaved",
+    "● Photo unsaved",
     "unsupported file type: {path}",
     "unsupported file type: {path} — {n} more dropped item(s) ignored",
     "WB eyedropper",
@@ -1921,7 +2040,7 @@ pub(crate) static EN: [&str; 1540] = [
     "preview resolution kept — this retouched canvas has no saved master to re-decode at the new size; save the photo, then switch",
     "Preview resolution {px}px — re-decoded",
     "Radial gradient — drag to draw an elliptical area · Esc to exit",
-    "ready — adjust sliders or run AI Analyze",
+    "Ready",
     "ready — restored saved edits ({kind}); Reset returns to neutral",
     "ready — restored this session's unsaved edits (● not saved yet; Ctrl+S)",
     "recipe limits discarded {n} mask(s), {m} component(s), {c} curve point(s) and {s} string byte(s) on restore — the saved file exceeds the app's caps",
@@ -2525,7 +2644,7 @@ pub(crate) static EN: [&str; 1540] = [
     "Making the look…",
     "Making the portrait look…",
     "mask area redrawn — its existing adjustments now apply to the new area",
-    "mask placed — pull its sliders in 「Local Masks」 at left (all 0 now, no visible effect yet)",
+    "mask placed — pull its sliders in 「Local Masks」 (all 0 now, no visible effect yet)",
     "mask refined to full resolution — boundaries now follow the source's own edges",
     " · matched by cell statistics only (difference {fine} at pixel scale, {coarse} at layout scale)",
     " · matched pixel to pixel (difference {fine} at pixel scale, {coarse} at layout scale)",
@@ -2694,7 +2813,7 @@ pub(crate) static EN: [&str; 1540] = [
     "Recipe name",
     "✎ Rename",
     "Rename this recipe (the file moves with it)",
-    "Replaces what is on the canvas; Ctrl+Z undoes it. Nothing is saved until Ctrl+S.",
+    "Apply the preset and keep the current composition and local edits. Ctrl+Z to undo, Ctrl+S to save.",
     "＋ Save",
     "Save this photo's look, or import a recipe.json / .xmp file.",
     "{n} saved",
@@ -3096,11 +3215,130 @@ pub(crate) static EN: [&str; 1540] = [
     "The variant master could not be loaded. The original photo is shown. Saving keeps the link.",
     "No master was recorded for this variant. The original photo is shown.",
     "Restored {restored} variant types and removed {removed} duplicate originals. Press Ctrl+S to save.",
+    "Photo or saved edits changed. Select the photo again.",
+    "Could not open photo.",
+    "Photo missing or unreadable.",
+    "Stopped",
+    "Waiting for the conversation to be saved",
+    "Ctrl-click or Command-click to select photos together",
+    "{n} selected · Ask to edit the selected photos",
+    "Choose the target photos in the gallery with Ctrl-click or Command-click.",
+    "Use this photo as the reference and leave it unchanged",
+    "{n} photos · Up to {calls} model calls · No automatic saving",
+    "Start editing",
+    "Completed {done} · Incomplete {left}",
+    "Retry incomplete",
+    "Completed {done} · Remaining {left}",
+    "Chat",
+    "New chat",
+    "Resume chat",
+    "No messages yet",
+    "Could not read or save the chat. Check the data folder and pi, then retry.",
+    "Retry saving chat",
+    "Use as reference",
+    "Saved this view as a reference",
+    "Choose a version in Chat to use as a reference.",
+    "Clear reference",
+    "Reference · {name}",
+    "Remember this look",
+    "A small preview of this version will stay in this chat on this computer.",
+    "Single-photo dialogue",
+    "Load a local model when sending a request",
+    "Seppia executable",
+    "Model GGUF",
+    "Vision GGUF",
+    "Keep the model loaded between requests",
+    "Off frees GPU memory after each request. On reuses the model until you clear this option and save or quit the app.",
+    "Enter full paths to the executable, model and vision files.",
+    "Loading local model…",
+    "Local model failed to start. Check model settings and local-vision/server.log.",
+    "Photos",
+    "Presets",
+    "Manual controls",
+    "Open by default",
+    "Versions",
+    "Manage presets",
+    "Library tools",
+    "Edit history",
+    "No edits yet",
+    "Close",
+    "Soft",
+    "Clear",
+    "Warm",
+    "Film",
+    "Mono",
+    "Ask about the photo or describe an edit…",
+    "Send",
+    "Analyzing this photo…",
+    "Locating the requested areas…",
+    "Checking the result…",
+    "Comparing before and after…",
+    "Revising the edit…",
+    "The result failed review. Your edits are unchanged.",
+    "Adjustment applied · Ctrl+Z to undo",
+    "Conversation incomplete. Your edits are unchanged. Try again.",
+    "Invalid tool settings. Your edits are unchanged.",
+    "Set an analysis key in Settings or connect a local model.",
+    "Only the most recent edit can be halved, and it must be a conversation edit.",
+    "Could not apply the change to that area. Choose a target and retry.",
+    "No visible change.",
+    "Your edits are intact. Retry from this version.",
+    "Retry",
+    "Hold to preview suggestion",
+    "Dismiss",
+    "{name} applied · Ctrl+Z to undo",
+    "More",
+    "Auto",
+    "Whole photo",
+    "Face",
+    "Eyes",
+    "Sky",
+    "Subject",
+    "Background",
+    "The configured model receives your message, cropped previews, adjustments, recent chat and any requested reference. Up to {calls} paid calls per message.",
+    "Local model · Message, previews, adjustments, recent chat and requested references · Up to {calls} calls",
+    "Browse",
+    "Stop",
+    "Preview",
+    "Adjust",
+    "Edit",
+    "Save",
+    "Export",
+    "Compare",
+    "Manual edit",
+    "Preview failed",
+    "Save as preset",
+    "Save this photo's adjustments and reusable local edits as a preset.",
+    "Preset name",
+    "No unique matching preset found.",
+    "Create preset",
+    "My presets",
+    "Built-in",
+    "Saved preset “{name}”",
+    "Excluded · {items}",
+    "{n} spot repairs",
+    "No reusable edits on this photo.",
+    "Applying this preset locates {n} areas on the target photo.",
+    "Local",
+    "Preview shows global edits only. Click to locate local areas and apply.",
+    "Could not locate all areas. No changes applied. Click the preset to retry.",
+    "Photo changed. Apply the preset again.",
+    "This photo already has these adjustments.",
+    "Stopped. Your edits are unchanged.",
+    "pi could not process this message. Your edits are unchanged.",
+    "Could not reach the model. Check the connection and retry.",
+    "Model access denied (HTTP {status}). Check the API key and model access.",
+    "Model request failed (HTTP {status}). Your edits are unchanged.",
+    "The model did not finish its reply. Your edits are unchanged.",
+    "The conversation timed out. Your edits are unchanged.",
+    "Trial discarded. Your edits are unchanged.",
+    "Restored the photo as it was before chat turn {turn}.",
+    "Restored the result of chat turn {turn}.",
 ];
 
-pub(crate) static ZH_HANS: [&str; 1540] = [
+pub(crate) static ZH_HANS: [&str; 1659] = [
     "原样的「✨ AI 生成」卡没有可存的显影——动一下滑杆就会开出「✎ 生图编辑」卡，或者跑「反推」",
-    "已经有一份叫「{name}」的配方",
+    "已有预设「{name}」，请换个名称。",
     "配方需要一个名字",
     "正在通过 gpt-image 调整生成图…（高质量可能需要几分钟——进度见状态栏；点 ✕ 取消可停止）",
     "AI 降噪完成。关掉开关就能看没降噪的照片。",
@@ -3112,7 +3350,7 @@ pub(crate) static ZH_HANS: [&str; 1540] = [
     "AI 生成出片中…（gpt-image；高质量可能需要数分钟——进度见状态栏；✕ 取消可停止；高分辨率输入需先全幅显影）",
     "AI 去瑕疵中…（约 10-30 秒）",
     "先 Alt+点击取克隆源点",
-    "已套用配方「{name}」— Ctrl+Z 回到套用前",
+    "已应用预设「{name}」 · Ctrl+Z 撤销",
     "自动 · {card}",
     "{n} 个位图蒙版",
     "先用画笔涂要克隆覆盖的区域",
@@ -3120,13 +3358,13 @@ pub(crate) static ZH_HANS: [&str; 1540] = [
     "忙碌中 — 当前任务完成后照片才会打开",
     "忙碌中 — 当前任务完成后变体才可切换/删除",
     "取消",
-    "已取消 — 应用已解锁，迟到结果将被丢弃；生成类调用会在下一检查点停止，而 AI 分析会一直跑到完成或超时（仍然计费）",
+    "已取消，保留当前调整。",
     "{n} 次清除成功但清除标记写入失败：{detail} — RAW 旁的 sidecar 可能在下次打开时恢复这些编辑",
     "克隆中…（本地像素运算）",
     "「{name}」已复制到「▣ 原片」变体（像素未动）——Ctrl+Z 可撤销；再按 Ctrl+S 才存为本照片的显影",
     "没能找到人物：{err}",
     "无法旋转本照片：{err}——未做任何改动",
-    "裁剪/拉直",
+    "裁切与构图",
     "解码 {path} …",
     "删除变体「{name}」？再点一次 ✕ 才会删除——删掉的变体无法找回（Ctrl+Z 只在同一变体内有效）",
     "已删除配方「{name}」",
@@ -3316,7 +3554,7 @@ pub(crate) static ZH_HANS: [&str; 1540] = [
     "{decision} — {reasons}",
     "AI 按你写的「方向」调色；不读取参考图库。",
     "AI 跟随参考图库里与这张最接近的成片；「方向」文本不会发送。",
-    "已取消的 AI 调用仍在运行（仍在计费）— 它结束或超时后此按钮会重新可用",
+    "正在停止上次分析，请稍后重试。",
     "它想要的成片效果：",
     "反推的起点底片：▣ 原片，或 ◈ 去噪 / ▦ 堆栈底片。自动 = 你所在的 ◈ / ▦ 卡，否则卡片条里的第一张，都没有则用 ▣。",
     "参考图库读取失败（{err}）——请在下面重建。",
@@ -3416,7 +3654,7 @@ pub(crate) static ZH_HANS: [&str; 1540] = [
     "空格+拖 / 中键拖",
     "图库走图",
     "图库走图（指针不在控制面板上时）",
-    "停止等待：应用立即解锁，迟到结果将被丢弃。生成类调用会在下一检查点停止；AI 分析则会一直跑到完成或超时（仍然计费）",
+    "取消本次处理并忽略结果。已发送的远端请求仍可能计费。",
     "编辑图占满画布；按住 B 快速对比原图",
     "当前变体与已保存的显影不同——Ctrl+S 会保存所有变体；切换照片只会在本次会话中保留未保存的工作",
     "本速查表",
@@ -3426,7 +3664,7 @@ pub(crate) static ZH_HANS: [&str; 1540] = [
     "⭮ 右转",
     "↶ 撤销",
     "撤销 / 重做",
-    "● 未保存",
+    "● 照片未保存",
     "不支持的文件类型: {path}",
     "不支持的文件类型：{path}——其余 {n} 个拖入项已忽略",
     "白平衡吸管",
@@ -3464,7 +3702,7 @@ pub(crate) static ZH_HANS: [&str; 1540] = [
     "预览分辨率保持不变——修饰后的画布尚无已保存母版可按新尺寸重解码；请先保存照片再切换",
     "预览分辨率 {px}px — 已重解码",
     "径向渐变 — 拖拽画出椭圆区域 · Esc 退出",
-    "就绪 — 拉滑杆或运行 AI 分析",
+    "就绪",
     "就绪 — 已恢复保存的编辑（{kind}）；「重置」可回中性",
     "就绪 — 已恢复本会话未保存的编辑（● 尚未保存；Ctrl+S）",
     "恢复时因配方上限丢弃了 {n} 个蒙版、{m} 个组合项、{c} 个曲线点、{s} 个字符字节 — 存档文件超出应用上限",
@@ -4068,7 +4306,7 @@ pub(crate) static ZH_HANS: [&str; 1540] = [
     "正在出片…",
     "正在做人像效果…",
     "蒙版区域已重画——原有调整现作用于新区域",
-    "蒙版已放置 — 在左侧「局部蒙版」里拉滑杆（当前全为 0，无可见效果）",
+    "蒙版已放置 — 在「局部蒙版」里调节（当前全为 0，无可见效果）",
     "蒙版已精修到全分辨率——边界现贴合原图自身边缘",
     " · 仅按单元统计配对（差异：像素尺度 {fine}，布局尺度 {coarse}）",
     " · 逐像素配对（差异：像素尺度 {fine}，布局尺度 {coarse}）",
@@ -4237,7 +4475,7 @@ pub(crate) static ZH_HANS: [&str; 1540] = [
     "配方名",
     "✎ 改名",
     "给这份配方改名（文件跟着改名）",
-    "替换画布上的参数；Ctrl+Z 可撤销。存盘前不会写入任何文件（Ctrl+S 保存）。",
+    "应用预设，保留当前构图和局部调整。Ctrl+Z 撤销，Ctrl+S 保存。",
     "＋ 保存",
     "保存这张照片的效果，或导入一份 recipe.json / .xmp",
     "{n} 份已保存",
@@ -4639,9 +4877,128 @@ pub(crate) static ZH_HANS: [&str; 1540] = [
     "变体母版无法加载，当前显示原片。保存时保留母版链接。",
     "此变体没有母版记录，当前显示原片。",
     "已恢复 {restored} 个变体类型，移除 {removed} 个重复原片。按 Ctrl+S 保存。",
+    "源文件或显影已更改，请重新选择照片。",
+    "无法打开照片。",
+    "照片无法读取或已移除。",
+    "已停止",
+    "等待保存对话",
+    "Ctrl 或 Command + 点击可多选照片",
+    "已选 {n} 张 · 可在对话中指定选中的照片",
+    "请在图集中按 Ctrl 或 Command 点击要处理的照片。",
+    "使用当前照片作为参考，不调整这张",
+    "{n} 张照片 · 最多调用模型 {calls} 次 · 不自动保存",
+    "开始处理",
+    "已完成 {done} 张 · 未完成 {left} 张",
+    "重试未完成的照片",
+    "已完成 {done} 张 · 还有 {left} 张",
+    "对话",
+    "新建对话",
+    "切换对话",
+    "还没有对话记录",
+    "无法读取或保存对话，请检查数据目录和 pi 后重试。",
+    "重试保存对话",
+    "用作参考",
+    "已保存当前效果作为参考",
+    "请在对话中选一个版本作为参考。",
+    "取消参考",
+    "参考 · {name}",
+    "保存当前效果为参考",
+    "在本机对话中保存这个版本的小图。",
+    "单张修图对话",
+    "使用本机模型，发送时加载",
+    "Seppia 程序",
+    "模型 GGUF",
+    "视觉组件 GGUF",
+    "对话结束后保留模型",
+    "默认每次对话后关闭模型服务。勾选后模型会占用显存，直到取消勾选并保存或退出程序。",
+    "请填写程序、模型和视觉组件的完整文件路径",
+    "正在加载本机模型…",
+    "本机模型启动失败。请检查模型设置和 local-vision/server.log",
+    "图集",
+    "预设",
+    "手动调节",
+    "默认展开",
+    "版本",
+    "管理预设",
+    "图集工具",
+    "编辑历史",
+    "还没有编辑记录",
+    "收起",
+    "柔光",
+    "清透",
+    "暖调",
+    "胶片",
+    "黑白",
+    "说说想法或要调整的地方…",
+    "发送",
+    "正在分析照片…",
+    "正在定位区域…",
+    "正在检查效果…",
+    "正在对比调整前后的画面…",
+    "正在修正调整方案…",
+    "效果未通过检查，已保留原有调整。",
+    "已应用调整 · Ctrl+Z 撤销",
+    "对话未完成，已保留原有调整。请重试。",
+    "调整参数无效，已保留原有调整。",
+    "请在设置中配置分析密钥或连接本机模型。",
+    "只能减半刚刚完成的对话调整。",
+    "无法调整指定区域，请选择目标后重试。",
+    "调整后画面没有变化。",
+    "已保留手动调整。可以基于当前版本重试。",
+    "重试",
+    "按住查看建议",
+    "忽略",
+    "已应用{name} · Ctrl+Z 撤销",
+    "更多",
+    "自动",
+    "全图",
+    "脸部",
+    "眼睛",
+    "天空",
+    "主体",
+    "背景",
+    "输入、预览、调整参数、近期对话和参考图会发送到已配置的模型。每次发送最多调用 {calls} 次，可能计费。",
+    "本机模型 · 输入、预览、调整参数、近期对话和参考图 · 最多调用 {calls} 次",
+    "浏览",
+    "停止",
+    "预览",
+    "调节",
+    "编辑",
+    "保存",
+    "导出",
+    "对比",
+    "手动调整",
+    "预览失败",
+    "存为预设",
+    "把当前照片的调色和可复用的局部调整存为预设。",
+    "预设名称",
+    "预设不存在或有多个同名预设。",
+    "创建预设",
+    "我的预设",
+    "内置",
+    "已保存预设「{name}」",
+    "未包含 {items}",
+    "{n} 处修补",
+    "当前照片没有可复用的调整。",
+    "应用时会在目标照片上重新定位 {n} 个区域。",
+    "局部",
+    "预览只显示全图调整。点击应用时重新定位局部。",
+    "未能定位局部区域。预设未应用，点击预设重试。",
+    "照片已更改，请重新应用预设。",
+    "当前照片已经是这个效果。",
+    "已停止，本次未改图。",
+    "pi 未能处理本轮对话，已保留原有调整。",
+    "无法连接模型，请检查连接后重试。",
+    "模型服务拒绝了请求（HTTP {status}），请检查密钥和权限。",
+    "模型请求失败（HTTP {status}），已保留原有调整。",
+    "模型回复中断，已保留原有调整。",
+    "对话超时，已保留原有调整。",
+    "这次试修未采用，已保留当前调整。",
+    "已恢复到第 {turn} 轮对话之前的画面。",
+    "已恢复第 {turn} 轮对话的结果。",
 ];
 
-pub static NAMES: [&str; 1540] = [
+pub static NAMES: [&str; 1659] = [
     "actions.a_pristine_ai_generated_card_has_no_develop_to_s",
     "actions.a_recipe_named_already_exists",
     "actions.a_recipe_needs_a_name",
@@ -6182,9 +6539,128 @@ pub static NAMES: [&str; 1540] = [
     "variants.master_unavailable",
     "variants.master_missing",
     "variants.repaired",
+    "photo.series_changed",
+    "photo.series_open",
+    "photo.series_missing",
+    "photo.series_stopped",
+    "photo.series_session",
+    "photo.multi_tip",
+    "photo.marked",
+    "photo.select_targets",
+    "photo.match_current",
+    "photo.series_check",
+    "photo.series_run",
+    "photo.series_done",
+    "photo.series_retry",
+    "photo.series_progress",
+    "photo.conversation",
+    "photo.new_session",
+    "photo.sessions",
+    "photo.empty_session",
+    "photo.session_failed",
+    "photo.retry_session",
+    "photo.reference",
+    "photo.approved",
+    "photo.reference_missing",
+    "photo.no_reference",
+    "photo.reference_label",
+    "photo.approve_current",
+    "photo.reference_tip",
+    "photo.local_title",
+    "photo.local_enable",
+    "photo.local_server",
+    "photo.local_weights",
+    "photo.local_vision",
+    "photo.local_keep",
+    "photo.local_keep_tip",
+    "photo.local_files",
+    "photo.local_loading",
+    "photo.local_failed",
+    "photo.gallery",
+    "photo.presets",
+    "photo.manual",
+    "photo.pin",
+    "photo.versions",
+    "photo.library",
+    "photo.gallery_tools",
+    "photo.history",
+    "photo.no_turns",
+    "photo.hide",
+    "photo.soft",
+    "photo.clear",
+    "photo.warm",
+    "photo.film",
+    "photo.mono",
+    "photo.message",
+    "photo.send",
+    "photo.working",
+    "photo.locating",
+    "photo.checking",
+    "photo.reviewing",
+    "photo.replanning",
+    "photo.review_failed",
+    "photo.done",
+    "photo.failed",
+    "photo.unsupported",
+    "photo.no_model",
+    "photo.no_delta",
+    "photo.no_target",
+    "photo.no_change",
+    "photo.conflict",
+    "photo.retry",
+    "photo.previous",
+    "photo.discard",
+    "photo.applied",
+    "photo.more",
+    "photo.auto",
+    "photo.whole",
+    "photo.face",
+    "photo.eyes",
+    "photo.sky",
+    "photo.subject",
+    "photo.background",
+    "photo.private",
+    "photo.offline",
+    "photo.browse",
+    "photo.send_cancel",
+    "photo.preview",
+    "photo.adjust",
+    "photo.edit",
+    "photo.save",
+    "photo.export",
+    "photo.compare",
+    "photo.manual_step",
+    "photo.cancel_preview",
+    "photo.save_preset",
+    "photo.save_preset_tip",
+    "photo.preset_name",
+    "photo.preset_match",
+    "photo.create_preset",
+    "photo.my_presets",
+    "photo.built_in",
+    "photo.preset_saved",
+    "photo.preset_skip",
+    "photo.repairs",
+    "photo.preset_empty",
+    "photo.preset_areas",
+    "photo.preset_local",
+    "photo.preset_local_tip",
+    "photo.preset_area_failed",
+    "photo.preset_changed",
+    "photo.preset_unchanged",
+    "photo.stopped",
+    "photo.bridge_failed",
+    "photo.connection_failed",
+    "photo.access_failed",
+    "photo.service_failed",
+    "photo.incomplete",
+    "photo.timeout",
+    "photo.trial_discarded",
+    "photo.restored_before",
+    "photo.restored_after",
 ];
 
-pub static PLACEHOLDERS: [&[&str]; 1540] = [
+pub static PLACEHOLDERS: [&[&str]; 1659] = [
     &[],
     &["name"],
     &[],
@@ -7725,6 +8201,125 @@ pub static PLACEHOLDERS: [&[&str]; 1540] = [
     &[],
     &[],
     &["removed", "restored"],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &["n"],
+    &[],
+    &[],
+    &["calls", "n"],
+    &[],
+    &["done", "left"],
+    &[],
+    &["done", "left"],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &["name"],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &["name"],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &["calls"],
+    &["calls"],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &["name"],
+    &["items"],
+    &["n"],
+    &[],
+    &["n"],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &["status"],
+    &["status"],
+    &[],
+    &[],
+    &[],
+    &["turn"],
+    &["turn"],
 ];
 
 /// Every rationale note template, in the default locale's order.

@@ -13,23 +13,21 @@ impl Commands<'_> {
     /// late result arrives under a stale epoch — discarded, never applied.
     pub(crate) fn cancel_generative(&mut self) {
         // The cancelled analysis' late result has no claim to win.
+        let interrupted = self.workspace.ui_mut().photo_editor.cancelled();
         logic::look::cancel(&mut self.workspace.tools_mut().look);
         if let Some(flag) = self.workspace.tools_mut().gen_cancel.take() {
             flag.store(true, std::sync::atomic::Ordering::Relaxed);
             self.workspace.tools_mut().gen_epoch = self.workspace.tools().gen_epoch.wrapping_add(1);
             self.workspace.set_busy(false);
-            // Honest about BOTH shapes. A generative worker polls the flag
-            // between stream events and really does stop; `produce_recipe`
-            // takes no flag at all, so an Analyze keeps running — and keeps
-            // billing — until it answers or hits its deadline. Claiming a
-            // checkpoint that does not exist for the path the user is most
-            // likely cancelling is the kind of false status this project
-            // treats as a defect.
+            // Local workers can stop. Requests already sent can still be billed.
             *self.workspace.status_mut() = tr(
                 self.lang,
                 K_ACTIONS_CANCELLED_THE_APP_IS_FREE_AGAIN_AND_THE_LATE_RES,
             )
             .into();
+            if let Some(request) = interrupted {
+                self.record_cancelled_dialogue(request);
+            }
         }
     }
 
@@ -761,16 +759,12 @@ impl Commands<'_> {
         }
         #[cfg(test)]
         let runner = self.workspace.normal().runner;
-        // Every other network starter arms this; Analyze — the one a stalled
-        // endpoint holds the longest — did not, so a hung stream left no ✕
-        // and only killing the process recovered. Abandon semantics (like the
-        // local-compute starters): the advisor has no cancel checkpoints, so
-        // ✕ frees the UI immediately, the call dies at its stall/progress
-        // deadline, and the stale-epoch result is discarded on arrival.
-        let (epoch, _flag) = self.workspace.arm_cancel();
+        let (epoch, cancel) = self.workspace.arm_cancel();
+        self.editor.commit_now(self.workspace);
+        self.workspace.ui_mut().photo_editor.analysis = Some(crate::photo_editor::Snapshot::capture(self.editor,self.workspace));
         self.workspace.tools_mut().analyze_inflight = true;
         self.services.spawn_worker(
-            move || {
+            move || autoshade::with_sidecar_cancel(&cancel, || {
                 // Test seam: a headless test stands in for the paid chain.
                 #[cfg(test)]
                 if let Some(run) = runner {
@@ -796,7 +790,7 @@ impl Commands<'_> {
                     )
                 });
                 Msg::Analyzed(epoch, Box::new(res))
-            },
+            }),
             move |e| Msg::Analyzed(epoch, Box::new(Err(e))),
         );
         epoch

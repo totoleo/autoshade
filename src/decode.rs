@@ -859,6 +859,30 @@ struct ExifFacts {
     date_time: Option<String>,
 }
 
+/// Only exposure and focal length can cross the local dialogue boundary.
+/// Shutter is formatted from a rational, never free text from the file.
+#[derive(Default, serde::Serialize)]
+pub struct CaptureSettings {
+    iso: Option<u32>,
+    shutter: Option<String>,
+    aperture: Option<f32>,
+    focal_length_mm: Option<f32>,
+    exposure_bias_ev: Option<f32>,
+}
+
+impl From<&rawler::exif::Exif> for CaptureSettings {
+    fn from(exif: &rawler::exif::Exif) -> Self {
+        let f = exif_facts(exif);
+        Self {
+            iso: f.iso.filter(|v| *v > 0),
+            shutter: f.shutter.filter(|v| v != "0s"),
+            aperture: f.aperture,
+            focal_length_mm: f.focal_length_mm,
+            exposure_bias_ev: f.exposure_bias_ev,
+        }
+    }
+}
+
 fn exif_facts(exif: &rawler::exif::Exif) -> ExifFacts {
     ExifFacts {
         lens: exif.lens_model.clone().or_else(|| exif.lens_make.clone()),
@@ -1428,7 +1452,16 @@ pub fn frame_size(path: &Path) -> Result<(usize, usize)> {
 
 /// [`frame_size`] in the frame the photographer's own quarter turns produce.
 pub fn frame_size_turned(path: &Path, quarter_turns: u8) -> Result<(usize, usize)> {
-    let ((w, h), exif) = source_frame(path)?;
+    frame_size_with_capture(path, quarter_turns, None)
+}
+
+/// Reuse the RAW header walk for the local photographer's capture readings.
+pub fn frame_size_with_capture(
+    path: &Path,
+    quarter_turns: u8,
+    capture: Option<&mut CaptureSettings>,
+) -> Result<(usize, usize)> {
+    let SourceWindow { size: (w, h), exif, .. } = read_window(path, capture)?;
     let orientation = crate::render::compose_orientation(exif, quarter_turns);
     Ok(if orientation_transposes(orientation) { (h, w) } else { (w, h) })
 }
@@ -1512,6 +1545,10 @@ pub(crate) fn legacy_window_shift(
 /// off the same dummy decode: [`legacy_window_shift`] needs only the
 /// rectangles `align_default_crop` judges on the real one.
 pub fn source_window(path: &Path) -> Result<SourceWindow> {
+    read_window(path, None)
+}
+
+fn read_window(path: &Path, capture: Option<&mut CaptureSettings>) -> Result<SourceWindow> {
     if !is_raw(path) {
         use image::ImageDecoder as _;
         use image::metadata::Orientation as ImgO;
@@ -1542,6 +1579,11 @@ pub fn source_window(path: &Path) -> Result<SourceWindow> {
             ImgO::Rotate270 => O::Rotate270,
         };
         let (w, h) = decoder.dimensions();
+        if let Some(capture) = capture {
+            *capture = baked_exif(path).ok().flatten()
+                .map(|(_, _, e)| CaptureSettings::from(&e))
+                .unwrap_or_default();
+        }
         return Ok(SourceWindow { size: (w as usize, h as usize), exif, legacy_shift: (0, 0) });
     }
     guard_tiff_chain(path)?;
@@ -1560,6 +1602,9 @@ pub fn source_window(path: &Path) -> Result<SourceWindow> {
     })?;
     let d = default_crop(&raw).d;
     let legacy_shift = legacy_window_shift(raw.crop_area, raw.active_area, raw.width, raw.height);
+    if let Some(capture) = capture {
+        *capture = CaptureSettings::from(&md.exif);
+    }
     Ok(SourceWindow { size: (d.w, d.h), exif: raw_orientation_of(&md), legacy_shift })
 }
 
@@ -2519,7 +2564,7 @@ pub(crate) fn histogram_of(img: &DynamicImage) -> Histogram {
     compute_histogram(&hist_copy(img))
 }
 
-fn compute_histogram(img: &DynamicImage) -> Histogram {
+pub(crate) fn compute_histogram(img: &DynamicImage) -> Histogram {
     let rgb = img.to_rgb8();
     let (mut r, mut g, mut b, mut luma) = (vec![0u32; 256], vec![0u32; 256], vec![0u32; 256], vec![0u32; 256]);
     let (mut clip_black, mut clip_white, mut n) = (0u64, 0u64, 0u64);
@@ -4015,6 +4060,11 @@ mod tests {
         // --- The SAME extraction the RAW arm uses, on both.
         for (what, e) in [("tiff", &exif), ("jpeg", &jexif)] {
             let f = exif_facts(e);
+            let capture = serde_json::to_value(CaptureSettings::from(e)).unwrap();
+            assert_eq!(capture, serde_json::json!({
+                "iso":640, "shutter":"1/250", "aperture":2.8_f32,
+                "focal_length_mm":35.0, "exposure_bias_ev":f.exposure_bias_ev,
+            }));
             assert_eq!(f.iso, Some(640), "{what}: ISO");
             assert_eq!(f.shutter.as_deref(), Some("1/250"), "{what}: shutter");
             assert_eq!(f.aperture, Some(2.8), "{what}: f-number");

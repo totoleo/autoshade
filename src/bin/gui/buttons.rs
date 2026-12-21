@@ -176,6 +176,22 @@ fn place(
     response
 }
 
+pub(crate) fn group_width(ui: &Ui, labels: &[&str], glyphs: usize) -> f32 {
+    let font = TextStyle::Button.resolve(ui.style());
+    let padding = 2.0 * ui.spacing().button_padding.x;
+    let text: f32 = ui.fonts_mut(|f| {
+        labels
+            .iter()
+            .map(|l| f.layout_no_wrap((*l).to_owned(), font.clone(), Color32::WHITE).size().x + padding)
+            .sum()
+    });
+    let items = labels.len() + glyphs;
+    text
+        + glyphs as f32 * row_h(ui)
+        + ui.spacing().item_spacing.x * items.saturating_sub(1) as f32
+        + SPACE_LG
+}
+
 /// One toolbar group as ONE allocation of the wrapped toolbar row, so a
 /// narrow window carries the whole group to the next line instead of
 /// splitting Undo from Redo. egui wraps only between allocations, and a
@@ -192,19 +208,7 @@ pub(crate) fn group<R>(
     glyphs: usize,
     add: impl FnOnce(&mut Ui) -> R,
 ) -> R {
-    let font = TextStyle::Button.resolve(ui.style());
-    let padding = 2.0 * ui.spacing().button_padding.x;
-    let text: f32 = ui.fonts_mut(|f| {
-        labels
-            .iter()
-            .map(|l| f.layout_no_wrap((*l).to_owned(), font.clone(), Color32::WHITE).size().x + padding)
-            .sum()
-    });
-    let items = labels.len() + glyphs;
-    let width = text
-        + glyphs as f32 * row_h(ui)
-        + ui.spacing().item_spacing.x * items.saturating_sub(1) as f32
-        + SPACE_LG;
+    let width = group_width(ui, labels, glyphs);
     let layout = Layout::left_to_right(Align::Center);
     ui.allocate_ui_with_layout(vec2(width.ceil(), row_h(ui)), layout, |ui| {
         let r = add(ui);

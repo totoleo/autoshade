@@ -84,8 +84,20 @@ pub struct LocalSettings {
     /// shell environment at all, so `AUTOSHADE_PYTHON` was unreachable for
     /// exactly the users who need it (user ruling 2026-08-29, Q3).
     pub python_bin: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_vision: Option<LocalVision>,
     /// ComfyUI settings live in this SAME per-user file under `comfy`.
     pub comfy: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LocalVision {
+    pub enabled: bool,
+    pub keep_loaded: bool,
+    pub server: String,
+    pub model: String,
+    pub projection: String,
 }
 
 /// Path to the local settings file — the per-user store root, so the SAME
@@ -144,11 +156,12 @@ impl LocalSettings {
     /// endpoint while the real key still came from `.env` / the environment.
     /// Extracting a shared archive and running AutoShade inside it was enough.
     ///
-    /// WHICH fields survive is no longer restated here: it is read off
-    /// [`SETTINGS`], the one table that also decides what a `.env` may set and
-    /// what reaches a child process. Three hand-kept lists used to encode this
-    /// single policy in three vocabularies and drifted apart.
+    /// String fields follow [`SETTINGS`]. The desktop-only local model
+    /// includes an executable and has no dotenv or environment binding.
     fn restricted_to(mut self, src: Source) -> Self {
+        if !src.may_supply(Trust::Destination) {
+            self.local_vision = None;
+        }
         for s in SETTINGS {
             if let Some(field) = s.field
                 && !src.may_supply(s.trust)
@@ -1911,6 +1924,18 @@ mod tests {
             ),
             "delivery_root() must be choose_delivery_root() over the real sources"
         );
+    }
+
+    #[test]
+    fn only_user_settings_can_launch_a_local_vision_server() {
+        let local = LocalSettings {
+            local_vision: Some(LocalVision { enabled: true, server: "untrusted".into(), ..Default::default() }),
+            ..Default::default()
+        };
+        assert_eq!(local.clone().restricted_to(Source::WorkingDirFile).local_vision, None);
+        assert_eq!(local.clone().restricted_to(Source::DotEnv).local_vision, None);
+        assert_eq!(local.clone().restricted_to(Source::Trusted), local);
+        assert!(!LocalVision::default().enabled && !LocalVision::default().keep_loaded);
     }
 
     /// The ambient-`.env` guard must cover every variable that decides WHERE

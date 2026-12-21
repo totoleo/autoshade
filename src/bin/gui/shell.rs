@@ -7,7 +7,53 @@
 
 use crate::*;
 
+pub(crate) fn export_formats(ui: &mut Ui, lang: Lang, active: &mut ExportFormat) {
+    for format in ExportFormat::ALL {
+        if ui.selectable_value(active, format, tr(lang, format.label())).clicked() {
+            ui.close();
+        }
+    }
+}
+
 impl Commands<'_> {
+    // The default action follows the destination preference. The menu
+    // chooses a path for this export only.
+    pub(crate) fn export_button(&mut self, ui: &mut Ui, ready: bool, label: &'static str) {
+        let lang = self.lang;
+        let summary = self.editor.export_summary(self.workspace, lang);
+        ui.scope(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            if primary(ui, ready, label)
+                .on_hover_text(format!(
+                    "{}\n{summary}",
+                    tr(lang, K_APP_CTRL_SHIFT_E_OR_CTRL_E_FULL_RESOLUTION_RENDER_TO)
+                ))
+                .clicked()
+            {
+                self.start_export();
+            }
+            // `add_enabled_ui`, not a disabled Button: menu_button
+            // returns an InnerResponse and takes no enabled flag.
+            ui.enabled(ready, |ui| {
+                ui.menu_button("▾", |ui| {
+                    ui.weak(tr(lang, K_DEVELOP_FORMAT));
+                    export_formats(ui, lang, &mut self.workspace.exp_mut().format);
+                    ui.rule();
+                    if ui
+                        .button(tr(lang, K_APP_EXPORT_TO))
+                        .on_hover_text(tr(lang, K_APP_PICK_A_PATH_FOR_THIS_EXPORT_ONLY_THE_DESTINATION))
+                        .clicked()
+                    {
+                        ui.close();
+                        self.export_to_chosen_path();
+                    }
+                })
+                .response
+                .on_hover_text(format!("{} · {}", tr(lang, K_DEVELOP_FORMAT), tr(lang, K_APP_EXPORT_TO_A_ONE_OFF_PATH)));
+            });
+        });
+    }
+
     /// One update() phase — body extracted verbatim from the eframe
     /// update loop (round-12 decomposition).
     pub(crate) fn upd_dropped_and_title(&mut self, ctx: &Ctx) {
@@ -118,6 +164,12 @@ impl Commands<'_> {
             // verb; Settings and the shortcut sheet are glyph squares.
             // On Windows the row is also the title bar (`window_chrome`).
             window_chrome::toolbar_row(ui, lang, |ui| {
+                let state = &self.workspace.ui().photo_editor;
+                if !state.manual || !state.all_tools || self.editor.photo().src_path.is_none() || self.show_grid() {
+                    self.photo_toolbar(ui, ready);
+                    return;
+                }
+                self.photo_menu(ui);
                 group(ui, &[tr(lang, K_APP_OPEN_PHOTO), tr(lang, K_APP_RESET)], 0, |ui| {
                     if action(ui, !self.workspace.busy(), tr(lang, K_APP_OPEN_PHOTO))
                         .on_hover_text(tr(lang, K_APP_CTRL_O_OR_DRAG_A_FILE_INTO_THE_WINDOW))
@@ -242,47 +294,7 @@ impl Commands<'_> {
                         .on_hover_text(tr(lang, K_APP_THE_EDIT_FILLS_THE_CANVAS_HOLD_B_TO_QUICKLY_COMP));
                 });
                 group(ui, &[tr(lang, K_APP_EXPORT), "▾", tr(lang, K_APP_SAVE_DEVELOP)], 0, |ui| {
-                    // Delivery ACTIONS (their settings live in the Develop panel's
-                    // Export section; the hover echoes the current delivery state
-                    // so it stays glanceable without a toolbar row of combos).
-                    //
-                    // ONE split button (R22-7). 「Export」 and 「Download…」 were the
-                    // same code path — start_render_to — differing only in where
-                    // the target came from, which made "where do my files go" a
-                    // property of WHICH BUTTON you pressed instead of a setting.
-                    // The main half now follows the Destination setting; the ▾ half
-                    // is the one-off escape hatch that leaves the setting alone.
-                    // Zero item_spacing joins the two halves visually into one
-                    // control (egui has no split-button widget).
-                    let summary = self.editor.export_summary(self.workspace, lang);
-                    ui.scope(|ui| {
-                        ui.spacing_mut().item_spacing.x = 0.0;
-                        if primary(ui, ready, tr(lang, K_APP_EXPORT))
-                            .on_hover_text(format!(
-                                "{}\n{summary}",
-                                tr(lang, K_APP_CTRL_SHIFT_E_OR_CTRL_E_FULL_RESOLUTION_RENDER_TO)
-                            ))
-                            .clicked()
-                        {
-                            self.start_export();
-                        }
-                        // `add_enabled_ui`, not a disabled Button: menu_button
-                        // returns an InnerResponse and takes no enabled flag.
-                        ui.enabled(ready, |ui| {
-                            ui.menu_button("▾", |ui| {
-                                if ui
-                                    .button(tr(lang, K_APP_EXPORT_TO))
-                                    .on_hover_text(tr(lang, K_APP_PICK_A_PATH_FOR_THIS_EXPORT_ONLY_THE_DESTINATION))
-                                    .clicked()
-                                {
-                                    ui.close();
-                                    self.export_to_chosen_path();
-                                }
-                            })
-                            .response
-                            .on_hover_text(tr(lang, K_APP_EXPORT_TO_A_ONE_OFF_PATH));
-                        });
-                    });
+                    self.export_button(ui, ready, tr(lang, K_APP_EXPORT));
                     if action(ui, ready, tr(lang, K_APP_SAVE_DEVELOP))
                         .on_hover_text(tr(lang, K_APP_CTRL_S_SAVE_THIS_PHOTO_S_DEVELOP_RECIPE_A_LIGHTR))
                         .clicked()
@@ -316,12 +328,9 @@ impl Commands<'_> {
             ui.row(|ui| {
                 if self.workspace.busy() {
                     ui.spinner();
-                    // Armed by every cancellable long-run: retouch/generative
-                    // workers (which poll the flag and really stop), local
-                    // compute, and AI analyze — the last two are ABANDON-only,
-                    // which the hover text says rather than promising a
-                    // checkpoint they do not have.
-                    if self.workspace.tools().gen_cancel.is_some()
+                    // Photo dialogue has its own stop button in the input row.
+                    if !self.workspace.ui().photo_editor.dialogue_running()
+                        && self.workspace.tools().gen_cancel.is_some()
                         && action(ui, true, tr(self.lang, K_APP_CANCEL))
                             .on_hover_text(tr(
                                 self.lang,
@@ -388,22 +397,16 @@ impl Commands<'_> {
                 .inner_margin(Margin { right: gutter.round() as i8, ..Default::default() })
                 .show(ui, |ui| {
                     if self.editor.photo().src_path.is_some() {
-                        // The one sidebar, top to bottom: the Portraits panel
-                        // (people, skin, eyes, background, `panels/portrait.rs`),
-                        // then Normal's four groups (`panels/normal.rs` — the
-                        // one-click look, fine-tune, noise, save), then the
-                        // shared AI / Develop / Retouch panels.
-                        self.portrait_panel(ui);
-                        self.normal_panel(ui);
-                        // The AI area is FIRST among the shared panels (R22 #4):
-                        // one first-level section holding every AI develop verb
-                        // — analysis, whole-image generation, reverse-fit —
-                        // above the sliders it writes into. It used to be three
-                        // fragments: a section inside Develop, a section in
-                        // the middle of Retouch, and a switch in Settings.
-                        self.ai_panel(ui);
+                        let all = self.workspace.ui().photo_editor.all_tools;
+                        if all {
+                            self.portrait_panel(ui);
+                            self.normal_panel(ui);
+                            self.ai_panel(ui);
+                        }
                         self.develop_panel(ui);
-                        self.retouch_panel(ui);
+                        if all {
+                            self.retouch_panel(ui);
+                        }
                     } else {
                         // Empty state with the same voice as the canvas hero:
                         // centered, quiet, and it says what to do next — a
@@ -440,36 +443,7 @@ impl Commands<'_> {
     }
 
     pub(crate) fn upd_strips_and_side_panels(&mut self, ctx: &Ctx) {
-        // Variant strip — sits directly above the status bar (registered after
-        // it so it stacks on top), only when a photo is open. The selector for
-        // 原片 / AI 生成 / 反推 renditions.
-        if self.editor.photo().src_path.is_some() {
-            TopBottomPanel::bottom("variants")
-                // At the old 96 the cards' slack all pooled below the labels
-                // — height and its derivation live on VARIANT_STRIP_H.
-                .exact_height(AutoShadeApp::VARIANT_STRIP_H)
-                .show(ctx, |ui| {
-                    self.variant_strip(ui);
-                });
-        }
-
-        // Left-most: the library gallery (folder browse + thumbnails), then
-        // the develop controls. Tab collapses both for an edge-to-edge canvas
-        // (LR's panel-hiding grammar); all state lives on, only layout skips.
-        if !self.workspace.ui().panels_hidden {
-            library_side_panel(ctx, |ui| {
-                self.with_panel(|view| view.gallery_panel(ui));
-            });
-
-            let controls = controls_side_panel(ctx, |ui| self.controls_column(ui));
-            // ↑/↓ routing (see upd_shortcuts): over this panel the keys
-            // belong to a hovered slider; anywhere else they walk the
-            // library. One frame stale — panels draw after the shortcuts.
-            self.workspace.view_mut().controls_rect = Some(controls.response.rect);
-        } else {
-            self.workspace.view_mut().controls_rect = None;
-        }
-
+        self.photo_panels(ctx);
     }
 
     /// One update() phase — body extracted verbatim from the eframe
@@ -480,6 +454,10 @@ impl Commands<'_> {
         let bed = Frame::central_panel(&ctx.style())
             .fill(self.workspace.ui().theme.colors().canvas_bed);
         CentralPanel::default().frame(bed).show(ctx, |ui| {
+            if self.show_grid() {
+                self.photo_grid(ui, true);
+                return;
+            }
             // Empty state: a real landing surface instead of a blank canvas.
             if self.editor.photo().src_path.is_none() {
                 ui.row(|ui| {
@@ -551,6 +529,7 @@ impl Commands<'_> {
     pub(crate) fn upd_sheets(&mut self, ctx: &Ctx) {
         self.analysis_full_window(ctx);
         self.recipe_library_window(ctx);
+        self.save_preset_dialog(ctx);
         // Settings window (provider / model / API keys). A local `open` avoids a
         // double &mut self borrow (Window::open vs the closure that reads self).
         if self.workspace.ui().show_settings {
@@ -578,15 +557,17 @@ impl Commands<'_> {
                         ui.rule();
                         ui.column(|ui| {
                             let page = self.workspace.ui().settings_tab;
-                            ScrollArea::vertical()
-                                .id_salt(page)
-                                .max_height((max_h - 60.0).max(100.0))
-                                .show(ui, |ui| {
-                                    self.with_panel(|view| view.settings_ui(ui));
-                                    if page == SettingsTab::About {
-                                        self.update_row_ui(ui);
-                                    }
-                                });
+                            let height = (max_h - 60.0).max(100.0);
+                            let mut page_scroll = ScrollArea::vertical().id_salt(page).max_height(height);
+                            if page == SettingsTab::Models {
+                                page_scroll = page_scroll.min_scrolled_height(height.min(340.));
+                            }
+                            page_scroll.show(ui, |ui| {
+                                self.with_panel(|view| view.settings_ui(ui));
+                                if page == SettingsTab::About {
+                                    self.update_row_ui(ui);
+                                }
+                            });
                             if matches!(page, SettingsTab::Folders | SettingsTab::Models | SettingsTab::Advanced) {
                                 self.with_panel(|view| view.settings_footer(ui));
                             }

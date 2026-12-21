@@ -317,7 +317,7 @@
             recipe: EditRecipe::default(),
             base: Some(base.clone()),
             origin: Some(PathBuf::from(format!("out/_{tag}.png"))),
-            keep_skin: None,
+            ..Default::default()
         };
         let mut app = AutoShadeApp::default().but_editor({ let mut editor = Editor::default(); *editor.session_mut() = EditorSession { hist: HistoryState {
                 committed: step(&current, "current"),
@@ -504,7 +504,7 @@ source_preview: Some(Arc::new(image::DynamicImage::new_rgb8(800, 600))),
             recipe: EditRecipe { contrast: 11.0, ..Default::default() },
             base: None,
             origin: None,
-            keep_skin: None,
+            ..Default::default()
         };
         app.editor_mut().session_mut().hist.undo_stack.push(step());
         app.editor_mut().session_mut().hist.redo_stack.push(step());

@@ -12,6 +12,7 @@ use crate::model::Msg;
 /// event-loop context a completion repaints through (a plain mpsc send does not
 /// wake egui).
 pub(crate) struct Services {
+    pub(crate) local_model: std::cell::RefCell<std::sync::Arc<autoshade::harness::local_vision::LocalModel>>,
     pub(crate) rx: Option<Receiver<Msg>>,
     pub(crate) tx: Sender<Msg>,
     pub(crate) view_ctx: Ctx,
@@ -20,7 +21,10 @@ pub(crate) struct Services {
 impl Default for Services {
     fn default() -> Self {
         let (tx, rx) = std::sync::mpsc::channel();
-        Self { rx: Some(rx), tx, view_ctx: Ctx::default() }
+        Self {
+            local_model: std::cell::RefCell::new(std::sync::Arc::new(autoshade::harness::local_vision::LocalModel::load())),
+            rx: Some(rx), tx, view_ctx: Ctx::default(),
+        }
     }
 }
 

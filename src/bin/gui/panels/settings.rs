@@ -368,6 +368,33 @@ impl PanelView<'_, '_> {
 
     fn models_page(&mut self, ui: &mut Ui) {
         let lang = self.lang;
+        ui.heading(tr(lang, K_PHOTO_LOCAL_TITLE));
+        let mut browse = None;
+        let local = &mut self.workspace.ui_mut().settings.local_vision;
+        ui.checkbox(&mut local.enabled, tr(lang, K_PHOTO_LOCAL_ENABLE));
+        if local.enabled {
+            use logic::settings::VisionFile;
+            for (label, file) in [
+                (K_PHOTO_LOCAL_SERVER, VisionFile::Server),
+                (K_PHOTO_LOCAL_WEIGHTS, VisionFile::Model),
+                (K_PHOTO_LOCAL_VISION, VisionFile::Projection),
+            ] {
+                ui.row(|ui| {
+                    ui.label(tr(lang, label));
+                    let width = (ui.avail_width() - 90.).max(80.);
+                    field(ui, file.field(local), None, false, Some(width));
+                    if action(ui, true, tr(lang, K_SETTINGS_BROWSE)).clicked() {
+                        browse = Some(file);
+                    }
+                });
+            }
+            ui.checkbox(&mut local.keep_loaded, tr(lang, K_PHOTO_LOCAL_KEEP))
+                .on_hover_text(tr(lang, K_PHOTO_LOCAL_KEEP_TIP));
+        }
+        if let Some(file) = browse {
+            self.act_all(vec![logic::Action::Settings(logic::settings::SettingsAction::PickVisionFile(file))]);
+        }
+        ui.rule();
         let mut fetch: Option<ModelRole> = None;
         // ComfyUI (S5.11): the local generative backend's paths. Blank fields
         // derive the defaults (CLI from PATH, workspace/models from the Comfy

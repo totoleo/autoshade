@@ -269,15 +269,8 @@ pub(crate) struct WorkspaceView {
     // mutated by an abandoned task). `gen_cancel` is Some while such a worker
     // is in flight — it arms the status-bar ✕ and, for streaming generative
     // calls, is polled between events to stop the download itself.
-    /// An `Analyze` worker is still on the wire, cancelled or not.
-    ///
-    /// Cancelling an analyze is ABANDON-only — `produce_recipe` takes no
-    /// cancel flag, so nothing stops the HTTP call — and ✕ clears `busy`,
-    /// whose only other job was to gate `logic::look::plan`. Without this the ✕
-    /// became a "start another one" button: each press spawned a fresh
-    /// high-detail vision request that ran to its stall deadline and was
-    /// BILLED, N deep. The flag is cleared when the worker's message lands,
-    /// whatever its epoch.
+    /// Cancel clears `busy` immediately. Keep another analysis from starting
+    /// until the old worker reports completion, whatever its epoch.
     /// The one AI look in flight, with the epoch/keep facts the landing needs
     /// (`logic::look`).
     // --- variants (版本/变体): parallel renditions of the open photo ---
@@ -569,10 +562,9 @@ impl WorkspaceView {
             || self.masks().placing_mask.is_some()
 }
 
-    /// A modal layer is up — the quit confirm or the fit prompt — and owns
-    /// the keyboard and the pointer (D13).
+    /// A modal layer owns the keyboard, dropped files and pointer.
     pub(crate) fn modal_up(&self) -> bool {
-        self.ui().confirm_quit || self.fit().fit_prompt.is_some()
+        self.ui().confirm_quit || self.fit().fit_prompt.is_some() || self.ui().photo_editor.naming_preset()
 }
 
     /// The jpg the Save group delivers.
@@ -873,8 +865,8 @@ impl WorkspaceView {
     /// Arm the cancellable-worker state for a retouch/generative task: a fresh
     /// cancel flag (this shows the status-bar ✕) and the epoch its result must
     /// present to be applied. Streaming generative workers also hand the flag
-    /// to the lib so the download itself stops at the next event; local
-    /// compute is abandon-only (its late result is discarded by epoch).
+    /// to the lib so the download stops at the next event. Mask, analysis and
+    /// denoise workers also use it to stop their own child processes.
     pub(crate) fn arm_cancel(&mut self) -> (u64, Arc<std::sync::atomic::AtomicBool>) {
         let flag = Arc::new(std::sync::atomic::AtomicBool::new(false));
         self.tools_mut().gen_cancel = Some(flag.clone());
@@ -959,10 +951,17 @@ impl WorkspaceView {
         self.masks_mut().brush_resized_at = Some(now);
     }
 
-    /// Re-read the library from disk. Synchronous and cheap: the folder holds
-    /// a handful of small JSON files.
+    /// Explicit refresh after a library operation supersedes any startup read.
     pub(crate) fn refresh_recipes(&mut self) {
-        self.rlib_mut().recipes = autoshade::recipe_library::list();
+        self.set_recipes(autoshade::recipe_library::list());
+    }
+
+    pub(crate) fn set_recipes(&mut self, entries: Vec<autoshade::recipe_library::Stored>) {
+        let library = self.rlib_mut();
+        library.recipes = entries;
+        library.recipes_loaded = true;
+        library.recipe_preview = None;
+        self.ui_mut().photo_editor.library_changed();
         if let Some(sel) = self.rlib().recipe_sel.clone()
             && !self.rlib().recipes.iter().any(|r| r.name == sel)
         {
@@ -1016,6 +1015,7 @@ impl WorkspaceView {
     /// completion pump armed.
     pub(crate) fn pump_repaint_gate(&mut self, ctx: &Ctx) {
         if self.busy()
+            || self.ui().photo_editor.preparing_presets()
             || self.gal().thumb_inflight > 0
             || self.ui().settings.image_models.fetching
             || self.ui().settings.analysis_models.fetching

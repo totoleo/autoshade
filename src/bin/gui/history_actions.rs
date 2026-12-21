@@ -5,6 +5,31 @@
 
 use crate::*;
 
+impl HistoryState {
+    // Only carry edits over the stashed pixels. Older pixel masters can be
+    // large and their identity cannot be inferred from a similar-looking RAW.
+    pub(crate) fn stash_dialogue(&self) -> Option<Box<StashedHistory>> {
+        let same_master = |stack: &[UndoStep]| {
+            stack.iter().rposition(|step| !self.committed.same_pixels(step)).map_or(0, |i| i + 1)
+        };
+        let undo = &self.undo_stack[same_master(&self.undo_stack)..];
+        let redo = &self.redo_stack[same_master(&self.redo_stack)..];
+        if self.committed.turn.is_none() && !undo.iter().chain(redo).any(|step| step.turn.is_some()) {
+            return None;
+        }
+        Some(Box::new(StashedHistory { head: self.committed.clone(), undo: undo.to_vec(), redo: redo.to_vec() }))
+    }
+
+    pub(crate) fn restore_dialogue(&mut self, steps: StashedHistory) {
+        if steps.head.recipe == self.committed.recipe && steps.head.same_pixels(&self.committed) {
+            self.undo_stack = steps.undo;
+            self.redo_stack = steps.redo;
+            self.committed.turn = steps.head.turn;
+            self.committed.preset = steps.head.preset;
+        }
+    }
+}
+
 impl Editor {
     /// Resync the display to the recipe that is now in the document — the
     /// rationale and its typed notes, the canvas tools, the pending name/curve
@@ -50,7 +75,9 @@ impl Editor {
     pub(crate) fn apply_step(&mut self, workspace: &mut WorkspaceView, lang: Lang, step: UndoStep, ctx: &Ctx) {
         let pixels_differ = !step.same_pixels(&self.session().hist.committed);
         let keep_skin = step.keep_skin;
-        self.session_mut().hist.committed = step.clone();
+        let hist = self.history_mut();
+        hist.revision = hist.revision.wrapping_add(1);
+        hist.committed = step.clone();
         self.doc_mut().recipe = step.recipe;
         // The history is a READER too: a step recorded while the canvas was
         // washed reinstalls the pre-era pair on undo/redo — and the actor
@@ -256,6 +283,9 @@ impl Editor {
             let hist = self.history_mut();
             hist.redo_stack.push(hist.committed.clone());
             self.apply_step(workspace, lang, prev, ctx);
+            if let Some(turn) = self.session().hist.redo_stack.last().and_then(|s| s.turn.as_deref()) {
+                self.note_history(workspace, lang, turn, false);
+            }
         }
     }
 
@@ -264,6 +294,9 @@ impl Editor {
             let hist = self.history_mut();
             hist.undo_stack.push(hist.committed.clone());
             self.apply_step(workspace, lang, next, ctx);
+            if let Some(turn) = self.session().hist.committed.turn.as_deref() {
+                self.note_history(workspace, lang, turn, true);
+            }
         }
     }
 }
